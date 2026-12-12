@@ -32,6 +32,7 @@ export class DialogueScene extends Phaser.Scene {
   create(data: DialogueData): void {
     this.onDone = data.onDone;
     this.runner = new DialogueRunner(data.dialogue, session.state);
+    this.choiceTexts = []; // the scene is reused; last run's texts were destroyed on shutdown
     const y = HEIGHT - 84;
     this.add.rectangle(6, y, WIDTH - 12, 78, 0x0e0c12, 0.94).setOrigin(0).setStrokeStyle(1, 0x5a5040);
     this.portrait = this.add.rectangle(12, y + 6, 34, 34, 0x333333).setOrigin(0);

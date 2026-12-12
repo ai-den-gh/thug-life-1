@@ -15,8 +15,6 @@ import { CorkboardScene } from './scenes/CorkboardScene';
 import { EndingScene } from './scenes/EndingScene';
 import { session } from './systems/session';
 
-const fitZoom = (): number => Math.max(1, Math.floor(Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT)));
-
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -25,13 +23,13 @@ const game = new Phaser.Game({
   backgroundColor: '#0b0a0c',
   pixelArt: true,
   roundPixels: true,
-  scale: { mode: Phaser.Scale.NONE, zoom: fitZoom(), autoCenter: Phaser.Scale.CENTER_BOTH },
+  // Fill the window at any size, keeping 16:9; the canvas stays 480x270 and is scaled up crisply.
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { gamepad: true },
   disableContextMenu: true,
   scene: [BootScene, TitleScene, ChapterCardScene, MissionScene, HudScene, DialogueScene, DriveScene, PauseScene, MinigameScene, ShopScene, CorkboardScene, EndingScene, DebugScene],
 });
 
-window.addEventListener('resize', () => game.scale.setZoom(fitZoom()));
 // Exposed for debugging from the browser console.
 (window as unknown as { tl: object }).tl = { game, session };

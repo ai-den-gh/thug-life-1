@@ -8,7 +8,7 @@ const only = process.argv.slice(2);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
+page.on('pageerror', (e) => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 5).map((l) => l.trim()).join(' < ')));
 await page.goto('http://localhost:5173/');
 await page.waitForFunction(() => window.tl && window.tl.game.scene.isActive('Title'), null, { timeout: 30000 });
 const plan = await page.evaluate(async () => (await import('/src/data/chapters.json')).default.chapters
@@ -32,13 +32,14 @@ for (const [cid, i, , id] of plan) {
       if (s.chapter !== cid || s.step !== i) return 'DONE';
       if (g.scene.isActive('Dialogue')) { const d = g.scene.getScene('Dialogue'); return d.choosing?.() ? 'CHOOSE' : 'TALK'; }
       if (g.scene.isActive('Minigame')) return 'MINIGAME';
+      if (g.scene.isActive('Shop')) return 'SHOP';
       const m = g.scene.getScene('Mission');
       if (!g.scene.isActive('Mission') || !m.active) return 'WAIT';
       for (const c of m.crew()) c.hp = c.maxHp ?? 100;
       for (const e of m.enemies) if (e.alive && e.hostile) m.killEnemy(e, false);
       const T = 32; const targets = [];
       for (const n of m.npcs) if (n.dialogueId && !(n.talkOnce && n.talked) && n.visible !== false) targets.push([n.x, n.y + 18, n]);
-      for (const x of m.interacts) if (!x.used && x.img.visible) targets.push([x.img.x, x.img.y + 14, x]);
+      for (const x of m.interacts) if (!x.used && x.img.visible && !x.def.shop) targets.push([x.img.x, x.img.y + 14, x]);
       for (const d of m.doors) if (!d.open) targets.push([d.img.x, d.img.y + 20, d]);
       for (const tr of m.m.triggers ?? []) targets.push([(tr.x + tr.w / 2) * T, (tr.y + tr.h / 2) * T, null]);
       if (!targets.length) return 'IDLE';
@@ -51,6 +52,7 @@ for (const [cid, i, , id] of plan) {
     }, [cid, i]);
     if (st === 'DONE') { result = 'DONE'; break; }
     if (st === 'MINIGAME') { result = 'MINIGAME'; break; }
+    if (st === 'SHOP') await page.keyboard.press('Escape');
     if (st === 'CHOOSE') await page.keyboard.press('1');
     else if (st === 'TALK') await page.keyboard.press('Space');
     await page.waitForTimeout(st === 'ACT' ? 250 : 120);

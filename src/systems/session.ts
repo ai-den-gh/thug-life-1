@@ -112,7 +112,14 @@ class Session {
 
   /** Stop overlay scenes and switch to a top-level scene. */
   goto(scene: Phaser.Scene, key: string, data: object): void {
-    const mgr = scene.scene.manager;
+    // Switch after the current frame: callers often run inside a scene's own update (a camera-fade
+    // callback, a timer), and tearing that scene down mid-frame leaves the rest of its update
+    // touching destroyed objects.
+    scene.game.events.once(Phaser.Core.Events.POST_RENDER, () => this.switchTo(scene.game, key, data));
+  }
+
+  private switchTo(game: Phaser.Game, key: string, data: object): void {
+    const mgr = game.scene;
     for (const k of OVERLAYS) if (mgr.isActive(k) || mgr.isPaused(k) || mgr.isSleeping(k)) mgr.stop(k);
     for (const s of mgr.getScenes(true)) {
       const k = s.scene.key;
