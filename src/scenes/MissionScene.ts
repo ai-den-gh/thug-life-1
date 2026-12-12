@@ -56,7 +56,9 @@ interface CutsceneData { actors: Record<string, { x: number; y: number; color?: 
 
 interface BulletInfo { dmg: number; crew: boolean; sx: number; sy: number; range: number; owner: Actor; vx: number; vy: number }
 interface Crate { img: Phaser.Physics.Arcade.Image; hp: number }
-interface Door { def: DoorDef; img: Phaser.Physics.Arcade.Image; open: boolean }
+/** `unlocked`: opened once, so it opens freely from now on; `openedAt`: when it last swung open. */
+interface Door { def: DoorDef; img: Phaser.Physics.Arcade.Image; open: boolean; unlocked?: boolean; openedAt?: number }
+const DOOR_CLOSE_MS = 4000;
 interface Interact { def: InteractDef; img: Phaser.GameObjects.Image; used: boolean }
 interface Vehicle { def: VehicleDef; img: Phaser.Physics.Arcade.Image; shown: boolean }
 interface Candidate { key: object; label: string; hold: number; x: number; y: number; run: () => void }
@@ -121,7 +123,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   private interacts: Interact[] = [];
   private vehicles: Vehicle[] = [];
   private radios: Phaser.GameObjects.Image[] = [];
-  private lamps: Light[] = [];
+  lamps: Light[] = [];
   private flashes: (Light & { until: number })[] = [];
   private spawnQueue: { def: EnemyDef; at: number; done: boolean }[] = [];
   private barkQueue: { def: BarkDef; at: number; done: boolean }[] = [];
@@ -1496,11 +1498,36 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
 
   private openDoor(d: Door): void {
     d.open = true;
+    d.unlocked = true;
+    d.openedAt = this.time.now;
     (d.img.body as Phaser.Physics.Arcade.StaticBody).enable = false;
     d.img.setTexture('door_open').setDepth(-60); // the doorway stays drawn under whoever walks through
     this.blocked[d.def.y][d.def.x] = false;
     if (d.def.openFlag) session.setFlag(d.def.openFlag);
     audio.click();
+  }
+
+  /**
+   * Doors swing shut on their own a few seconds after they're opened, once nobody is standing in the
+   * doorway. A door that has been opened once stays unlocked, and the AI pushes it open as it walks up.
+   */
+  private updateDoors(time: number): void {
+    const people = [...this.party.filter((p) => p.joined && p.visible), ...this.enemies, ...this.npcs].filter((a) => a.alive);
+    for (const d of this.doors) {
+      const dx = d.img.x;
+      const dy = d.img.y + 10; // the door's own tile
+      if (d.open) {
+        if (time - (d.openedAt ?? 0) < DOOR_CLOSE_MS) continue;
+        if (people.some((a) => Math.abs(a.x - dx) < 26 && Math.abs(a.y + 10 - dy) < 30)) { d.openedAt = time - DOOR_CLOSE_MS + 600; continue; }
+        d.open = false;
+        (d.img.body as Phaser.Physics.Arcade.StaticBody).enable = true;
+        d.img.setTexture('door').setDepth(tileCenter(d.def.y) + 16);
+        audio.click();
+      } else if (d.unlocked) {
+        const ai = people.find((a) => a !== this.active && Math.abs(a.x - dx) < 24 && Math.abs(a.y + 10 - dy) < 44);
+        if (ai) this.openDoor(d);
+      }
+    }
   }
 
   private interactionCandidates(): Candidate[] {
@@ -1511,6 +1538,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const fx = a.x;
     const fy = a.y + 10;
     const near = (x: number, y: number, r = 40): boolean => Phaser.Math.Distance.Between(fx, fy, x, y) < r;
+    const door = this.city?.doorPrompt(fx, fy);
+    if (door) out.push({ ...door, hold: 0 });
     for (const n of this.npcs) {
       if (!n.dialogueId || (n.talkOnce && n.talked) || !near(n.x, n.y + 10, 52)) continue;
       const name = n.kind === 'MO' ? 'Mo' : n.kind === 'CLERK' ? 'the clerk' : n.kind === 'GUARD' ? 'Hollis' : n.kind;
@@ -1518,7 +1547,9 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     }
     for (const d of this.doors) {
       if (d.open || !near(d.img.x, d.img.y, 46)) continue;
-      if (d.def.lockpick) {
+      if (d.unlocked) {
+        out.push({ key: d, label: 'Open door', hold: 0, x: d.img.x, y: d.img.y, run: () => this.openDoor(d) });
+      } else if (d.def.lockpick) {
         const can = PLAYABLE[a.charId!].canLockpick;
         out.push({ key: d, label: can ? 'Pick the lock' : 'Locked', hold: can ? d.def.lockpick : 0, x: d.img.x, y: d.img.y,
           run: () => can ? this.openDoor(d) : this.hud.bark('NARRATOR', d.def.lockedText ?? 'Locked.') });
@@ -1819,6 +1850,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       this.updateBarks(time);
       this.updateTriggers();
       this.updatePendingNpcs();
+      this.updateDoors(time);
       for (const c of this.downedCrew()) {
         if (time > c.downUntil) {
           c.state = 'dead';
@@ -1959,6 +1991,17 @@ function cityMission(nextId: string): MissionData {
     party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1] }],
     objectives: [{ text: `Head for the star: ${next.title}`, until: '__CITY_NEVER' }],
     medkits: 2,
+    // inside the buildings: the furniture, whoever runs the place, and a word with them
+    props: city.rooms.flatMap((r) => r.props),
+    npcs: city.rooms.map((r) => ({ id: `keeper${r.kind}`, speaker: 'NPC', cast: r.keeper.cast, x: r.keeper.x, y: r.keeper.y, face: Math.PI / 2 })),
+    interactables: city.rooms.flatMap((r) => {
+      const who = r.keeper.cast.replace('ped_', '');
+      const talk: InteractDef = {
+        id: `talk${r.kind}`, x: r.keeper.x, y: r.keeper.y + 1, hidden: true, once: false, label: `Talk to the ${who}`,
+        bark: { speaker: who.toUpperCase(), text: r.keeper.greet[Math.floor(Math.random() * r.keeper.greet.length)] },
+      };
+      return r.shop ? [talk, { id: `shop${r.kind}`, x: r.keeper.x + 3, y: r.keeper.y + 1, hidden: true, once: false, label: 'Browse the counter', shop: true }] : [talk];
+    }),
   };
 }
 

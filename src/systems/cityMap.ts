@@ -14,10 +14,66 @@ const BY = 5;
 export const CITY_COLS = BLOCK_W * BX + 3;
 const ROAD_ROWS = BLOCK_H * BY + 3;
 export const CITY_ROWS = ROAD_ROWS + 8;
+/** Interiors sit on a strip below the lake, out of sight of the street. */
+const ROOM_W = 16;
+const ROOM_H = 11;
+const MAP_ROWS = CITY_ROWS + 1 + ROOM_H + 1;
+
+/** What's behind a building's front door. Buildings of the same kind share one interior. */
+export interface Room {
+  kind: number;
+  name: string;
+  x: number; y: number; w: number; h: number;
+  floor: string;
+  /** Where you appear inside, and the doorway out (tiles). */
+  spawn: [number, number];
+  exit: [number, number];
+  keeper: { cast: string; x: number; y: number; greet: string[] };
+  props: { key: string; x: number; y: number; solid?: boolean }[];
+  crates?: [number, number][];
+  shop?: boolean;
+}
+
+const ROOM_KINDS: Omit<Room, 'kind' | 'x' | 'y' | 'w' | 'h' | 'spawn' | 'exit'>[] = [
+  {
+    name: "Sal's Diner", floor: ';',
+    keeper: { cast: 'ped_baker', x: 7, y: 2, greet: ['Coffee? Pie? Sit anywhere, hon.', "Kitchen closes at two. After that it's coffee and opinions."] },
+    props: [{ key: 'bar', x: 3, y: 3, solid: true }, { key: 'bar', x: 6, y: 3, solid: true }, { key: 'table', x: 2, y: 6, solid: true }, { key: 'table', x: 6, y: 6, solid: true }, { key: 'table', x: 10, y: 6, solid: true }, { key: 'table', x: 12, y: 3, solid: true }, { key: 'plant', x: 13, y: 1 }, { key: 'plant', x: 1, y: 8 }, { key: 'record', x: 1, y: 1 }, { key: 'poster', x: 10, y: 1 }, { key: 'phone', x: 14, y: 8 }],
+  },
+  {
+    name: 'The Anchor Bar', floor: ':',
+    keeper: { cast: 'ped_bartender', x: 6, y: 2, greet: ["What'll it be? And don't say milk.", 'Long day? Everybody in here had a long day.'] },
+    props: [{ key: 'bar', x: 3, y: 3, solid: true }, { key: 'bar', x: 6, y: 3, solid: true }, { key: 'piano', x: 12, y: 1, solid: true }, { key: 'cards', x: 3, y: 7, solid: true }, { key: 'table', x: 8, y: 7, solid: true }, { key: 'table', x: 12, y: 5, solid: true }, { key: 'barrel', x: 1, y: 1, solid: true }, { key: 'barrel', x: 2, y: 1, solid: true }, { key: 'barrel', x: 1, y: 2, solid: true }, { key: 'poster', x: 7, y: 1 }, { key: 'plant', x: 14, y: 8 }],
+  },
+  {
+    name: "Izzy's Pawn & Sundries", floor: ',', shop: true,
+    keeper: { cast: 'ped_dealer', x: 7, y: 2, greet: ['Cash only. No questions, no receipts.', "Look, don't touch. Unless you're buying."] },
+    props: [{ key: 'desk', x: 6, y: 3, solid: true }, { key: 'desk', x: 8, y: 3, solid: true }, { key: 'safe', x: 13, y: 1, solid: true }, { key: 'lockers', x: 1, y: 1, solid: true }, { key: 'lockers', x: 1, y: 5, solid: true }, { key: 'poster', x: 10, y: 1 }, { key: 'record', x: 11, y: 1 }, { key: 'newsstand', x: 11, y: 6, solid: true }, { key: 'chess', x: 4, y: 7, solid: true }, { key: 'plant', x: 2, y: 8 }, { key: 'phone', x: 14, y: 4 }],
+  },
+  {
+    name: "Gino's Barbershop", floor: ';',
+    keeper: { cast: 'ped_oldman', x: 6, y: 3, greet: ['Shave and a trim? You look like a man with a story.', 'Sit, sit. I cut the mayor once. He tipped lousy.'] },
+    props: [{ key: 'desk', x: 4, y: 4, solid: true }, { key: 'desk', x: 8, y: 4, solid: true }, { key: 'bench', x: 2, y: 7, solid: true }, { key: 'bench', x: 9, y: 7, solid: true }, { key: 'lockers', x: 3, y: 1, solid: true }, { key: 'poster', x: 8, y: 1 }, { key: 'poster', x: 10, y: 1 }, { key: 'plant', x: 13, y: 1 }, { key: 'phone', x: 1, y: 2 }, { key: 'chess', x: 12, y: 5, solid: true }, { key: 'newsstand', x: 12, y: 8, solid: true }],
+  },
+  {
+    name: 'Kowalski Grocery', floor: ':',
+    keeper: { cast: 'ped_housewife', x: 7, y: 2, greet: ['Fresh bread today. Day-old tomorrow, half price.', "You're tracking mud in! ...Fine. What do you need?"] },
+    props: [{ key: 'desk', x: 6, y: 3, solid: true }, { key: 'lockers', x: 1, y: 1, solid: true }, { key: 'lockers', x: 9, y: 1, solid: true }, { key: 'barrel', x: 1, y: 6, solid: true }, { key: 'barrel', x: 2, y: 6, solid: true }, { key: 'barrel', x: 1, y: 7, solid: true }, { key: 'plant', x: 13, y: 7 }, { key: 'plant', x: 14, y: 8 }, { key: 'pump', x: 13, y: 1, solid: true }, { key: 'newsstand', x: 11, y: 4, solid: true }],
+    crates: [[4, 6], [4, 7], [5, 7], [10, 6], [10, 7], [11, 7]],
+  },
+  {
+    name: 'Harbor Warehouse', floor: '_',
+    keeper: { cast: 'ped_dockworker', x: 4, y: 3, greet: ["You lost? This ain't a public building, pal.", "If Morrow sent you, the crates are by the back wall."] },
+    props: [{ key: 'lockers', x: 1, y: 1, solid: true }, { key: 'desk', x: 3, y: 4, solid: true }, { key: 'phone', x: 5, y: 4 }, { key: 'barrel', x: 13, y: 1, solid: true }, { key: 'barrel', x: 14, y: 1, solid: true }, { key: 'barrel', x: 13, y: 2, solid: true }, { key: 'crane', x: 9, y: 1, solid: true }, { key: 'ledger', x: 4, y: 4 }],
+    crates: [[7, 4], [8, 4], [7, 5], [11, 4], [12, 4], [12, 5], [11, 7], [12, 7], [13, 7], [1, 7], [2, 7], [1, 8], [6, 8]],
+  },
+];
 
 /** A traffic lane: cars run along `fixed` (a tile row for 'h' lanes, a column for 'v') in direction `dir`. */
 export interface Lane { axis: 'h' | 'v'; fixed: number; dir: 1 | -1 }
 export interface ParkedCar { x: number; y: number; vertical: boolean }
+/** A building's footprint in tiles; `style` picks its roof and front. */
+export interface Building { x: number; y: number; w: number; h: number; style: number; door: number; kind: number }
 
 export interface CityMap {
   map: string[];
@@ -25,6 +81,8 @@ export interface CityMap {
   parked: ParkedCar[];
   /** Sidewalk tiles, for pedestrians. */
   sidewalks: [number, number][];
+  buildings: Building[];
+  rooms: Room[];
   spawn: [number, number];
 }
 
@@ -41,8 +99,8 @@ let cached: CityMap | null = null;
 export function cityMap(): CityMap {
   if (cached) return cached;
   const rand = rng(1939);
-  const g: string[][] = Array.from({ length: CITY_ROWS }, () => Array<string>(CITY_COLS).fill('#'));
-  const put = (x: number, y: number, c: string): void => { if (x >= 0 && y >= 0 && x < CITY_COLS && y < CITY_ROWS) g[y][x] = c; };
+  const g: string[][] = Array.from({ length: MAP_ROWS }, () => Array<string>(CITY_COLS).fill('#'));
+  const put = (x: number, y: number, c: string): void => { if (x >= 0 && y >= 0 && x < CITY_COLS && y < MAP_ROWS) g[y][x] = c; };
 
   // roads, then the sidewalk ring of every block
   for (let y = 0; y < ROAD_ROWS; y++) {
@@ -55,6 +113,18 @@ export function cityMap(): CityMap {
   }
 
   const parked: ParkedCar[] = [];
+  const buildings: Building[] = [];
+  /** Split a run of building tiles into two or three buildings of their own. */
+  const addRow = (x0: number, y0: number, w: number, h: number): void => {
+    let x = x0;
+    while (x < x0 + w) {
+      const left = x0 + w - x;
+      const bw = left <= 6 ? left : 3 + Math.floor(rand() * Math.min(5, left - 3));
+      const style = Math.floor(rand() * 1000);
+      buildings.push({ x, y: y0, w: bw, h, style, door: Math.floor(bw / 2), kind: style % ROOM_KINDS.length });
+      x += bw;
+    }
+  };
   // block interiors
   for (let by = 0; by < BY; by++) {
     for (let bx = 0; bx < BX; bx++) {
@@ -78,8 +148,12 @@ export function cityMap(): CityMap {
         const ax = x0 + 3 + Math.floor(rand() * (w - 6));
         for (let y = y0; y < y0 + h; y++) put(ax, y, '_');
         if (rand() < 0.7) put(ax, y0 + 2 + Math.floor(rand() * (h - 4)), 'c');
+        addRow(x0, y0, ax - x0, h);
+        addRow(ax + 1, y0, x0 + w - ax - 1, h);
+      } else {
+        // the whole block is buildings, shoulder to shoulder
+        addRow(x0, y0, w, h);
       }
-      // otherwise the whole block is one building
     }
   }
 
@@ -113,11 +187,28 @@ export function cityMap(): CityMap {
     lanes.push({ axis: 'v', fixed: bx * BLOCK_W, dir: -1 }, { axis: 'v', fixed: bx * BLOCK_W + 2, dir: 1 });
   }
 
+  // the interiors, side by side on their own strip
+  const rooms: Room[] = ROOM_KINDS.map((k, kind) => {
+    const x0 = 1 + kind * ROOM_W;
+    const y0 = CITY_ROWS + 1;
+    for (let y = y0 + 1; y < y0 + ROOM_H - 1; y++) for (let x = x0 + 1; x < x0 + ROOM_W - 1; x++) put(x, y, k.floor);
+    put(x0 + 3, y0 + 5, 'L');
+    put(x0 + ROOM_W - 4, y0 + 5, 'L');
+    for (const [cx, cy] of k.crates ?? []) put(x0 + cx, y0 + cy, 'c');
+    const ex = x0 + Math.floor(ROOM_W / 2);
+    return {
+      ...k, kind, x: x0, y: y0, w: ROOM_W, h: ROOM_H,
+      spawn: [ex, y0 + ROOM_H - 2], exit: [ex, y0 + ROOM_H - 1],
+      keeper: { ...k.keeper, x: x0 + k.keeper.x, y: y0 + k.keeper.y },
+      props: k.props.map((p) => ({ ...p, x: x0 + p.x, y: y0 + p.y })),
+    };
+  });
+
   const sidewalks: [number, number][] = [];
   for (let y = 0; y < CITY_ROWS; y++) for (let x = 0; x < CITY_COLS; x++) if (g[y][x] === '.') sidewalks.push([x, y]);
 
   const spawn: [number, number] = [BLOCK_W * 2 + 5, BLOCK_H * 2 + 3];
-  cached = { map: g.map((r) => r.join('')), lanes, parked, sidewalks, spawn };
+  cached = { map: g.map((r) => r.join('')), lanes, parked, sidewalks, spawn, buildings, rooms };
   return cached;
 }
 

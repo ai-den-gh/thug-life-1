@@ -4,7 +4,8 @@ import { Actor } from '../entities/Actor';
 import { DARK_DEPTH } from './Lighting';
 import { SPRITES } from './spriteData';
 import { makeVehicle } from './textures';
-import { cityMap, CITY_COLS, CITY_ROWS, markerTile, type Lane } from './cityMap';
+import { drawCityBuildings } from './cityArt';
+import { cityMap, CITY_COLS, CITY_ROWS, markerTile, type Building, type Lane, type Room } from './cityMap';
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
 import { session } from './session';
@@ -62,12 +63,17 @@ export class CityLife {
   private arriving = false;
   private eKey: Phaser.Input.Keyboard.Key;
   private ui: Phaser.GameObjects.GameObject[] = [];
+  /** Inside a building: which room, and where to come back out on the street. */
+  inside: { room: Room; back: [number, number] } | null = null;
 
   constructor(private s: MissionScene, private nextId: string, nextTitle: string) {
     const city = cityMap();
     this.pedKeys = Object.keys(SPRITES).filter((k) => k.startsWith('ped_') && k !== 'ped_soldier');
     this.pedGroup = s.physics.add.group();
     this.carGroup = s.physics.add.group({ immovable: true });
+
+    // the buildings themselves: rooftops and street fronts over the plain wall tiles; lit windows glow
+    s.lamps.push(...drawCityBuildings(s, city.buildings, s.m.district));
 
     // pedestrians
     for (let i = 0; i < PED_COUNT; i++) this.spawnPed(true);
@@ -112,6 +118,71 @@ export class CityLife {
     this.ui.push(this.hudG, this.hint);
     this.eKey = s.input.keyboard!.addKey('E');
     this.quietSince = s.time.now;
+    this.streetBounds();
+  }
+
+  // ================= going inside =================
+  /** Keep the camera on the streets; the interiors below the lake stay out of view. */
+  private streetBounds(): void {
+    this.s.cameras.main.setBounds(0, 0, CITY_COLS * TILE, CITY_ROWS * TILE);
+  }
+
+  /** "Go inside" at a building's front door, or "Leave" at a room's doorway. */
+  doorPrompt(fx: number, fy: number): { key: object; label: string; x: number; y: number; run: () => void } | null {
+    if (this.driving) return null;
+    if (this.inside) {
+      const r = this.inside.room;
+      const x = center(r.exit[0]);
+      const y = r.exit[1] * TILE;
+      return Math.hypot(fx - x, fy - y) < 30 ? { key: r, label: `Leave ${r.name}`, x, y: y - 8, run: () => this.leave() } : null;
+    }
+    const city = cityMap();
+    for (const b of city.buildings) {
+      const x = center(b.x + b.door);
+      const y = (b.y + b.h) * TILE;
+      if (Math.abs(fx - x) < 18 && fy > y - 6 && fy < y + 26) {
+        const r = city.rooms[b.kind];
+        return { key: b, label: `Go inside ${r.name}`, x, y: y - 20, run: () => this.enter(b) };
+      }
+    }
+    return null;
+  }
+
+  private moveTo(x: number, y: number, then: () => void): void {
+    const me = this.s.active;
+    const cam = this.s.cameras.main;
+    this.s.inCutscene = true;
+    (me.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
+    audio.click();
+    cam.fadeOut(160, 0, 0, 0);
+    cam.once('camerafadeoutcomplete', () => {
+      then();
+      me.setPosition(x, y - 10);
+      (me.body as Phaser.Physics.Arcade.Body).reset(x, y - 10);
+      cam.centerOn(x, y);
+      cam.fadeIn(220, 0, 0, 0);
+      this.s.inCutscene = false;
+    });
+  }
+
+  private enter(b: Building): void {
+    const room = cityMap().rooms[b.kind];
+    const back: [number, number] = [center(b.x + b.door), (b.y + b.h) * TILE + 18];
+    this.moveTo(center(room.spawn[0]), center(room.spawn[1]), () => {
+      this.inside = { room, back };
+      this.s.cameras.main.setBounds(room.x * TILE, room.y * TILE, room.w * TILE, room.h * TILE);
+      this.marker.label.setVisible(false);
+    });
+  }
+
+  private leave(): void {
+    if (!this.inside) return;
+    const [x, y] = this.inside.back;
+    this.moveTo(x, y, () => {
+      this.inside = null;
+      this.streetBounds();
+      this.marker.label.setVisible(true);
+    });
   }
 
   // ================= pedestrians =================
@@ -591,6 +662,7 @@ export class CityLife {
       banner.destroy();
       this.wanted = 0;
       for (const c of this.s.enemies.filter((e) => e.faction === 'cop')) this.s.removeEnemy(c);
+      if (this.inside) { this.inside = null; this.streetBounds(); this.marker.label.setVisible(true); }
       const [sx, sy] = cityMap().spawn;
       me.setPosition(center(sx), center(sy) - 10);
       me.hp = me.maxHp;
