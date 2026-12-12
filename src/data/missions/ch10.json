@@ -1,0 +1,469 @@
+{
+ "ch10_office": {
+  "title": "The Olive Branch - upstairs office",
+  "district": "Little Calabria",
+  "radioDate": "1941-09-11",
+  "ambient": 0.3,
+  "music": "blues",
+  "map": [
+   "####################",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "####################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 9,
+    "y": 9,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "morrow",
+    "speaker": "MORROW",
+    "x": 9,
+    "y": 2,
+    "cast": "morrow",
+    "dialogue": "ch10_morrow",
+    "once": true,
+    "face": 90
+   }
+  ],
+  "props": [
+   {
+    "key": "desk",
+    "x": 8,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "safe",
+    "x": 17,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 1,
+    "y": 1
+   },
+   {
+    "key": "lockers",
+    "x": 1,
+    "y": 6,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "raids",
+    "x": 4,
+    "y": 1,
+    "prop": "clue",
+    "label": "Newspaper clippings on the wall",
+    "once": true,
+    "if": {
+     "flag": "CH10_JOB"
+    },
+    "effects": {
+     "flags": {
+      "CLUE_RAID_DATES": true
+     }
+    },
+    "bark": {
+     "speaker": "DEZ",
+     "text": "Six federal raids this year. Every one hit a place that's in Gus's books."
+    }
+   },
+   {
+    "id": "closet",
+    "x": 1,
+    "y": 9,
+    "prop": "lockers",
+    "label": "Office coat closet",
+    "once": true,
+    "if": {
+     "flag": "CH10_JOB"
+    },
+    "effects": {
+     "flags": {
+      "CLUE_TICKET": true
+     }
+    },
+    "bark": {
+     "speaker": "DEZ",
+     "text": "Streetcar transfer in a coat pocket. Lakeshore line. Punched Tuesday, 9 PM."
+    }
+   },
+   {
+    "id": "books",
+    "x": 14,
+    "y": 3,
+    "prop": "ledger",
+    "label": "The ledger desk",
+    "once": true,
+    "if": {
+     "flag": "CH10_JOB"
+    },
+    "effects": {
+     "flags": {
+      "CLUE_BOOKS": true
+     }
+    },
+    "bark": {
+     "speaker": "DEZ",
+     "text": "Carbon paper under the blotter. Somebody copies the master ledger. Only one man touches it."
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "Gus never calls me up here unless somebody is about to get hurt.",
+    "delay": 900
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Talk to Morrow",
+    "until": "CH10_JOB"
+   },
+   {
+    "text": "Search the office: clippings, closet, ledger desk",
+    "until": "CH10_OFFICE_DONE"
+   }
+  ],
+  "triggers": [
+   {
+    "x": 1,
+    "y": 1,
+    "w": 18,
+    "h": 10,
+    "if": [
+     {
+      "flag": "CLUE_RAID_DATES"
+     },
+     {
+      "flag": "CLUE_TICKET"
+     },
+     {
+      "flag": "CLUE_BOOKS"
+     }
+    ],
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH10_OFFICE_DONE": true
+     }
+    },
+    "bark": {
+     "speaker": "DEZ",
+     "text": "Tuesdays. Lakeshore line. That's the Hotel Wexler."
+    }
+   }
+  ],
+  "completeOn": "CH10_OFFICE_DONE"
+ },
+ "ch10_wexler": {
+  "title": "Hotel Wexler, Lakeshore",
+  "district": "Lakeshore",
+  "radioDate": "1941-09-11",
+  "ambient": 0.3,
+  "rain": true,
+  "music": "blues",
+  "map": [
+   "##############################",
+   "#;;;;;;;;;;;;;;;;;############",
+   "#;;;;;;;;;;;;;;;;;#,,,,,,,,,##",
+   "#;;;;L;;;;;;L;;;;;#,,,,,,,,,##",
+   "#;;;;;;;;;;;;;;;;;#,,,,,,,,,##",
+   "#;;;;;;;;;;;;;;;;;D,,,,,,,,,##",
+   "#;;;;;;;;;;;;;;;;;#,,,,,,,,,##",
+   "#;;;;;;;;;;;;;;;;;#,,,,,,,,,##",
+   "#;;;;;;;;;;;;;;;;;############",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;L;;;;;;L;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "############;;;;##############",
+   "#............................#",
+   "#............................#",
+   "#............................#",
+   "##############################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 13,
+    "y": 15,
+    "weapons": [
+     "m1911"
+    ],
+    "melee": "fists"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "clerk",
+    "speaker": "CLERK",
+    "x": 6,
+    "y": 2,
+    "dialogue": "ch10_clerk",
+    "once": true,
+    "face": 90
+   },
+   {
+    "id": "lisk",
+    "speaker": "LISK",
+    "x": 10,
+    "y": 9,
+    "cast": "lisk",
+    "dialogue": "ch10_lisk",
+    "once": true,
+    "if": {
+     "flag": "CLUE_HOTEL"
+    }
+   },
+   {
+    "id": "guest",
+    "speaker": "CROUPIER",
+    "x": 3,
+    "y": 8,
+    "cast": "patron"
+   }
+  ],
+  "doors": [
+   {
+    "x": 18,
+    "y": 5,
+    "requiresFlag": "CH10_KEY",
+    "lockedText": "Room 512. You need the key from the desk."
+   }
+  ],
+  "props": [
+   {
+    "key": "desk",
+    "x": 5,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "bench",
+    "x": 2,
+    "y": 10
+   },
+   {
+    "key": "plant",
+    "x": 15,
+    "y": 1
+   },
+   {
+    "key": "plant",
+    "x": 1,
+    "y": 1
+   },
+   {
+    "key": "bed",
+    "x": 25,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 21,
+    "y": 6,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "pen",
+    "x": 22,
+    "y": 3,
+    "prop": "clue",
+    "label": "Something under the bed",
+    "once": true,
+    "effects": {
+     "flags": {
+      "CLUE_PEN": true
+     }
+    },
+    "bark": {
+     "speaker": "DEZ",
+     "text": "A fountain pen. Engraved \"J.P.\" ...Julian. No."
+    }
+   },
+   {
+    "id": "am",
+    "x": 27,
+    "y": 7,
+    "pickup": "ammo"
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "The Wexler. The kind of hotel where nobody uses their real name.",
+    "delay": 800
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Ask the desk clerk about Tuesday guests",
+    "until": "CLUE_HOTEL"
+   },
+   {
+    "text": "Search room 512",
+    "until": "CLUE_PEN"
+   },
+   {
+    "text": "A man in the lobby is waving at you",
+    "until": "CLUE_HAINES"
+   }
+  ],
+  "triggers": [
+   {
+    "x": 1,
+    "y": 1,
+    "w": 28,
+    "h": 16,
+    "if": [
+     {
+      "flag": "CLUE_PEN"
+     },
+     {
+      "flag": "CLUE_HAINES"
+     }
+    ],
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH10_HOTEL_DONE": true
+     }
+    }
+   }
+  ],
+  "completeOn": "CH10_HOTEL_DONE"
+ },
+ "ch10_confront": {
+  "title": "The Olive Branch, after closing",
+  "district": "Little Calabria",
+  "radioDate": "1941-09-11",
+  "ambient": 0.45,
+  "music": "piano",
+  "map": [
+   "########################",
+   "#::::::::::::::::::::::#",
+   "#::::::::::::::::::::::#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,#",
+   "########################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 12,
+    "y": 11,
+    "weapons": [
+     "m1911"
+    ],
+    "melee": "fists"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "julian",
+    "speaker": "JULIAN",
+    "x": 8,
+    "y": 3,
+    "character": "julian",
+    "dialogue": "ch10_choice",
+    "once": true,
+    "face": 90
+   },
+   {
+    "id": "mo",
+    "speaker": "MO",
+    "x": 18,
+    "y": 6,
+    "character": "mo"
+   }
+  ],
+  "props": [
+   {
+    "key": "bar",
+    "x": 3,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 6,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 9,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 15,
+    "y": 7,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 4,
+    "y": 8,
+    "solid": true
+   },
+   {
+    "key": "piano",
+    "x": 20,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 1,
+    "y": 12
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "Julian's at the bar doing the night's count, like always. Mo's stacking chairs. Gus is upstairs.",
+    "delay": 900
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Talk to Julian",
+    "until": "CH10_DONE"
+   }
+  ],
+  "completeOn": "CH10_DONE"
+ }
+}

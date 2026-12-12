@@ -1,0 +1,471 @@
+{
+ "ch11_notice": {
+  "title": "Rosa's kitchen - November 1941",
+  "district": "The Docks",
+  "radioDate": "1941-11-15",
+  "ambient": 0.2,
+  "music": "swing",
+  "map": [
+   "##################",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "##################"
+  ],
+  "party": [
+   {
+    "id": "mo",
+    "x": 4,
+    "y": 8,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "rosa",
+    "speaker": "ROSA",
+    "x": 9,
+    "y": 3,
+    "cast": "rosa",
+    "dialogue": "ch11_rosa",
+    "once": true,
+    "face": 90,
+    "if": {
+     "flag": "CH11_READ"
+    }
+   }
+  ],
+  "props": [
+   {
+    "key": "table",
+    "x": 8,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 1,
+    "y": 1
+   },
+   {
+    "key": "barrel",
+    "x": 16,
+    "y": 8,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "letter",
+    "x": 10,
+    "y": 5,
+    "prop": "clue",
+    "label": "The letter from the draft board",
+    "dialogue": "ch11_letter",
+    "if": {
+     "notFlag": "CH11_READ"
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "MO",
+    "text": "A year goes fast. Ma left the letter on the table. She hasn't opened it. She's waiting for me.",
+    "delay": 900
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Open the letter",
+    "until": "CH11_READ"
+   },
+   {
+    "text": "Talk to Ma",
+    "until": "CH11_ROSA"
+   }
+  ],
+  "completeOn": "CH11_ROSA"
+ },
+ "ch11_goodbyes": {
+  "title": "Brick Row - goodbyes",
+  "district": "Brick Row",
+  "radioDate": "1941-11-15",
+  "ambient": 0.35,
+  "music": "blues",
+  "map": [
+   "##############################",
+   "##############################",
+   "##############################",
+   "##############################",
+   "#....L........L........L.....#",
+   "#............................#",
+   "#............................#",
+   "#............................#",
+   "#============================#",
+   "#============================#",
+   "#============================#",
+   "##############################"
+  ],
+  "party": [
+   {
+    "id": "mo",
+    "x": 2,
+    "y": 6,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "dez",
+    "speaker": "DEZ",
+    "x": 12,
+    "y": 5,
+    "character": "dez",
+    "dialogue": "ch11_dez",
+    "once": true,
+    "face": 180
+   },
+   {
+    "id": "julian",
+    "speaker": "JULIAN",
+    "x": 20,
+    "y": 5,
+    "character": "julian",
+    "dialogue": "ch11_julian",
+    "once": true,
+    "face": 180,
+    "if": {
+     "notFlag": "JULIAN_ON_RUN"
+    }
+   },
+   {
+    "id": "lucy",
+    "speaker": "LUCY",
+    "x": 26,
+    "y": 4,
+    "cast": "lucy",
+    "dialogue": "ch11_lucy",
+    "once": true,
+    "face": 180
+   }
+  ],
+  "props": [
+   {
+    "key": "bench",
+    "x": 8,
+    "y": 4
+   },
+   {
+    "key": "newsstand",
+    "x": 17,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "barrel",
+    "x": 28,
+    "y": 6,
+    "solid": true
+   }
+  ],
+  "triggers": [
+   {
+    "x": 27,
+    "y": 4,
+    "w": 2,
+    "h": 4,
+    "if": {
+     "flag": "CH11_DEZ"
+    },
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH11_BYES": true
+     }
+    }
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Tell Dez",
+    "until": "CH11_DEZ"
+   },
+   {
+    "text": "(Optional) Say goodbye to the others",
+    "until": "CH11_BYES"
+   },
+   {
+    "text": "Head east to the Ballroom",
+    "until": "CH11_BYES"
+   }
+  ],
+  "completeOn": "CH11_BYES"
+ },
+ "ch11_ballroom": {
+  "title": "The Lakeshore Ballroom - Saturday night",
+  "district": "Lakeshore",
+  "radioDate": "1941-11-15",
+  "ambient": 0.25,
+  "music": "swing",
+  "map": [
+   "############################",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;L;;;;;;;;;;;;;;;;;;;;L;;#",
+   "#;;;;;;;,,,,,,,,,,,,;;;;;;;#",
+   "#;;;;;;;,,,,,,,,,,,,;;;;;;;#",
+   "#;;;;;;;,,,,,,,,,,,,;;;;;;;#",
+   "#;;;;;;;,,,,,,,,,,,,;;;;;;;#",
+   "#;;;;;;;,,,,,,,,,,,,;;;;;;;#",
+   "#;;;;;;;,,,,,,,,,,,,;;;;;;;#",
+   "#;;;;;;;,,,,,,,,,,,,;;;;;;;#",
+   "#;;;;;;;,,,,,,,,,,,,;;;;;;;#",
+   "#;;L;;;;;;;;;;;;;;;;;;;;L;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "############################"
+  ],
+  "party": [
+   {
+    "id": "mo",
+    "x": 13,
+    "y": 13,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "lena",
+    "speaker": "LENA",
+    "x": 13,
+    "y": 7,
+    "cast": "lena",
+    "dialogue": "ch11_lena",
+    "face": 270
+   },
+   {
+    "id": "singer",
+    "speaker": "SINGER",
+    "x": 13,
+    "y": 2,
+    "cast": "singer"
+   },
+   {
+    "id": "c1",
+    "speaker": "CROUPIER",
+    "x": 9,
+    "y": 5
+   },
+   {
+    "id": "c2",
+    "speaker": "CROUPIER",
+    "x": 18,
+    "y": 5
+   },
+   {
+    "id": "c3",
+    "speaker": "CROUPIER",
+    "x": 10,
+    "y": 10
+   },
+   {
+    "id": "c4",
+    "speaker": "CROUPIER",
+    "x": 17,
+    "y": 10
+   }
+  ],
+  "props": [
+   {
+    "key": "piano",
+    "x": 20,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 2,
+    "y": 7,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 24,
+    "y": 7,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 2,
+    "y": 14,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "dance",
+    "x": 14,
+    "y": 8,
+    "label": "Dance with Lena",
+    "minigame": "dance",
+    "if": {
+     "flag": "CH11_LENA",
+     "notFlag": "DANCED_LENA"
+    }
+   },
+   {
+    "id": "record",
+    "x": 22,
+    "y": 14,
+    "prop": "record",
+    "label": "Give Lena the Glenn Miller record",
+    "once": true,
+    "if": {
+     "flag": "GIFT_LENA"
+    },
+    "effects": {
+     "meters": {
+      "MO_HOPE": 3
+     }
+    },
+    "bark": {
+     "speaker": "LENA",
+     "text": "\"In the Mood.\" Marco. You remembered."
+    }
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Find Lena",
+    "until": "CH11_LENA"
+   },
+   {
+    "text": "Dance with her",
+    "until": "DANCED_LENA"
+   }
+  ],
+  "completeOn": "DANCED_LENA",
+  "onComplete": {
+   "dialogue": "ch11_after"
+  }
+ },
+ "ch12_table": {
+  "title": "The Olive Branch - Morrow's table",
+  "district": "Little Calabria",
+  "radioDate": "1941-12-05",
+  "ambient": 0.4,
+  "snow": true,
+  "music": "blues",
+  "map": [
+   "####################",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,#",
+   "####################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 9,
+    "y": 10,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "morrow",
+    "speaker": "MORROW",
+    "x": 9,
+    "y": 3,
+    "cast": "morrow",
+    "dialogue": "ch12_morrow",
+    "once": true,
+    "face": 90
+   },
+   {
+    "id": "g1",
+    "speaker": "GOON",
+    "x": 4,
+    "y": 3,
+    "cast": "goon",
+    "face": 0
+   },
+   {
+    "id": "g2",
+    "speaker": "GOON",
+    "x": 15,
+    "y": 3,
+    "cast": "goon",
+    "face": 180
+   },
+   {
+    "id": "brennan",
+    "speaker": "BRENNAN",
+    "x": 13,
+    "y": 7,
+    "cast": "brennan",
+    "dialogue": "ch12_brennan",
+    "once": true
+   }
+  ],
+  "props": [
+   {
+    "key": "table",
+    "x": 7,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 10,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "piano",
+    "x": 17,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 1,
+    "y": 1
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Sit at Morrow's table",
+    "until": "CH12_PLAN"
+   }
+  ],
+  "completeOn": "CH12_PLAN",
+  "onComplete": {
+   "dialogues": [
+    {
+     "if": {
+      "flag": "PLAN_WITH_HAINES"
+     },
+     "id": "ch12_haines"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,377 @@
+{
+ "ch10_morrow": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MORROW",
+    "text": "Somebody in my house is talking to the federal government, Desmond. Six raids. Six.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MORROW",
+    "text": "You did eight years and never said my name. You're the one man I know isn't the rat. So you find him.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "And when I do?",
+    "choices": [
+     {
+      "text": "I'll handle it my way.",
+      "next": "way",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 1
+       }
+      }
+     },
+     {
+      "text": "You'll kill him.",
+      "next": "kill"
+     },
+     {
+      "text": "What's it worth, Gus?",
+      "next": "worth"
+     }
+    ]
+   },
+   "way": {
+    "speaker": "MORROW",
+    "text": "Your way. As long as your way ends with him in the lake.",
+    "next": "end"
+   },
+   "kill": {
+    "speaker": "MORROW",
+    "text": "I'll do what I have always done. Protect my family.",
+    "next": "end"
+   },
+   "worth": {
+    "speaker": "MORROW",
+    "text": "Your debt. All of it. Gone. Find me the rat and you walk away clean.",
+    "effects": {
+     "flags": {
+      "RAT_BOUNTY": true
+     }
+    },
+    "next": "end"
+   },
+   "end": {
+    "speaker": "MORROW",
+    "text": "Start here. My office. Take your time. I'll be at the club.",
+    "effects": {
+     "flags": {
+      "CH10_JOB": true
+     }
+    }
+   }
+  }
+ },
+ "ch10_clerk": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "CLERK",
+    "text": "Help you, sir? We're very discreet here at the Wexler.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "Room 512. Tuesdays. Who books it?",
+    "choices": [
+     {
+      "text": "(Slide him a twenty.)",
+      "next": "pay",
+      "effects": {
+       "money": -20
+      }
+     },
+     {
+      "text": "(Lean on the desk. Let him see the scars.)",
+      "next": "lean",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": -1
+       }
+      }
+     }
+    ]
+   },
+   "pay": {
+    "speaker": "CLERK",
+    "text": "Mr. J. Fairbanks. Cash, every week, three years. Quiet fellow. Glasses. Here's the key - I'll be in the back.",
+    "next": "end"
+   },
+   "lean": {
+    "speaker": "CLERK",
+    "text": "F-Fairbanks! J. Fairbanks! Glasses, quiet, pays cash! Take the key, take it-",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "DEZ",
+    "text": "(Glasses. Quiet.)",
+    "effects": {
+     "flags": {
+      "CLUE_HOTEL": true,
+      "CH10_KEY": true
+     }
+    }
+   }
+  }
+ },
+ "ch10_lisk": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "LISK",
+    "text": "Mr. Carter. Victor Lisk. We've never met, but we have so many friends in common.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "NARRATOR",
+    "text": "Lisk holds up a photograph. A tall man in a gray coat on the Wexler steps.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "LISK",
+    "text": "Agent Walter Haines, FBI. Meets your Mr. Fairbanks upstairs. I'd sell you the other half of this photograph, but I think you can guess who's in it.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "DEZ",
+    "text": "Why give it to me?",
+    "branch": [
+     {
+      "if": {
+       "flag": "LISK_PAID"
+      },
+      "next": "paid"
+     },
+     {
+      "if": {
+       "flag": "LISK_THREATENED"
+      },
+      "next": "threat"
+     }
+    ]
+   },
+   "n4": {
+    "speaker": "LISK",
+    "text": "Because a war inside the Morrow Outfit is very good for the Ferro family. Good evening.",
+    "next": "end"
+   },
+   "paid": {
+    "speaker": "LISK",
+    "text": "Your friend paid me to keep quiet until Christmas. I'm keeping quiet. I'm only... pointing.",
+    "next": "end"
+   },
+   "threat": {
+    "speaker": "LISK",
+    "text": "Your friend threatened me. I don't care for threats.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "NARRATOR",
+    "text": "He leaves the photograph on the bench.",
+    "effects": {
+     "flags": {
+      "CLUE_HAINES": true
+     }
+    }
+   }
+  }
+ },
+ "ch10_choice": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "JULIAN",
+    "text": "Dez. You look like a man holding a bad hand.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "NARRATOR",
+    "text": "Dez puts the pen on the bar. Then the photograph. Then the streetcar transfer.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "JULIAN",
+    "text": "...Ah.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "DEZ",
+    "text": "(This is the choice. Mo is twenty feet away. Gus is upstairs.)",
+    "choices": [
+     {
+      "text": "(Shout up the stairs) GUS! Get down here! Your bookkeeper's been singing to the FBI!",
+      "next": "accuse",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": -12,
+        "MO_HOPE": -5
+       },
+       "c3": "ACCUSE"
+      }
+     },
+     {
+      "text": "(Quietly) Outside. Now. You're going to tell me everything.",
+      "next": "confront",
+      "effects": {
+       "c3": "CONFRONT"
+      }
+     },
+     {
+      "text": "(Drop the evidence in the stove.) ...Pour me a drink, Julian.",
+      "next": "bury",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 4
+       },
+       "c3": "BURY"
+      }
+     }
+    ]
+   },
+   "accuse": {
+    "speaker": "MORROW",
+    "text": "(from upstairs) ...Julian. Don't move, Julian.",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "MO",
+    "text": "Dez - what - Julian? JULIAN?",
+    "next": "n6"
+   },
+   "n6": {
+    "speaker": "JULIAN",
+    "text": "I'm sorry, Mo.",
+    "next": "n7"
+   },
+   "n7": {
+    "speaker": "NARRATOR",
+    "text": "Julian is out the kitchen door before Morrow's men reach the bottom of the stairs. Two shots in the alley. Both miss.",
+    "next": "end_accuse"
+   },
+   "end_accuse": {
+    "speaker": "MORROW",
+    "text": "You did right, Desmond. Now he's mine. Wherever he runs, he's mine.",
+    "effects": {
+     "flags": {
+      "CH10_DONE": true,
+      "JULIAN_ON_RUN": true
+     }
+    },
+    "next": "confront"
+   },
+   "confront": {
+    "speaker": "NARRATOR",
+    "text": "The alley. Rain. Julian lights a cigarette with steady hands.",
+    "branch": [
+     {
+      "if": {
+       "flag": "JULIAN_CONFESSED"
+      },
+      "next": "confess"
+     }
+    ]
+   },
+   "n10": {
+    "speaker": "JULIAN",
+    "text": "Fairbanks is a friend from the bank days. We play chess on Tuesdays. The pen? I lose pens everywhere, Dez.",
+    "next": "n11"
+   },
+   "n11": {
+    "speaker": "JULIAN",
+    "text": "Lisk is a Ferro. He'd photograph his mother if Sal paid him. You're going to trust Victor Lisk over me?",
+    "next": "n12"
+   },
+   "n12": {
+    "speaker": "DEZ",
+    "text": "...",
+    "timeout": {
+     "seconds": 5,
+     "next": "lie_end"
+    },
+    "choices": [
+     {
+      "text": "I don't know who to trust anymore.",
+      "next": "lie_end"
+     },
+     {
+      "text": "Get out of my sight.",
+      "next": "lie_end"
+     }
+    ]
+   },
+   "lie_end": {
+    "speaker": "NARRATOR",
+    "text": "Julian walks away. He doesn't look back. Dez knows he just watched a man lie to him, and that he can't prove it.",
+    "effects": {
+     "flags": {
+      "CH10_DONE": true
+     }
+    },
+    "next": "confess"
+   },
+   "confess": {
+    "speaker": "JULIAN",
+    "text": "...Three years ago Haines caught me cooking the books. Twenty years, or I talk.",
+    "next": "n15"
+   },
+   "n15": {
+    "speaker": "JULIAN",
+    "text": "I gave him everything. Then I met you. And Mo. And somewhere I started... lying to Haines instead of to you.",
+    "next": "n16"
+   },
+   "n16": {
+    "speaker": "JULIAN",
+    "text": "Haines is going to take Morrow down whether we like it or not. If we help him on our terms, all three of us walk.",
+    "next": "n17"
+   },
+   "n17": {
+    "speaker": "DEZ",
+    "text": "You're asking me to rat on Gus Morrow. The man I did eight years for.",
+    "next": "n18"
+   },
+   "n18": {
+    "speaker": "JULIAN",
+    "text": "I'm asking you to let the eight years be enough, Dez.",
+    "next": "n19"
+   },
+   "n19": {
+    "speaker": "DEZ",
+    "text": "...We do it together. And Mo never gets near it. Not ever.",
+    "effects": {
+     "flags": {
+      "CH10_DONE": true,
+      "PLAN_WITH_HAINES": true
+     },
+     "meters": {
+      "CREW_TRUST": 8,
+      "MO_HOPE": 3
+     }
+    },
+    "next": "bury"
+   },
+   "bury": {
+    "speaker": "JULIAN",
+    "text": "...You burned it.",
+    "next": "n21"
+   },
+   "n21": {
+    "speaker": "DEZ",
+    "text": "Whatever you're into, you stop. You end it. And you never give me a reason to find that stuff again.",
+    "next": "n22"
+   },
+   "n22": {
+    "speaker": "JULIAN",
+    "text": "I... yes. Thank you, Desmond. I don't know what else to say.",
+    "effects": {
+     "flags": {
+      "CH10_DONE": true
+     }
+    }
+   }
+  }
+ }
+}

@@ -338,9 +338,11 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   private lookKey(id: string, character?: string, cast?: string, color?: string, hat?: string, cop = false): string {
     if (character) return charKey(character);
     if (cast) {
+      // named cast look, or any sheet sprite by name (e.g. 'ped_soldier')
       const key = `char_cast_${cast}`;
-      const look = castLook(cast);
-      if (look) { makeCharacter(this, key, look); return key; }
+      const look = castLook(cast) ?? { body: '#e8e0d0', coat: color ?? '#6a6a7a', skin: '#e0a878', hat: hat ?? '#2a2a30' };
+      makeCharacter(this, key, look);
+      return key;
     }
     const key = cop ? `char_npc_cop_${id}` : `char_npc_${id}`;
     makeCharacter(this, key, { body: '#e8e0d0', coat: color ?? '#6a6a7a', skin: '#e0a878', hat: hat ?? '#2a2a30', hatStyle: cop ? 'cap' : 'fedora', extra: cop ? 'badge' : 'glasses' });

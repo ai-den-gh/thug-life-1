@@ -1,13 +1,164 @@
 {
   "1939-06-12": [
-    { "speaker": "RADIO", "text": "WPAS, Port Ashby. Their Majesties King George and Queen Elizabeth leave Hyde Park after a picnic with the President. Hot dogs, we're told." },
-    { "speaker": "RADIO", "text": "And now, from the Lakeshore Ballroom... a little swing to cool you off." }
+    {
+      "speaker": "RADIO",
+      "text": "WPAS, Port Ashby. Their Majesties King George and Queen Elizabeth leave Hyde Park after a picnic with the President. Hot dogs, we're told."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "And now, from the Lakeshore Ballroom... a little swing to cool you off."
+    }
+  ],
+  "1939-07-04": [
+    {
+      "speaker": "RADIO",
+      "text": "WPAS, Port Ashby. A happy Independence Day. Fireworks over the harbor at nine, weather permitting."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "At Yankee Stadium, Lou Gehrig told sixty thousand fans he considers himself the luckiest man on the face of the earth."
+    }
+  ],
+  "1939-08-15": [
+    {
+      "speaker": "RADIO",
+      "text": "Dockside, longshoremen walked off Pier 9 this morning after a dispute over hiring."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "Abroad, Berlin and Warsaw trade hard words over the Free City of Danzig. Diplomats call the situation grave."
+    }
   ],
   "1939-09-01": [
-    { "speaker": "RADIO", "text": "We interrupt this program. German troops crossed the Polish frontier at dawn this morning." },
-    { "speaker": "RADIO", "text": "Warsaw reports German aircraft bombing the city. Danzig has been declared part of the Reich." },
-    { "speaker": "RADIO", "text": "President Roosevelt was woken at ten minutes to three by Ambassador Bullitt calling from Paris." },
-    { "speaker": "RADIO", "text": "Britain and France have ordered general mobilization. Stay tuned to WPAS for further bulletins." },
-    { "speaker": "RADIO", "text": "...and in Port Ashby, a fine Friday. Seventy-four degrees on the Lakeshore." }
+    {
+      "speaker": "RADIO",
+      "text": "We interrupt this program. German troops crossed the Polish frontier at dawn this morning."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "Warsaw reports German aircraft bombing the city. Danzig has been declared part of the Reich."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "President Roosevelt was woken at ten minutes to three by Ambassador Bullitt calling from Paris."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "Britain and France have ordered general mobilization. Stay tuned to WPAS for further bulletins."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "...and in Port Ashby, a fine Friday. Seventy-four degrees on the Lakeshore."
+    }
+  ],
+  "1939-09-03": [
+    {
+      "speaker": "RADIO",
+      "text": "Prime Minister Chamberlain has announced that Britain is now at war with Germany. France has followed."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "The President will speak to the nation tonight. He is expected to say this country will remain neutral."
+    }
+  ],
+  "1940-01-15": [
+    {
+      "speaker": "RADIO",
+      "text": "A cold snap holds Port Ashby. The harbor is iced in past the breakwater."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "In Finland, the Red Army's winter offensive stalls in the snow. Helsinki asks the world for help."
+    }
+  ],
+  "1940-05-10": [
+    {
+      "speaker": "RADIO",
+      "text": "Before dawn today German forces crossed into Holland, Belgium and Luxembourg."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "In London, Mr. Chamberlain has resigned. Winston Churchill is the new Prime Minister."
+    }
+  ],
+  "1940-10-16": [
+    {
+      "speaker": "RADIO",
+      "text": "Today more than sixteen million American men registered for the first peacetime draft in our history."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "Registration booths at Port Ashby schools stayed open until nine. The lines went around the block."
+    }
+  ],
+  "1940-10-29": [
+    {
+      "speaker": "RADIO",
+      "text": "In Washington, Secretary of War Stimson, blindfolded, drew the first capsule from the fishbowl. The number: one five eight."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "If your number is one fifty-eight, your local board will be in touch."
+    }
+  ],
+  "1941-07-17": [
+    {
+      "speaker": "RADIO",
+      "text": "WPAS, Port Ashby. The Lakeshore Casino opens its doors tonight. Mayor Pruitt is expected, though his office says otherwise."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "Joe DiMaggio's hitting streak ended last night in Cleveland at fifty-six games."
+    }
+  ],
+  "1941-09-11": [
+    {
+      "speaker": "RADIO",
+      "text": "The President spoke by radio tonight. He has ordered the Navy to shoot on sight any Axis raider in American defense waters."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "He called them the rattlesnakes of the Atlantic."
+    }
+  ],
+  "1941-11-15": [
+    {
+      "speaker": "RADIO",
+      "text": "The local draft board has posted a new call. Two hundred Port Ashby men will report on Monday, December eighth."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "Football: Ashby Central beats Lakeport fourteen to six in the snow."
+    }
+  ],
+  "1941-12-05": [
+    {
+      "speaker": "RADIO",
+      "text": "Talks continue in Washington between Secretary Hull and the Japanese envoys. No progress is reported."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "Weekend forecast: clear and cold. A fine Sunday for the train."
+    }
+  ],
+  "1941-12-07": [
+    {
+      "speaker": "RADIO",
+      "text": "We interrupt this program to bring you a special news bulletin. The Japanese have attacked Pearl Harbor, Hawaii, by air."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "The attack was also made on all naval and military activities on the principal island of Oahu."
+    }
+  ],
+  "1941-12-08": [
+    {
+      "speaker": "RADIO",
+      "text": "Yesterday, December seventh, 1941, a date which will live in infamy, the United States of America was suddenly and deliberately attacked."
+    },
+    {
+      "speaker": "RADIO",
+      "text": "Congress has declared war on the Empire of Japan. The vote in the House: three hundred eighty-eight to one."
+    }
   ]
 }

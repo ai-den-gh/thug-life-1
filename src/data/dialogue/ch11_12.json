@@ -1,0 +1,548 @@
+{
+ "ch11_letter": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "ORDER TO REPORT FOR INDUCTION. The President of the United States, to Marco Rossi. GREETING:",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "NARRATOR",
+    "text": "You are hereby ordered to report to Union Station, Port Ashby, at 7:00 PM, Sunday, December 7, 1941.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "MO",
+    "text": "Greeting. They say 'greeting'. Like a birthday card.",
+    "branch": [
+     {
+      "if": {
+       "meter": "MO_HOPE",
+       "gte": 60
+      },
+      "next": "hope"
+     }
+    ]
+   },
+   "n3": {
+    "speaker": "MO",
+    "text": "...Sunday. December seventh. That's three weeks. That's nothing.",
+    "effects": {
+     "flags": {
+      "CH11_READ": true
+     }
+    }
+   },
+   "hope": {
+    "speaker": "MO",
+    "text": "Sunday. December seventh. ...I'm actually going. I'm actually gonna be something.",
+    "effects": {
+     "flags": {
+      "CH11_READ": true
+     }
+    }
+   }
+  }
+ },
+ "ch11_rosa": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "ROSA",
+    "text": "So. It's Sunday?",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "Seven o'clock. Union Station.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "ROSA",
+    "text": "Your father went to France in 1918. He came back. He always said the army was the only place nobody cared whose son you were.",
+    "choices": [
+     {
+      "text": "I'm scared, Ma.",
+      "next": "scared",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 3
+       }
+      }
+     },
+     {
+      "text": "Maybe I don't go. Maybe Dez needs me here.",
+      "next": "dez",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -5
+       }
+      }
+     },
+     {
+      "text": "I'll make you proud, Ma. I swear.",
+      "next": "proud",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 4
+       }
+      }
+     }
+    ]
+   },
+   "scared": {
+    "speaker": "ROSA",
+    "text": "Good. Scared men come home. Brave ones don't.",
+    "next": "end"
+   },
+   "dez": {
+    "speaker": "ROSA",
+    "text": "Desmond Carter needs a lot of things. He doesn't need you dying for them.",
+    "next": "end"
+   },
+   "proud": {
+    "speaker": "ROSA",
+    "text": "You already do, you stupid boy. You already do.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "ROSA",
+    "text": "Go see your friends. And that Kowalski girl - take her dancing. Don't tell her goodbye in a kitchen.",
+    "effects": {
+     "flags": {
+      "CH11_ROSA": true
+     }
+    }
+   }
+  }
+ },
+ "ch11_dez": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MO",
+    "text": "Got my letter. Sunday. Seven o'clock. Union Station.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "...Sunday.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "(Dez looks at him for a long time.)",
+    "choices": [
+     {
+      "text": "(Dez) Good. Get on that train and don't look back.",
+      "next": "go",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 6
+       }
+      }
+     },
+     {
+      "text": "(Dez) We'll talk about it. Gus has a job Sunday.",
+      "next": "job",
+      "effects": {
+       "flags": {
+        "MO_KNOWS_SUNDAY_JOB": true
+       },
+       "meters": {
+        "MO_HOPE": -6
+       }
+      }
+     },
+     {
+      "text": "(Dez) Your old man would be proud. I am.",
+      "next": "proud",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 5,
+        "CREW_TRUST": 2
+       }
+      }
+     }
+    ]
+   },
+   "go": {
+    "speaker": "MO",
+    "text": "Don't look back. Okay. I can do that. Maybe.",
+    "next": "end"
+   },
+   "job": {
+    "speaker": "MO",
+    "text": "A job? Sunday? ...What job, Dez?",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "DEZ",
+    "text": "Forget I said it.",
+    "next": "end"
+   },
+   "proud": {
+    "speaker": "MO",
+    "text": "Aw, don't. Don't do that to me on Brick Row in broad daylight.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "DEZ",
+    "text": "Come here, kid.",
+    "effects": {
+     "flags": {
+      "CH11_DEZ": true
+     }
+    }
+   }
+  }
+ },
+ "ch11_julian": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "JULIAN",
+    "text": "Private Rossi. It has a ring.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "You think they'll let me drive a tank?",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "JULIAN",
+    "text": "I think they'll let you peel potatoes and you'll make it sound like Gettysburg.",
+    "effects": {
+     "meters": {
+      "MO_HOPE": 2,
+      "CREW_TRUST": 1
+     }
+    },
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "JULIAN",
+    "text": "Write to me. I'll correct your spelling and send it back."
+   }
+  }
+ },
+ "ch11_lucy": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "LUCY",
+    "text": "Uncle Dez says you're going to the army. Are you going to shoot Hitler?",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "I'm gonna try, kid. Personally.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "LUCY",
+    "text": "Good. Here. It's a drawing of you. In a helmet. The helmet's too big because your head is big.",
+    "effects": {
+     "flags": {
+      "LUCY_DRAWING": true
+     },
+     "meters": {
+      "MO_HOPE": 2
+     }
+    }
+   }
+  }
+ },
+ "ch11_lena": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "LENA",
+    "text": "You're late. You're always late. Are you going to be late for the army?",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "Lena... the letter came. Sunday. Seven o'clock.",
+    "choices": [
+     {
+      "text": "Will you wait for me?",
+      "next": "wait",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 4
+       }
+      }
+     },
+     {
+      "text": "Maybe I don't have to go. I've got friends who could fix it.",
+      "next": "fix",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -6
+       }
+      }
+     },
+     {
+      "text": "Dance with me first. Talk later.",
+      "next": "dance",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 2
+       }
+      }
+     }
+    ]
+   },
+   "wait": {
+    "speaker": "LENA",
+    "text": "Ask me after the dance. If you step on my feet, the answer's no.",
+    "next": "end"
+   },
+   "fix": {
+    "speaker": "LENA",
+    "text": "Friends like Gus Morrow? Marco. That's not a way out. That's the other way in.",
+    "next": "end"
+   },
+   "dance": {
+    "speaker": "LENA",
+    "text": "The first smart thing you've said all year.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "NARRATOR",
+    "text": "The band starts 'In the Mood'.",
+    "effects": {
+     "flags": {
+      "CH11_LENA": true
+     }
+    }
+   }
+  }
+ },
+ "ch11_after": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "LENA",
+    "text": "Not bad, Rossi. Not bad at all.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "So? Will you wait?",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "LENA",
+    "text": "I'll be on the platform Sunday at seven. Be ON that train, Marco. Promise me.",
+    "choices": [
+     {
+      "text": "I promise.",
+      "next": "p",
+      "effects": {
+       "flags": {
+        "PROMISED_LENA": true
+       },
+       "meters": {
+        "MO_HOPE": 5
+       }
+      }
+     },
+     {
+      "text": "...I'll try.",
+      "next": "t",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -2
+       }
+      }
+     }
+    ]
+   },
+   "p": {
+    "speaker": "LENA",
+    "text": "Then I'll wait. As long as it takes."
+   },
+   "t": {
+    "speaker": "LENA",
+    "text": "Trying isn't promising. ...But I'll be there anyway."
+   }
+  }
+ },
+ "ch12_morrow": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MORROW",
+    "text": "Sit, Desmond. The long table. Like a family dinner.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MORROW",
+    "text": "Sunday night, Sal Ferro counts the week at the Lakeshore Casino. His whole family in one room. We end the Ferros Sunday.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "MORROW",
+    "text": "And after... we deal with the rat.",
+    "branch": [
+     {
+      "if": {
+       "flag": "JULIAN_ON_RUN"
+      },
+      "next": "onrun"
+     },
+     {
+      "if": {
+       "choice": "C3",
+       "eq": "BURY"
+      },
+      "next": "bury"
+     }
+    ]
+   },
+   "n3": {
+    "speaker": "MORROW",
+    "text": "I have my suspicions. I'll know Sunday who flinches.",
+    "next": "offer"
+   },
+   "onrun": {
+    "speaker": "MORROW",
+    "text": "Julian is hiding at the casino. Sal took him in. Two birds, Desmond. One night.",
+    "next": "offer"
+   },
+   "bury": {
+    "speaker": "MORROW",
+    "text": "You never found him, did you? Pity. I'll find him myself. I always do.",
+    "next": "offer"
+   },
+   "offer": {
+    "speaker": "MORROW",
+    "text": "I'm sixty-four. My heart is bad. I need a man to sit in this chair after me. A man who doesn't flinch.",
+    "next": "n7"
+   },
+   "n7": {
+    "speaker": "MORROW",
+    "text": "The Outfit, Desmond. The city. Your debt is nothing. You'd own the debts of everyone else.",
+    "choices": [
+     {
+      "text": "I'm in. Sunday night.",
+      "next": "in",
+      "effects": {
+       "flags": {
+        "DEZ_ACCEPTED_OUTFIT": true
+       },
+       "meters": {
+        "CREW_TRUST": -3
+       }
+      }
+     },
+     {
+      "text": "I just want my debt paid, Gus.",
+      "next": "debt"
+     },
+     {
+      "text": "Keep the chair. And keep Mo out of Sunday. He's got a train.",
+      "next": "mo",
+      "effects": {
+       "flags": {
+        "DEZ_PROTECTS_MO": true
+       },
+       "meters": {
+        "MO_HOPE": 3
+       }
+      }
+     }
+    ]
+   },
+   "in": {
+    "speaker": "MORROW",
+    "text": "Good. Good. I knew eight years bought me something.",
+    "next": "end"
+   },
+   "debt": {
+    "speaker": "MORROW",
+    "text": "Paid in full Sunday night. In blood or in money. Your choice.",
+    "next": "end"
+   },
+   "mo": {
+    "speaker": "MORROW",
+    "text": "The Rossi boy goes where I say. ...But for you, Desmond, I'll consider it.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "MORROW",
+    "text": "Sunday. Nine o'clock. The casino.",
+    "effects": {
+     "flags": {
+      "CH12_PLAN": true
+     }
+    }
+   }
+  }
+ },
+ "ch12_brennan": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "BRENNAN",
+    "text": "Carter. The department will be very busy Sunday night. Very busy somewhere else. Gus pays well for busy.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "Still selling the badge by the hour, Lieutenant?",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "BRENNAN",
+    "text": "Everybody sells something. You sold eight years."
+   }
+  }
+ },
+ "ch12_haines": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "Later. A diner on the Lakeshore. Julian and a tall man in a gray coat are already in the back booth.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "HAINES",
+    "text": "Mr. Carter. Your friend says you can put Gus Morrow and Sal Ferro in one room, with witnesses, on Sunday.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "Sunday night. The casino. I walk in, you walk in behind me. Nobody shoots. Everybody goes in the wagon.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "HAINES",
+    "text": "And in exchange, three names disappear from my files. Carter, Price, Rossi.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "JULIAN",
+    "text": "Mo can't be there, Dez. If he's in that casino when it goes wrong - and it always goes wrong -",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "DEZ",
+    "text": "His train leaves at seven. He'll be on it. ...He has to be on it.",
+    "effects": {
+     "flags": {
+      "HAINES_DEAL": true
+     },
+     "meters": {
+      "CREW_TRUST": 3
+     }
+    }
+   }
+  }
+ }
+}

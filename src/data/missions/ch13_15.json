@@ -1,0 +1,778 @@
+{
+ "ch13_station": {
+  "title": "Union Station - Sunday, December 7, 1941",
+  "district": "Lakeshore",
+  "radioDate": "1941-12-07",
+  "radioTicker": true,
+  "ambient": 0.35,
+  "snow": true,
+  "music": "swing",
+  "map": [
+   "##################################",
+   "#================================#",
+   "#================================#",
+   "#================================#",
+   "#................................#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;L;;;;;;;;;L;;;;;;;;;L;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;L;;;;;;;;;;;L;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "##################################"
+  ],
+  "party": [
+   {
+    "id": "mo",
+    "x": 16,
+    "y": 13,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "rosa",
+    "speaker": "ROSA",
+    "x": 9,
+    "y": 7,
+    "cast": "rosa",
+    "dialogue": "ch13_rosa",
+    "once": true,
+    "face": 0
+   },
+   {
+    "id": "lena",
+    "speaker": "LENA",
+    "x": 11,
+    "y": 7,
+    "cast": "lena",
+    "dialogue": "ch13_lena",
+    "once": true,
+    "face": 180
+   },
+   {
+    "id": "conductor",
+    "speaker": "CONDUCTOR",
+    "x": 24,
+    "y": 5,
+    "cast": "conductor",
+    "dialogue": "ch13_conductor",
+    "face": 270
+   },
+   {
+    "id": "s1",
+    "speaker": "CROUPIER",
+    "x": 4,
+    "y": 9,
+    "cast": "ped_soldier"
+   },
+   {
+    "id": "s2",
+    "speaker": "CROUPIER",
+    "x": 29,
+    "y": 8,
+    "cast": "ped_soldier"
+   },
+   {
+    "id": "s3",
+    "speaker": "CROUPIER",
+    "x": 19,
+    "y": 9,
+    "cast": "ped_porter"
+   },
+   {
+    "id": "s4",
+    "speaker": "CROUPIER",
+    "x": 14,
+    "y": 11,
+    "cast": "ped_traveler"
+   }
+  ],
+  "props": [
+   {
+    "key": "bench",
+    "x": 6,
+    "y": 11
+   },
+   {
+    "key": "bench",
+    "x": 26,
+    "y": 11
+   },
+   {
+    "key": "newsstand",
+    "x": 30,
+    "y": 12,
+    "solid": true
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "MO",
+    "text": "Six-fifteen. Forty-five minutes. Ma's here. Lena's here.",
+    "delay": 900
+   },
+   {
+    "speaker": "RADIO",
+    "text": "(station loudspeaker) ...we interrupt this broadcast. The Japanese have attacked Pearl Harbor, Hawaii, by air...",
+    "delay": 6000
+   },
+   {
+    "speaker": "MO",
+    "text": "...Pearl Harbor? Where's Pearl Harbor?",
+    "delay": 11000
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Say goodbye to Ma",
+    "until": "CH13_ROSA"
+   },
+   {
+    "text": "Say goodbye to Lena",
+    "until": "CH13_LENA"
+   },
+   {
+    "text": "Show the conductor your papers",
+    "until": "CH13_DONE"
+   }
+  ],
+  "completeOn": "CH13_DONE"
+ },
+ "ch14_casino": {
+  "title": "The Lakeshore Casino - Sunday night",
+  "district": "Lakeshore",
+  "radioDate": "1941-12-07",
+  "radioTicker": true,
+  "ambient": 0.45,
+  "snow": true,
+  "music": "swing",
+  "medkits": 3,
+  "map": [
+   "########################################",
+   "###########;;;;;;;;;;;;;;;;;;;##########",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;L;;;;;;;;;;;;L;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;c;;;;;;;;;;c;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "######;####;;;;;;;;;;;;;;;;;;;####;#####",
+   "#;;;;;;;;;;;;;;;;;;cc;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;c;;;;;;;;;;c;;;;;;;;;;;;;#",
+   "#;;;;;;;c;;;;;;;;;;;;;;;;;;;;;;c;;;;;;;#",
+   "#;;;;;;;;;;;;L;;;;;;;;;;;;L;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "##################;;;;##################",
+   "#......................................#",
+   "#......................................#",
+   "#......................................#",
+   "#......................................#",
+   "########################################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 18,
+    "y": 20
+   },
+   {
+    "id": "julian",
+    "x": 21,
+    "y": 20
+   },
+   {
+    "id": "mo",
+    "x": 20,
+    "y": 21,
+    "joinFlag": "CH14_MO_IN"
+   }
+  ],
+  "props": [
+   {
+    "key": "roulette",
+    "x": 15,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "roulette",
+    "x": 23,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "cards",
+    "x": 15,
+    "y": 11,
+    "solid": true
+   },
+   {
+    "key": "cards",
+    "x": 23,
+    "y": 11,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 2,
+    "y": 15,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 5,
+    "y": 15,
+    "solid": true
+   },
+   {
+    "key": "piano",
+    "x": 35,
+    "y": 12,
+    "solid": true
+   },
+   {
+    "key": "safe",
+    "x": 2,
+    "y": 2,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "mk1",
+    "x": 3,
+    "y": 5,
+    "pickup": "medkit"
+   },
+   {
+    "id": "mk2",
+    "x": 36,
+    "y": 16,
+    "pickup": "medkit"
+   },
+   {
+    "id": "am1",
+    "x": 9,
+    "y": 11,
+    "pickup": "ammo"
+   },
+   {
+    "id": "am2",
+    "x": 30,
+    "y": 11,
+    "pickup": "ammo"
+   },
+   {
+    "id": "am3",
+    "x": 19,
+    "y": 15,
+    "pickup": "ammo"
+   }
+  ],
+  "enemies": [
+   {
+    "type": "ferro",
+    "x": 14,
+    "y": 8,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "ferroTommy",
+    "x": 25,
+    "y": 8,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "ferro",
+    "x": 10,
+    "y": 12,
+    "group": "floor",
+    "alert": true,
+    "role": "flanker"
+   },
+   {
+    "type": "ferro",
+    "x": 29,
+    "y": 12,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "thugBlackjack",
+    "x": 19,
+    "y": 13,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "ferro",
+    "x": 5,
+    "y": 5,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "ferroTommy",
+    "x": 34,
+    "y": 4,
+    "group": "upstairs",
+    "when": {
+     "flag": "CLEARED_floor"
+    },
+    "delay": 1500,
+    "alert": true
+   },
+   {
+    "type": "ferro",
+    "x": 36,
+    "y": 6,
+    "group": "upstairs",
+    "when": {
+     "flag": "CLEARED_floor"
+    },
+    "delay": 2000,
+    "alert": true,
+    "role": "flanker"
+   },
+   {
+    "type": "nicky",
+    "x": 33,
+    "y": 3,
+    "group": "bosses",
+    "when": {
+     "flag": "CLEARED_floor"
+    },
+    "delay": 3000,
+    "alert": true
+   },
+   {
+    "type": "sal",
+    "x": 3,
+    "y": 3,
+    "group": "bosses",
+    "when": {
+     "flag": "CLEARED_floor"
+    },
+    "delay": 3500,
+    "alert": true
+   },
+   {
+    "type": "ferro",
+    "x": 37,
+    "y": 20,
+    "group": "bosses",
+    "when": {
+     "flag": "CLEARED_floor"
+    },
+    "delay": 5000,
+    "alert": true,
+    "role": "flanker"
+   },
+   {
+    "type": "gman",
+    "x": 2,
+    "y": 20,
+    "group": "feds",
+    "when": [
+     {
+      "flag": "CLEARED_floor"
+     },
+     {
+      "choice": "C1",
+      "eq": "REAL"
+     },
+     {
+      "notFlag": "JULIAN_CONFESSED"
+     },
+     {
+      "meter": "CREW_TRUST",
+      "lt": 40
+     }
+    ],
+    "delay": 6000,
+    "alert": true
+   },
+   {
+    "type": "gman",
+    "x": 37,
+    "y": 21,
+    "group": "feds",
+    "when": [
+     {
+      "flag": "CLEARED_floor"
+     },
+     {
+      "choice": "C1",
+      "eq": "REAL"
+     },
+     {
+      "notFlag": "JULIAN_CONFESSED"
+     },
+     {
+      "meter": "CREW_TRUST",
+      "lt": 40
+     }
+    ],
+    "delay": 6500,
+    "alert": true
+   },
+   {
+    "type": "gman",
+    "x": 20,
+    "y": 22,
+    "group": "feds",
+    "when": [
+     {
+      "flag": "CLEARED_floor"
+     },
+     {
+      "choice": "C1",
+      "eq": "REAL"
+     },
+     {
+      "notFlag": "JULIAN_CONFESSED"
+     },
+     {
+      "meter": "CREW_TRUST",
+      "lt": 40
+     }
+    ],
+    "delay": 7000,
+    "alert": true
+   }
+  ],
+  "triggers": [
+   {
+    "x": 1,
+    "y": 1,
+    "w": 38,
+    "h": 22,
+    "if": {
+     "flag": "CLEARED_floor"
+    },
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH14_MO_IN": true
+     }
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "They knew we were coming. Cover! TAB between us.",
+    "delay": 800
+   },
+   {
+    "speaker": "RADIO",
+    "text": "...the White House announces Japanese planes have attacked Pearl Harbor... all military personnel...",
+    "delay": 9000
+   },
+   {
+    "when": {
+     "flag": "CH14_MO_IN"
+    },
+    "speaker": "MO",
+    "text": "DEZ! I'm here! I'm here, I got the door!",
+    "delay": 0
+   },
+   {
+    "when": {
+     "flag": "CH14_MO_IN"
+    },
+    "speaker": "DEZ",
+    "text": "Mo?! You're supposed to be on a TRAIN!",
+    "delay": 2600
+   },
+   {
+    "when": {
+     "flag": "CLEARED_floor"
+    },
+    "speaker": "NICKY",
+    "text": "CARTER! You and me! Like the payroll! Remember the payroll?!",
+    "delay": 3500
+   },
+   {
+    "when": [
+     {
+      "flag": "CLEARED_floor"
+     },
+     {
+      "choice": "C1",
+      "eq": "REAL"
+     },
+     {
+      "notFlag": "JULIAN_CONFESSED"
+     },
+     {
+      "meter": "CREW_TRUST",
+      "lt": 40
+     }
+    ],
+    "speaker": "FBI",
+    "text": "FEDERAL AGENTS! EVERYBODY ON THE FLOOR!",
+    "delay": 6200
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Survive the casino floor",
+    "until": "CLEARED_floor"
+   },
+   {
+    "text": "Take down Nicky and Sal Ferro",
+    "until": "CLEARED_bosses"
+   }
+  ],
+  "surrender": {
+   "spare": {
+    "meters": {
+     "MO_HOPE": 1
+    }
+   },
+   "execute": {
+    "meters": {
+     "MO_HOPE": -3
+    }
+   }
+  },
+  "completeOn": "CLEARED_bosses",
+  "onComplete": {
+   "dialogues": [
+    {
+     "if": [
+      {
+       "choice": "C1",
+       "eq": "REAL"
+      },
+      {
+       "notFlag": "JULIAN_CONFESSED"
+      },
+      {
+       "meter": "CREW_TRUST",
+       "lt": 40
+      }
+     ],
+     "id": "ch14_mo_raid"
+    },
+    {
+     "if": {
+      "choice": "C3",
+      "eq": "ACCUSE"
+     },
+     "id": "ch14_mo_stairwell"
+    }
+   ],
+   "dialogue": "ch14_mo_shotgun"
+  }
+ },
+ "ch15_crown": {
+  "title": "The Olive Branch - Monday, December 8, 1941",
+  "district": "Little Calabria",
+  "radioDate": "1941-12-08",
+  "radioTicker": true,
+  "ambient": 0.5,
+  "snow": true,
+  "music": "blues",
+  "medkits": 2,
+  "map": [
+   "##########################",
+   "#,,,,,,,,,,,,,############",
+   "#,,,,,,,,,,,,,#,,,,,,,,,##",
+   "#,,,,,,,,,,,,,#,,,,,,,,,##",
+   "#,,,,L,,,,,,,,#,,,,,,,,,##",
+   "#,,,,,,,,,,,,,D,,,,,,,,,##",
+   "#,,,,,,,,,,,,,#,,,,,,,,,##",
+   "#,,,,,,,,,,,,,#,,,,,,,,,##",
+   "#,,,,,,,,,,,,,############",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,L,,,,,,,,,,,,,,L,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "##########################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 4,
+    "y": 15
+   }
+  ],
+  "doors": [
+   {
+    "x": 14,
+    "y": 5,
+    "requiresFlag": "CLEARED_door",
+    "lockedText": "Morrow's men are in the way."
+   }
+  ],
+  "npcs": [
+   {
+    "id": "morrow",
+    "speaker": "MORROW",
+    "x": 21,
+    "y": 3,
+    "cast": "morrow",
+    "dialogue": "ch15_morrow",
+    "once": true,
+    "face": 180
+   }
+  ],
+  "props": [
+   {
+    "key": "bar",
+    "x": 2,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 5,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 5,
+    "y": 8,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 9,
+    "y": 11,
+    "solid": true
+   },
+   {
+    "key": "desk",
+    "x": 19,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "safe",
+    "x": 23,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "piano",
+    "x": 9,
+    "y": 1,
+    "solid": true
+   }
+  ],
+  "enemies": [
+   {
+    "type": "goon",
+    "x": 9,
+    "y": 6,
+    "group": "door",
+    "alert": true
+   },
+   {
+    "type": "goonShotgun",
+    "x": 12,
+    "y": 4,
+    "group": "door",
+    "alert": true
+   },
+   {
+    "type": "goon",
+    "x": 11,
+    "y": 13,
+    "group": "door",
+    "alert": true,
+    "role": "flanker"
+   },
+   {
+    "type": "goonTommy",
+    "x": 16,
+    "y": 12,
+    "group": "door",
+    "alert": true
+   },
+   {
+    "type": "goon",
+    "x": 20,
+    "y": 15,
+    "group": "door",
+    "alert": true
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "Gus is upstairs. Everybody between me and him had a choice this morning.",
+    "delay": 800
+   },
+   {
+    "speaker": "RADIO",
+    "text": "\"Yesterday, December 7th, 1941 - a date which will live in infamy...\"",
+    "delay": 5000
+   },
+   {
+    "when": {
+     "flag": "CLEARED_door"
+    },
+    "speaker": "DEZ",
+    "text": "Office. Now.",
+    "delay": 400
+   }
+  ],
+  "interactables": [
+   {
+    "id": "mk",
+    "x": 2,
+    "y": 12,
+    "pickup": "medkit"
+   },
+   {
+    "id": "am",
+    "x": 12,
+    "y": 16,
+    "pickup": "ammo"
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Get through Morrow's men",
+    "until": "CLEARED_door"
+   },
+   {
+    "text": "Face Gus Morrow",
+    "until": "CH15_DONE"
+   }
+  ],
+  "surrender": {
+   "spare": {
+    "meters": {
+     "CREW_TRUST": 1
+    }
+   },
+   "execute": {
+    "meters": {
+     "CREW_TRUST": -1
+    }
+   }
+  },
+  "completeOn": "CH15_DONE"
+ }
+}

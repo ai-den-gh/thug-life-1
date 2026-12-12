@@ -1,31 +1,439 @@
 {
   "chapters": [
-    { "id": "P", "title": "Release Day", "date": "June 12, 1939", "month": "JUNE", "day": 12, "year": 1939, "playable": ["dez"],
-      "headline": "MORROW TRIGGERMAN FREED AFTER EIGHT YEARS", "subhead": "Carter, 38, walks out of Ashby State Pen today",
+    {
+      "id": "P",
+      "title": "Release Day",
+      "date": "June 12, 1939",
+      "month": "JUNE",
+      "day": 12,
+      "year": 1939,
+      "playable": [
+        "dez"
+      ],
+      "headline": "MORROW TRIGGERMAN FREED AFTER EIGHT YEARS",
+      "subhead": "Carter, 38, walks out of Ashby State Pen today",
       "steps": [
-        { "type": "mission", "id": "prologue_prison" },
-        { "type": "drive", "id": "packard" },
-        { "type": "mission", "id": "prologue_brawl" }
-      ] },
-    { "id": "1", "title": "Old Debts", "date": "June 1939", "stub": true, "summary": "Dez meets Gus Morrow, takes on a $4,000 debt and a crew. Lucy won't open the door." },
-    { "id": "2", "title": "The Bookkeeper", "date": "July 1939", "stub": true, "summary": "Julian breaks into the Ferro office... and hands a copy of what he finds to FBI Agent Haines." },
-    { "id": "3", "title": "Dock Rats", "date": "August 1939", "stub": true, "summary": "Mo holds the docks against the Ferros and meets Lena Kowalski." },
-    { "id": "4", "title": "Payroll", "date": "September 1, 1939", "month": "SEPTEMBER", "day": 1, "year": 1939, "playable": ["dez", "mo", "julian"],
-      "headline": "NAZI ARMIES INVADE POLAND", "subhead": "Warsaw bombed at dawn · Britain, France mobilize",
-      "steps": [ { "type": "mission", "id": "payroll" } ] },
-    { "id": "5", "title": "Wanted", "date": "September 1939", "stub": true },
-    { "id": "6", "title": "Two Masters", "date": "January 1940", "stub": true },
-    { "id": "7", "title": "The Ferro Boys", "date": "May 1940", "stub": true },
-    { "id": "8", "title": "Number 158", "date": "October 1940", "stub": true },
-    { "id": "9", "title": "Lakeshore", "date": "July 1941", "stub": true },
-    { "id": "10", "title": "The Rat", "date": "September 1941", "stub": true },
-    { "id": "11", "title": "Greetings", "date": "November 1941", "stub": true },
-    { "id": "12", "title": "Morrow's Table", "date": "December 5, 1941", "stub": true },
-    { "id": "13", "title": "Sunday Train", "date": "December 7, 1941", "stub": true },
-    { "id": "14", "title": "Lakeshore Casino", "date": "December 7, 1941", "stub": true },
-    { "id": "15", "title": "The Crown", "date": "December 8, 1941", "stub": true },
-    { "id": "E", "title": "Epilogue", "date": "1946", "stub": true }
-  ],
-  "sliceBridge": "Summer 1939. Dez owes Gus Morrow $4,000. Julian keeps Morrow's books — and a secret. Mo met a girl named Lena on the docks. Morrow wants the Ashby Trust payroll truck.",
-  "sliceEndChapter": "5"
+        {
+          "type": "mission",
+          "id": "prologue_prison"
+        },
+        {
+          "type": "drive",
+          "id": "packard"
+        },
+        {
+          "type": "mission",
+          "id": "prologue_brawl"
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "title": "Old Debts",
+      "date": "June 1939",
+      "month": "JUNE",
+      "day": 14,
+      "year": 1939,
+      "playable": [
+        "dez"
+      ],
+      "headline": "MORROW CREW BACK ON THE WATERFRONT",
+      "subhead": "Gambling boss said to be calling in old debts",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch1_flashback"
+        },
+        {
+          "type": "mission",
+          "id": "ch1_olive"
+        },
+        {
+          "type": "mission",
+          "id": "ch1_collect"
+        },
+        {
+          "type": "mission",
+          "id": "ch1_ada"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "The Bookkeeper",
+      "date": "July 1939",
+      "month": "JULY",
+      "day": 4,
+      "year": 1939,
+      "playable": [
+        "julian"
+      ],
+      "headline": "FIREWORKS, FIRE ON FERRO STREET",
+      "subhead": "Break-in reported at Ferro Bros. Imports on Independence Day",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch2_brief"
+        },
+        {
+          "type": "mission",
+          "id": "ch2_office"
+        },
+        {
+          "type": "mission",
+          "id": "ch2_wexler"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Dock Rats",
+      "date": "August 1939",
+      "month": "AUGUST",
+      "day": 15,
+      "year": 1939,
+      "playable": [
+        "mo",
+        "dez"
+      ],
+      "headline": "PIER 9 BRAWL LEAVES FOUR IN HOSPITAL",
+      "subhead": "Longshoremen blame \"outside agitators\"",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch3_laundry"
+        },
+        {
+          "type": "mission",
+          "id": "ch3_docks"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Payroll",
+      "date": "September 1, 1939",
+      "month": "SEPTEMBER",
+      "day": 1,
+      "year": 1939,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "NAZI ARMIES INVADE POLAND",
+      "subhead": "Warsaw bombed at dawn · Britain, France mobilize",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "payroll"
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Wanted",
+      "date": "September 1939",
+      "month": "SEPTEMBER",
+      "day": 3,
+      "year": 1939,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "BRITAIN AND FRANCE DECLARE WAR",
+      "subhead": "City police name three in payroll robbery",
+      "steps": [
+        {
+          "type": "drive",
+          "id": "ford_escape"
+        },
+        {
+          "type": "mission",
+          "id": "ch5_dragnet"
+        },
+        {
+          "type": "mission",
+          "id": "ch5_ada"
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Two Masters",
+      "date": "January 1940",
+      "month": "JANUARY",
+      "day": 15,
+      "year": 1940,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "FEDERAL MEN IN PORT ASHBY",
+      "subhead": "Justice Dept. quiet on gambling probe",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch6_park"
+        },
+        {
+          "type": "mission",
+          "id": "ch6_vault"
+        },
+        {
+          "type": "mission",
+          "id": "ch6_choice"
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "The Ferro Boys",
+      "date": "May 1940",
+      "month": "MAY",
+      "day": 10,
+      "year": 1940,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "GERMANY STRIKES WEST",
+      "subhead": "Lumber yard fire lights up South Ashby",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch7_ashes"
+        },
+        {
+          "type": "mission",
+          "id": "ch7_yard"
+        },
+        {
+          "type": "drive",
+          "id": "truck_escape"
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Number 158",
+      "date": "October 1940",
+      "month": "OCTOBER",
+      "day": 29,
+      "year": 1940,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "FIRST DRAFT NUMBER DRAWN: 158",
+      "subhead": "Secretary Stimson pulls the capsule from the fishbowl",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch8_board"
+        },
+        {
+          "type": "mission",
+          "id": "ch8_lottery"
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Lakeshore",
+      "date": "July 1941",
+      "month": "JULY",
+      "day": 17,
+      "year": 1941,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "MORROW OPENS LAKESHORE CASINO",
+      "subhead": "Society turns out for the \"Monte Carlo of the Lakes\"",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch9_casino"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "The Rat",
+      "date": "September 1941",
+      "month": "SEPTEMBER",
+      "day": 11,
+      "year": 1941,
+      "playable": [
+        "julian",
+        "dez"
+      ],
+      "headline": "FDR: \"SHOOT ON SIGHT\"",
+      "subhead": "Navy ordered to fire on Axis raiders in U.S. waters",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch10_office"
+        },
+        {
+          "type": "mission",
+          "id": "ch10_wexler"
+        },
+        {
+          "type": "corkboard",
+          "id": "ch10"
+        },
+        {
+          "type": "mission",
+          "id": "ch10_confront"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Greetings",
+      "date": "November 1941",
+      "month": "NOVEMBER",
+      "day": 15,
+      "year": 1941,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "DRAFT BOARD CALLS 200 MORE",
+      "subhead": "Port Ashby men to report Monday, December 8",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch11_notice"
+        },
+        {
+          "type": "mission",
+          "id": "ch11_goodbyes"
+        },
+        {
+          "type": "mission",
+          "id": "ch11_ballroom"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Morrow's Table",
+      "date": "December 5, 1941",
+      "month": "DECEMBER",
+      "day": 5,
+      "year": 1941,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "JAPANESE ENVOYS STILL TALKING",
+      "subhead": "Hull calls latest note \"a clear rejection\"",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch12_table"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "Sunday Train",
+      "date": "December 7, 1941",
+      "month": "DECEMBER",
+      "day": 7,
+      "year": 1941,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "JAPAN ATTACKS PEARL HARBOR",
+      "subhead": "Hawaii bombed without warning · Heavy losses reported",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch13_station"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Lakeshore Casino",
+      "date": "December 7, 1941",
+      "month": "DECEMBER",
+      "day": 7,
+      "year": 1941,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "BLACKOUT ORDERED ON THE LAKESHORE",
+      "subhead": "Police scanners report gunfire at casino",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch14_casino"
+        }
+      ],
+      "if": {
+        "choice": "C2",
+        "ne": "BOARD"
+      }
+    },
+    {
+      "id": "15",
+      "title": "The Crown",
+      "date": "December 8, 1941",
+      "month": "DECEMBER",
+      "day": 8,
+      "year": 1941,
+      "playable": [
+        "dez"
+      ],
+      "headline": "U.S. DECLARES WAR ON JAPAN",
+      "subhead": "\"A date which will live in infamy\" · Congress votes 388–1",
+      "steps": [
+        {
+          "type": "mission",
+          "id": "ch15_crown"
+        }
+      ],
+      "if": {
+        "choice": "C2",
+        "ne": "BOARD"
+      }
+    },
+    {
+      "id": "E",
+      "title": "Epilogue",
+      "date": "May 1946",
+      "month": "MAY",
+      "day": 6,
+      "year": 1946,
+      "playable": [
+        "dez",
+        "mo",
+        "julian"
+      ],
+      "headline": "THE BOYS COME HOME",
+      "subhead": "Port Ashby welcomes back her own",
+      "steps": [
+        {
+          "type": "ending",
+          "id": "final"
+        }
+      ]
+    }
+  ]
 }

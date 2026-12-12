@@ -1,0 +1,179 @@
+{
+ "ch9_croupier": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "CROUPIER",
+    "text": "Place your bets, sir. Or are you just admiring the felt?",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "JULIAN",
+    "text": "Busy night. Sal must keep a lot of men around for a room this size.",
+    "choices": [
+     {
+      "text": "(Tip him twenty.) Humor me.",
+      "next": "tip",
+      "effects": {
+       "money": -20
+      }
+     },
+     {
+      "text": "I'm a nervous man. I like to know who's protecting me.",
+      "next": "nervous"
+     }
+    ]
+   },
+   "tip": {
+    "speaker": "CROUPIER",
+    "text": "Six on the floor, two on the cage, Nicky's boys upstairs when he's in. Which is too often, if you ask me.",
+    "next": "end"
+   },
+   "nervous": {
+    "speaker": "CROUPIER",
+    "text": "Enough of them, sir. Six. Eight on Saturdays. Place your bets.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "JULIAN",
+    "text": "(Six on the floor. Upstairs when Nicky's in.)",
+    "effects": {
+     "flags": {
+      "CH9_GUARDS": true
+     }
+    }
+   }
+  }
+ },
+ "ch9_singer": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "SINGER",
+    "text": "You don't dance, you don't drink, you don't gamble. What are you, a G-man?",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "JULIAN",
+    "text": "Accountant.",
+    "choices": [
+     {
+      "text": "Worse, I'm afraid.",
+      "next": "a"
+     },
+     {
+      "text": "(Smile.) Something like that.",
+      "next": "b"
+     }
+    ]
+   },
+   "a": {
+    "speaker": "SINGER",
+    "text": "Ha. Then you'll love Mr. Lisk. He counts the money in back. Counts everything. People too."
+   },
+   "b": {
+    "speaker": "SINGER",
+    "text": "Careful, honey. Walls have ears here. Ferro ears."
+   }
+  }
+ },
+ "ch9_lisk": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "LISK",
+    "text": "Victor Lisk. I keep the Ferro books, as you keep Morrow's. We're colleagues, practically.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "NARRATOR",
+    "text": "Lisk slides a photograph across the desk. Julian and a tall man in a gray coat, outside the Hotel Wexler. A Tuesday.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "LISK",
+    "text": "Agent Walter Haines. Federal Bureau of Investigation. Room 512. Every Tuesday for three years. You're a creature of habit, Mr. Price.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "JULIAN",
+    "text": "(Breathe. Don't blink.)",
+    "timeout": {
+     "seconds": 7,
+     "next": "sil",
+     "effects": {
+      "flags": {
+       "LISK_KNOWS": true
+      }
+     }
+    },
+    "choices": [
+     {
+      "text": "What do you want, Lisk?",
+      "next": "want",
+      "effects": {
+       "flags": {
+        "LISK_KNOWS": true
+       }
+      }
+     },
+     {
+      "text": "(Put two hundred dollars on the desk.)",
+      "next": "pay",
+      "effects": {
+       "flags": {
+        "LISK_KNOWS": true,
+        "LISK_PAID": true
+       },
+       "money": -200
+      }
+     },
+     {
+      "text": "Show that to Sal and I'll show Morrow where you live.",
+      "next": "threat",
+      "effects": {
+       "flags": {
+        "LISK_KNOWS": true,
+        "LISK_THREATENED": true
+       }
+      }
+     }
+    ]
+   },
+   "want": {
+    "speaker": "LISK",
+    "text": "Nothing. Yet. Knowledge appreciates, Mr. Price. Like a good bond.",
+    "next": "end"
+   },
+   "pay": {
+    "speaker": "LISK",
+    "text": "Generous. It buys you my silence until Christmas, perhaps. After that we renegotiate.",
+    "next": "end"
+   },
+   "threat": {
+    "speaker": "LISK",
+    "text": "Threats. From a bookkeeper. How charming. The photograph has copies, of course.",
+    "next": "end"
+   },
+   "sil": {
+    "speaker": "LISK",
+    "text": "Nothing to say? Wise. Silence is the only thing in this city that isn't for sale. Almost.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "LISK",
+    "text": "Run along. Tell Mr. Morrow the roulette wheels are honest. They're not.",
+    "next": "n9"
+   },
+   "n9": {
+    "speaker": "NARRATOR",
+    "text": "Lisk keeps the original. Somewhere in the Ferro office, Julian's secret now has a price tag.",
+    "effects": {
+     "flags": {
+      "CH9_DONE": true
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,320 @@
+{
+ "ch9_casino": {
+  "title": "The Lakeshore Casino",
+  "district": "Lakeshore",
+  "radioDate": "1941-07-17",
+  "ambient": 0.25,
+  "music": "swing",
+  "map": [
+   "####################################",
+   "##########;;;;;;;;;;;;;;;;;#########",
+   "##,,,,,,,#;;;;;;;;;;;;;;;;;#,,,,,,##",
+   "##,,,,,,,#;;L;;;;;;;;;;;L;;#,,,,,,##",
+   "##,,,,,,,#;;;;;;;;;;;;;;;;;#,,,,,,##",
+   "##,,,,,,,#;;;;;;;;;;;;;;;;;#,,,,,,##",
+   "##,,,,,,,#;;;;;;;;;;;;;;;;;#,,,,,,##",
+   "#####;####;;;;;;;;;;;;;;;;;###;#####",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;L;;;;;;;;;;;L;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "################;;;;################",
+   "#..................................#",
+   "#..................................#",
+   "#..................................#",
+   "#..................................#",
+   "####################################"
+  ],
+  "party": [
+   {
+    "id": "julian",
+    "x": 18,
+    "y": 18,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "croupier",
+    "speaker": "CROUPIER",
+    "x": 14,
+    "y": 8,
+    "cast": "croupier",
+    "dialogue": "ch9_croupier",
+    "once": true,
+    "face": 90
+   },
+   {
+    "id": "singer",
+    "speaker": "SINGER",
+    "x": 30,
+    "y": 10,
+    "cast": "singer",
+    "dialogue": "ch9_singer",
+    "once": true
+   },
+   {
+    "id": "pat1",
+    "speaker": "CROUPIER",
+    "x": 20,
+    "y": 6,
+    "cast": "patron"
+   },
+   {
+    "id": "pat2",
+    "speaker": "CROUPIER",
+    "x": 22,
+    "y": 11,
+    "cast": "patron"
+   },
+   {
+    "id": "pat3",
+    "speaker": "CROUPIER",
+    "x": 9,
+    "y": 12
+   },
+   {
+    "id": "pat4",
+    "speaker": "CROUPIER",
+    "x": 26,
+    "y": 14
+   },
+   {
+    "id": "guard1",
+    "speaker": "THUG",
+    "x": 6,
+    "y": 9,
+    "cast": "thug",
+    "face": 0
+   },
+   {
+    "id": "guard2",
+    "speaker": "THUG",
+    "x": 31,
+    "y": 9,
+    "cast": "thug",
+    "face": 180
+   },
+   {
+    "id": "guard3",
+    "speaker": "THUG",
+    "x": 17,
+    "y": 15,
+    "cast": "thug",
+    "face": 270
+   },
+   {
+    "id": "lisk",
+    "speaker": "LISK",
+    "x": 30,
+    "y": 4,
+    "cast": "lisk",
+    "dialogue": "ch9_lisk",
+    "once": true,
+    "face": 270,
+    "if": {
+     "flag": "CH9_CASED"
+    }
+   }
+  ],
+  "props": [
+   {
+    "key": "roulette",
+    "x": 13,
+    "y": 6,
+    "solid": true
+   },
+   {
+    "key": "roulette",
+    "x": 21,
+    "y": 6,
+    "solid": true
+   },
+   {
+    "key": "cards",
+    "x": 13,
+    "y": 11,
+    "solid": true
+   },
+   {
+    "key": "cards",
+    "x": 21,
+    "y": 11,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 2,
+    "y": 13,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 5,
+    "y": 13,
+    "solid": true
+   },
+   {
+    "key": "piano",
+    "x": 32,
+    "y": 12,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 11,
+    "y": 14
+   },
+   {
+    "key": "plant",
+    "x": 25,
+    "y": 14
+   },
+   {
+    "key": "safe",
+    "x": 2,
+    "y": 2,
+    "solid": true
+   },
+   {
+    "key": "desk",
+    "x": 31,
+    "y": 3,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "vault",
+    "x": 5,
+    "y": 8,
+    "label": "Study the cashier's cage",
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH9_VAULT": true
+     }
+    },
+    "bark": {
+     "speaker": "JULIAN",
+     "text": "Mosler safe, two-key lock, one guard who shifts his weight every ninety seconds. Noted."
+    }
+   },
+   {
+    "id": "service",
+    "x": 33,
+    "y": 12,
+    "label": "Check the service door",
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH9_EXIT": true
+     }
+    },
+    "bark": {
+     "speaker": "JULIAN",
+     "text": "Service corridor to the kitchen and the stairwell. A way in. A way out."
+    }
+   },
+   {
+    "id": "stairs",
+    "x": 26,
+    "y": 2,
+    "prop": "poster",
+    "label": "Upstairs stairwell",
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH9_STAIRS": true
+     }
+    },
+    "bark": {
+     "speaker": "JULIAN",
+     "text": "One stairwell to the roof. Narrow. One man could hold it a long time."
+    }
+   },
+   {
+    "id": "roulette",
+    "x": 14,
+    "y": 5,
+    "label": "Put ten dollars on black",
+    "once": true,
+    "effects": {
+     "money": -10
+    },
+    "bark": {
+     "speaker": "CROUPIER",
+     "text": "Red, twenty-one. The house thanks you, sir."
+    }
+   }
+  ],
+  "triggers": [
+   {
+    "x": 1,
+    "y": 1,
+    "w": 34,
+    "h": 20,
+    "if": [
+     {
+      "flag": "CH9_VAULT"
+     },
+     {
+      "flag": "CH9_EXIT"
+     },
+     {
+      "flag": "CH9_GUARDS"
+     }
+    ],
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH9_CASED": true
+     }
+    },
+    "bark": {
+     "speaker": "JULIAN",
+     "text": "That's the layout. Time to go before someone recognizes Morrow's bookkeeper."
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "JULIAN",
+    "text": "Sal Ferro's casino. Morrow wants it measured. Exits, cage, guards. I'm just a man who likes roulette.",
+    "delay": 900
+   },
+   {
+    "when": {
+     "flag": "CH9_CASED"
+    },
+    "speaker": "LISK",
+    "text": "Mr. Price! Join me in the office a moment. I insist.",
+    "delay": 2500
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Study the cashier's cage (west)",
+    "until": "CH9_VAULT"
+   },
+   {
+    "text": "Find another way out (east)",
+    "until": "CH9_EXIT"
+   },
+   {
+    "text": "Count the guards (ask the croupier)",
+    "until": "CH9_GUARDS"
+   },
+   {
+    "text": "Someone wants a word in Sal's office",
+    "until": "CH9_DONE"
+   }
+  ],
+  "completeOn": "CH9_DONE"
+ }
+}

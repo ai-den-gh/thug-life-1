@@ -1,0 +1,534 @@
+{
+ "ch13_rosa": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "ROSA",
+    "text": "Sandwiches. Two. And a sweater, because Fort Dix is cold, I read it.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "Ma. The whole world's at war as of an hour ago. I don't think the sweater's gonna be the problem.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "ROSA",
+    "text": "Then wear it to the war. Your father wore his.",
+    "effects": {
+     "flags": {
+      "CH13_ROSA": true
+     },
+     "meters": {
+      "MO_HOPE": 2
+     }
+    }
+   }
+  }
+ },
+ "ch13_lena": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "LENA",
+    "text": "Did you hear? The radio. Everyone's saying we'll be in it by tomorrow.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "Then I'm getting in on the ground floor.",
+    "branch": [
+     {
+      "if": {
+       "flag": "PROMISED_LENA"
+      },
+      "next": "promise"
+     }
+    ]
+   },
+   "n2": {
+    "speaker": "LENA",
+    "text": "Write every week, Marco. Every single week.",
+    "effects": {
+     "flags": {
+      "CH13_LENA": true
+     }
+    }
+   },
+   "promise": {
+    "speaker": "LENA",
+    "text": "You promised me. On the train. Remember.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "MO",
+    "text": "I remember.",
+    "effects": {
+     "flags": {
+      "CH13_LENA": true
+     },
+     "meters": {
+      "MO_HOPE": 2
+     }
+    }
+   }
+  }
+ },
+ "ch13_conductor": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "CONDUCTOR",
+    "text": "Papers, son. Inductees board car four.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "NARRATOR",
+    "text": "Footsteps on the platform. Fast ones.",
+    "branch": [
+     {
+      "if": [
+       {
+        "flag": "JULIAN_CONFESSED"
+       },
+       {
+        "meter": "MO_HOPE",
+        "gte": 60
+       }
+      ],
+      "next": "gate"
+     },
+     {
+      "if": {
+       "flag": "SPARED_JOEY"
+      },
+      "next": "joey"
+     }
+    ]
+   },
+   "n2": {
+    "speaker": "NARRATOR",
+    "text": "A Morrow gunman Mo knows from the club hurries past, buttoning his coat over a Thompson. Then another.",
+    "next": "nogate"
+   },
+   "nogate": {
+    "speaker": "MO",
+    "text": "Nine o'clock. The casino. Dez is gonna be there. They're all gonna be there.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "LENA",
+    "text": "Marco? Marco, where are you going? MARCO!",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "NARRATOR",
+    "text": "The 7:00 to Fort Dix leaves without Private Rossi.",
+    "effects": {
+     "flags": {
+      "CH13_DONE": true,
+      "MO_AT_CASINO": true
+     },
+     "meters": {
+      "MO_HOPE": -5
+     },
+     "choices": {
+      "C2": "GO"
+     }
+    }
+   },
+   "joey": {
+    "speaker": "JOEY",
+    "text": "Mr. Rossi! Mr. Rossi - you let me go, in the yard - I owe you -",
+    "next": "n7"
+   },
+   "n7": {
+    "speaker": "JOEY",
+    "text": "Nicky knows about tonight. Somebody sold it. It's a setup. They're gonna kill Carter at the casino.",
+    "next": "n8"
+   },
+   "n8": {
+    "speaker": "MO",
+    "text": "...Dez.",
+    "next": "n9"
+   },
+   "n9": {
+    "speaker": "NARRATOR",
+    "text": "The 7:00 to Fort Dix leaves without Private Rossi.",
+    "effects": {
+     "flags": {
+      "CH13_DONE": true,
+      "MO_AT_CASINO": true
+     },
+     "choices": {
+      "C2": "GO"
+     }
+    }
+   },
+   "gate": {
+    "speaker": "DEZ",
+    "text": "Kid. Wait.",
+    "next": "n11"
+   },
+   "n11": {
+    "speaker": "JULIAN",
+    "text": "We came to see you off. That's all. Nothing else is happening tonight that concerns you.",
+    "next": "n12"
+   },
+   "n12": {
+    "speaker": "MO",
+    "text": "You're both wearing guns under those coats. You're going to the casino. Morrow's job.",
+    "next": "n13"
+   },
+   "n13": {
+    "speaker": "DEZ",
+    "text": "It's handled. Julian and I made a deal with some people. Nobody gets hurt if you're on that train.",
+    "next": "n14"
+   },
+   "n14": {
+    "speaker": "MO",
+    "text": "And if it goes wrong? You need me. You ALWAYS need me.",
+    "next": "n15"
+   },
+   "n15": {
+    "speaker": "DEZ",
+    "text": "(Dez puts a hand on his shoulder.) What I need is for one of us to get out. One of us, Mo.",
+    "timeout": {
+     "seconds": 10,
+     "next": "go",
+     "effects": {
+      "choices": {
+       "C2": "GO"
+      }
+     }
+    },
+    "choices": [
+     {
+      "text": "(Get on the train.)",
+      "next": "board",
+      "effects": {
+       "flags": {
+        "CH13_DONE": true
+       },
+       "meters": {
+        "MO_HOPE": 5
+       },
+       "choices": {
+        "C2": "BOARD"
+       }
+      }
+     },
+     {
+      "text": "No. I'm coming with you.",
+      "next": "go",
+      "effects": {
+       "choices": {
+        "C2": "GO"
+       }
+      }
+     }
+    ]
+   },
+   "board": {
+    "speaker": "MO",
+    "text": "...Car four. Okay. Okay, Dez.",
+    "next": "n17"
+   },
+   "n17": {
+    "speaker": "JULIAN",
+    "text": "Write to us. I'll correct your spelling.",
+    "next": "n18"
+   },
+   "n18": {
+    "speaker": "NARRATOR",
+    "text": "The 7:00 to Fort Dix pulls out. Mo hangs out the window until he can't see them anymore."
+   },
+   "go": {
+    "speaker": "DEZ",
+    "text": "...Then stay close and do what I say.",
+    "next": "n20"
+   },
+   "n20": {
+    "speaker": "NARRATOR",
+    "text": "The 7:00 to Fort Dix leaves without Private Rossi.",
+    "effects": {
+     "flags": {
+      "CH13_DONE": true,
+      "MO_AT_CASINO": true
+     }
+    }
+   }
+  }
+ },
+ "ch14_mo_shotgun": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "Nicky is down. Sal is down. For one second, it's quiet.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "NARRATOR",
+    "text": "Then a Ferro with a shotgun rises from behind the bar, aimed at Dez's back. Mo sees it first.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "MO",
+    "text": "DEZ-",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "NARRATOR",
+    "text": "The blast takes Mo in the chest. He was standing exactly where Dez was.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "DEZ",
+    "text": "Mo. Mo, look at me. Look at me, kid.",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "RADIO",
+    "text": "(somewhere, the casino radio) ...the President will address Congress tomorrow... all men of military age...",
+    "next": "n6"
+   },
+   "n6": {
+    "speaker": "MO",
+    "text": "...Hey, Dez. You think... you think the army would've taken me?",
+    "next": "n7"
+   },
+   "n7": {
+    "speaker": "DEZ",
+    "text": "...",
+    "choices": [
+     {
+      "text": "They'd have made you a general, kid.",
+      "next": "end"
+     },
+     {
+      "text": "They already did, Mo.",
+      "next": "end"
+     }
+    ]
+   },
+   "end": {
+    "speaker": "NARRATOR",
+    "text": "Marco Rossi, 22. December 7, 1941.",
+    "effects": {
+     "flags": {
+      "MO_DEAD": true,
+      "CH14_DONE": true
+     }
+    }
+   }
+  }
+ },
+ "ch14_mo_stairwell": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "Morrow's men are coming up the front. For Julian. Gus never forgot.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "Julian - the stairwell. Go. GO. I'll hold it.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "JULIAN",
+    "text": "Mo, no - Morrow wants ME -",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "MO",
+    "text": "Then he's gotta get through me. Nobody stays behind. Dez taught me that.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "NARRATOR",
+    "text": "Mo holds the casino stairwell alone. Julian gets out through the roof. Mo doesn't come down.",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "NARRATOR",
+    "text": "Marco Rossi, 22. December 7, 1941.",
+    "effects": {
+     "flags": {
+      "MO_DEAD": true,
+      "CH14_DONE": true
+     }
+    }
+   }
+  }
+ },
+ "ch14_mo_raid": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "FBI. Ferros. What's left of the crew. Everybody is shooting at everybody.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "HAINES",
+    "text": "(through a bullhorn) CARTER! ROSSI! DROP YOUR WEAPONS!",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "NARRATOR",
+    "text": "Somebody told the Bureau everything. Every name. The real ledger.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "NARRATOR",
+    "text": "In the crossfire nobody sees who fires the shot that hits Mo. It doesn't matter.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "NARRATOR",
+    "text": "Marco Rossi, 22. December 7, 1941.",
+    "effects": {
+     "flags": {
+      "MO_DEAD": true,
+      "CH14_DONE": true
+     }
+    }
+   }
+  }
+ },
+ "ch15_morrow": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MORROW",
+    "text": "Desmond. Sit. ...No? Standing, then. Like 1931.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MORROW",
+    "text": "The Rossi boy. I am sorry. I didn't want him there.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "You never want anything, Gus. It just happens around you.",
+    "branch": [
+     {
+      "if": [
+       {
+        "choice": "C1",
+        "eq": "REAL"
+       },
+       {
+        "notFlag": "JULIAN_CONFESSED"
+       },
+       {
+        "meter": "CREW_TRUST",
+        "lt": 40
+       }
+      ],
+      "next": "rat"
+     }
+    ]
+   },
+   "n3": {
+    "speaker": "MORROW",
+    "text": "The Ferros are finished. The city is open. You can sit in this chair, or you can walk out that door with nothing.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "DEZ",
+    "text": "(The gun is heavy. Mo is dead. Gus is sixty-four and smiling.)",
+    "timeout": {
+     "seconds": 12,
+     "next": "walk",
+     "effects": {
+      "choices": {
+       "C4": "WALK"
+      }
+     }
+    },
+    "choices": [
+     {
+      "text": "(Raise the gun.) Take the crown.",
+      "next": "take",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -10
+       },
+       "choices": {
+        "C4": "TAKE"
+       }
+      }
+     },
+     {
+      "text": "(Put the gun on his desk.) Walk away.",
+      "next": "walk",
+      "effects": {
+       "choices": {
+        "C4": "WALK"
+       }
+      }
+     }
+    ]
+   },
+   "take": {
+    "speaker": "NARRATOR",
+    "text": "One shot. Gus Morrow dies in his own chair, under the photograph with the Mayor.",
+    "next": "n6"
+   },
+   "n6": {
+    "speaker": "DEZ",
+    "text": "Everybody downstairs works for me now.",
+    "effects": {
+     "flags": {
+      "CH15_DONE": true,
+      "MORROW_DEAD": true
+     }
+    }
+   },
+   "walk": {
+    "speaker": "DEZ",
+    "text": "Keep your chair, Gus. Sit in it alone.",
+    "next": "n8"
+   },
+   "n8": {
+    "speaker": "NARRATOR",
+    "text": "Dez walks out into the snow on Monday morning with nothing. He goes home to Brick Row.",
+    "effects": {
+     "flags": {
+      "CH15_DONE": true
+     }
+    }
+   },
+   "rat": {
+    "speaker": "NARRATOR",
+    "text": "Sirens. Not police. Black sedans, a dozen of them, across Mulberry Street.",
+    "next": "n10"
+   },
+   "n10": {
+    "speaker": "HAINES",
+    "text": "(bullhorn) GUS MORROW. DESMOND CARTER. COME OUT WITH YOUR HANDS VISIBLE.",
+    "next": "n11"
+   },
+   "n11": {
+    "speaker": "MORROW",
+    "text": "...The bookkeeper. Of course. The real ledger. He gave them all of it.",
+    "next": "n12"
+   },
+   "n12": {
+    "speaker": "DEZ",
+    "text": "...Julian.",
+    "effects": {
+     "flags": {
+      "CH15_DONE": true,
+      "DEZ_ARRESTED": true
+     }
+    }
+   }
+  }
+ }
+}
