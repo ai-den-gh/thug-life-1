@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TILE } from '../config';
+import { HEIGHT, TILE, WIDTH } from '../config';
 import charactersData from '../data/characters.json';
 import { CUTSCENES as CUTSCENE_DATA, getDialogue, MISSIONS as MISSION_DATA, RADIO } from '../data/index';
 import { Actor, PUNCH_HIT_MS, PUNCH_MS } from '../entities/Actor';
@@ -14,6 +14,9 @@ import { checkCondition } from '../core/meters';
 import type { CharacterId, Condition, Effects } from '../core/types';
 import { line, runDialogue } from './DialogueScene';
 import { CityLife } from '../systems/CityLife';
+import { speakerInfo, type Txt } from '../systems/ui';
+import type { CinemaScene } from './CinemaScene';
+import { getChapter } from '../core/flow';
 import { cityMap } from '../systems/cityMap';
 import type { HudScene } from './HudScene';
 
@@ -90,6 +93,9 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   holdProgress = 0;
   holdKey: object | null = null;
   prompt: Candidate | null = null;
+  /** Whether a fight was going on last frame, and when the last standoff played. */
+  private combatWas = false;
+  private standoffAt = -99999;
   /** Free roam between missions (mission id '__city'). */
   city: CityLife | null = null;
 
@@ -193,19 +199,25 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     audio.rain(!!this.m.rain);
     this.fires = [];
     this.setSepia(!!this.m.flashback);
-    if (this.m.onStart) {
+    // Every mission opens on a short establishing shot, then its own opening scene and dialogue.
+    this.combatWas = false;
+    this.standoffAt = -99999;
+    if (data.id !== '__city') {
       const os = this.m.onStart;
       this.inCutscene = true;
-      this.time.delayedCall(900, async () => {
-        if (os.cutscene) await this.runCutscene(os.cutscene);
-        if (os.dialogue) await runDialogue(this, getDialogue(os.dialogue));
+      this.time.delayedCall(250, async () => {
+        await this.playIntro();
+        if (os?.cutscene) await this.runCutscene(os.cutscene);
+        if (os?.dialogue) await runDialogue(this, getDialogue(os.dialogue));
         this.inCutscene = false;
       });
     }
     if (data.id === '__city') this.city = new CityLife(this, data.next!, MISSIONS[data.next!].title);
+    this.scene.launch('Cinema');
     this.scene.launch('Hud', { mission: this });
     this.hud = this.scene.get('Hud') as HudScene;
     this.scene.bringToTop('Hud');
+    this.scene.bringToTop('Cinema');
     this.scene.bringToTop('Debug');
   }
 
@@ -265,7 +277,9 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       });
     });
     for (const def of this.m.doors ?? []) {
-      const img = this.doorGroup.create(tileCenter(def.x), tileCenter(def.y), 'door') as Phaser.Physics.Arcade.Image;
+      // the door art rises 20px above its tile; it only blocks its own tile
+      const img = this.doorGroup.create(tileCenter(def.x), tileCenter(def.y) - 10, 'door') as Phaser.Physics.Arcade.Image;
+      (img.body as Phaser.Physics.Arcade.StaticBody).setSize(32, 32).setOffset(0, 20);
       img.setDepth(tileCenter(def.y) + 16);
       this.blocked[def.y][def.x] = true;
       this.doors.push({ def, img, open: false });
@@ -686,6 +700,133 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       else if (d < radius * 1.7 && !e.investigate) { e.investigate = new Phaser.Math.Vector2(src.x, src.y); e.investigateUntil = 0; }
     }
     if (src.faction === 'crew' && this.isQuiet()) this.raiseAlarm();
+  }
+
+  // ---------- cutscenes before missions and fights ----------
+  /** Letterbox bars and captions live in the Cinema overlay, so camera zooms leave them alone. */
+  private get cinema(): CinemaScene { return this.scene.get('Cinema') as CinemaScene; }
+
+  private letterbox(on: boolean, ms: number): Promise<void> {
+    return this.cinema.bars(on, ms);
+  }
+
+  /** Wait, but let any key or click cut it short. */
+  private skippableWait(ms: number): Promise<void> {
+    return new Promise((res) => {
+      let done = false;
+      const finish = (): void => {
+        if (done) return;
+        done = true;
+        this.input.keyboard?.off('keydown', finish);
+        this.input.off('pointerdown', finish);
+        res();
+      };
+      this.time.delayedCall(ms, finish);
+      this.time.delayedCall(150, () => { if (!done) { this.input.keyboard?.on('keydown', finish); this.input.on('pointerdown', finish); } });
+    });
+  }
+
+  /** Something worth looking at first: the enemies, whoever you've come to see, or the job itself. */
+  private pointOfInterest(): { x: number; y: number } | null {
+    const foes = this.enemies.filter((e) => e.alive && e.visible);
+    if (foes.length) {
+      const g = foes[0].group;
+      const grp = foes.filter((e) => e.group === g);
+      return { x: grp.reduce((t, e) => t + e.x, 0) / grp.length, y: grp.reduce((t, e) => t + e.y, 0) / grp.length };
+    }
+    const n = this.npcs.find((n) => n.dialogueId);
+    if (n) return { x: n.x, y: n.y };
+    const it = this.interacts.find((i) => !i.def.hidden && !i.def.pickup);
+    return it ? { x: it.img.x, y: it.img.y } : null;
+  }
+
+  /** Move the camera's centre and zoom together (Phaser's own pan and zoom effects fight each other). */
+  private camGlide(x: number, y: number, zoom: number, ms: number, ease = 'Sine.easeInOut'): Promise<void> {
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    const from = { x: cam.midPoint.x, y: cam.midPoint.y, z: cam.zoom };
+    return new Promise((res) => {
+      this.tweens.add({
+        targets: from, x, y, z: zoom, duration: ms, ease,
+        onUpdate: () => { cam.setZoom(from.z); cam.centerOn(from.x, from.y); },
+        onComplete: () => res(),
+      });
+    });
+  }
+
+  /** Cutscenes take the whole screen: the HUD steps aside. */
+  private hudVisible(on: boolean): void {
+    if (this.scene.get('Hud')) this.scene.setVisible(on, 'Hud');
+  }
+
+  /** Establishing shot: letterbox, the mission's title card, and a pan from the point of interest to the player. */
+  private async playIntro(): Promise<void> {
+    const cam = this.cameras.main;
+    let ch: { id: string; title: string; date: string } | null = null;
+    try { ch = getChapter(session.state.chapter); } catch { ch = null; }
+    const label = !ch ? '' : ch.id === 'P' ? 'PROLOGUE' : ch.id === 'E' ? 'EPILOGUE' : `CHAPTER ${ch.id}`;
+    this.hudVisible(false);
+    const cin = this.cinema;
+    const place = `${this.m.district}${ch ? ' - ' + ch.date : ''}`;
+    const card = [
+      cin.caption(12, HEIGHT - 26, label, 0xffb347),
+      cin.caption(12, HEIGHT - 17, this.m.title.toUpperCase(), 0xf2ece0, this.m.title.length > 36 ? 1 : 2),
+      cin.caption(12, 11, place, 0xa89c84),
+    ];
+    card[2].setX(WIDTH - 12 - card[2].width);
+    card.forEach((t) => t.setAlpha(0));
+    const bars = this.letterbox(true, 450);
+    cin.tweens.add({ targets: card, alpha: 1, duration: 500, delay: 250 });
+    const poi = this.pointOfInterest();
+    const me = this.active;
+    if (poi && Phaser.Math.Distance.Between(poi.x, poi.y, me.x, me.y) > 80) {
+      cam.stopFollow();
+      cam.centerOn(poi.x, poi.y);
+      await this.skippableWait(900);
+      await Promise.race([this.camGlide(me.x, me.y, 1, 1500), this.skippableWait(1500)]);
+      this.tweens.killTweensOf(cam);
+    } else {
+      await bars;
+      await this.skippableWait(1700);
+    }
+    cam.startFollow(me, true, 0.12, 0.12);
+    cin.tweens.add({ targets: card, alpha: 0, duration: 300, onComplete: () => cin.clearCaptions() });
+    await this.letterbox(false, 350);
+    this.hudVisible(true);
+  }
+
+  /** A fight breaks out: freeze, zoom in on the two sides, a taunt and a comeback, then go. */
+  private async playStandoff(foe: Actor): Promise<void> {
+    this.standoffAt = this.time.now;
+    this.inCutscene = true;
+    this.hudVisible(false);
+    const cam = this.cameras.main;
+    const me = this.active;
+    const faction = foe.faction as 'cop' | 'ferro' | 'outfit' | 'fed';
+    const who = STANDOFF[faction] ?? STANDOFF.ferro;
+    audio.punch();
+    cam.flash(120, 255, 240, 220);
+    // zoom in as far as keeps both of them comfortably in frame
+    const fit = Math.min(WIDTH * 0.7 / Math.max(1, Math.abs(me.x - foe.x)), (HEIGHT - 80) / Math.max(1, Math.abs(me.y - foe.y) + 40));
+    void this.camGlide((me.x + foe.x) / 2, (me.y + foe.y) / 2 + 4, Phaser.Math.Clamp(fit, 1, 1.6), 260, 'Quad.easeOut');
+    await this.letterbox(true, 160);
+    const cin = this.cinema;
+    const name = cin.caption(-1, 8, who.name, 0xd8343a, 2);
+    const say = (speaker: string, text: string, color: number): Txt => cin.caption(-1, HEIGHT - 19, `${speakerInfo(speaker).name}: ${text}`, color);
+    const taunt = say(who.speaker, Phaser.Utils.Array.GetRandom(who.lines), 0xe8dcc0);
+    await this.skippableWait(1100);
+    taunt.destroy();
+    const meId = me.charId ?? 'dez';
+    const back = say(meId.toUpperCase(), Phaser.Utils.Array.GetRandom(COMEBACKS[meId] ?? COMEBACKS.dez), 0xffb347);
+    await this.skippableWait(900);
+    back.destroy();
+    name.destroy();
+    cin.clearCaptions();
+    await Promise.all([this.camGlide(me.x, me.y, 1, 220, 'Quad.easeIn'), this.letterbox(false, 220)]);
+    cam.setZoom(1);
+    cam.startFollow(me, true, 0.12, 0.12);
+    this.hudVisible(true);
+    this.inCutscene = false;
   }
 
   // ---------- free roam ----------
@@ -1356,7 +1497,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   private openDoor(d: Door): void {
     d.open = true;
     (d.img.body as Phaser.Physics.Arcade.StaticBody).enable = false;
-    d.img.setTexture('door_open').setDepth(-60);
+    d.img.setTexture('door_open').setDepth(-60); // the doorway stays drawn under whoever walks through
     this.blocked[d.def.y][d.def.x] = false;
     if (d.def.openFlag) session.setFlag(d.def.openFlag);
     audio.click();
@@ -1717,6 +1858,16 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     for (const a of Object.values(this.cutActors)) if (a.active) a.syncVisuals(time, a.anims.isPlaying);
 
     this.city?.update(time, dt, this.controllable());
+    // A fight breaking out (judged only while the player is in control, so it can't slip past during the intro).
+    if (this.controllable() && !this.city) {
+      const fighting = this.enemies.some((e) => e.alive && e.aware && e.hostile && e.visible);
+      if (fighting && !this.combatWas && time - this.standoffAt > 25000) {
+        const foe = this.enemies.filter((e) => e.alive && e.aware && e.hostile)
+          .sort((a, b) => Phaser.Math.Distance.Between(a.x, a.y, this.active.x, this.active.y) - Phaser.Math.Distance.Between(b.x, b.y, this.active.x, this.active.y))[0];
+        if (foe) void this.playStandoff(foe);
+      }
+      this.combatWas = fighting;
+    }
     this.drawLighting(time);
     this.drawReadTheRoom(time);
   }
@@ -1763,7 +1914,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       }
     }
     for (const d of this.doors) {
-      g.lineStyle(1, d.open ? 0x9fc27a : 0xffb347, fade).strokeRect(d.img.x - 14, d.img.y - 14, 28, 28);
+      g.lineStyle(1, d.open ? 0x9fc27a : 0xffb347, fade).strokeRect(d.img.x - 14, d.img.y - 4, 28, 28);
     }
     for (const it of this.interacts) {
       if (!it.used && checkCondition(session.state, it.def.if)) g.lineStyle(1, 0xc9a050, fade).strokeCircle(it.img.x, it.img.y, 12);
@@ -1804,3 +1955,15 @@ function cityMission(nextId: string): MissionData {
     medkits: 2,
   };
 }
+
+const STANDOFF: Record<'cop' | 'ferro' | 'outfit' | 'fed', { name: string; speaker: string; lines: string[] }> = {
+  ferro: { name: 'THE FERRO BOYS', speaker: 'THUG', lines: ['Nicky Ferro sends his regards!', 'Ferro Street says hello!', "Get 'em! Nobody walks out!"] },
+  cop: { name: 'PORT ASHBY POLICE', speaker: 'COP', lines: ['Police! Drop it, now!', "Hands where I can see 'em!", 'Nobody move!'] },
+  outfit: { name: 'THE OUTFIT', speaker: 'GOON', lines: ['Chicago sends its regards.', 'Nothing personal, boys.', "Morrow's money, Morrow's rules."] },
+  fed: { name: 'FEDERAL AGENTS', speaker: 'FBI', lines: ["Federal agents! You're under arrest!", 'FBI! Get down on the floor!', 'This is the United States government!'] },
+};
+const COMEBACKS: Record<string, string[]> = {
+  dez: ['Eight years I waited for this.', 'Come on, then.', 'Here we go.'],
+  mo: ["Stay behind me, Julian!", "Ma's gonna kill me.", "Okay. Okay. Let's go."],
+  julian: ['Oh, splendid.', 'Gentlemen. Let us be civilized about this.', 'I do hate this part.'],
+};

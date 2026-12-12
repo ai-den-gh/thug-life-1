@@ -13,6 +13,7 @@ import { MinigameScene } from './scenes/MinigameScene';
 import { ShopScene } from './scenes/ShopScene';
 import { CorkboardScene } from './scenes/CorkboardScene';
 import { EndingScene } from './scenes/EndingScene';
+import { CinemaScene } from './scenes/CinemaScene';
 import { session } from './systems/session';
 
 const game = new Phaser.Game({
@@ -28,7 +29,7 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { gamepad: true },
   disableContextMenu: true,
-  scene: [BootScene, TitleScene, ChapterCardScene, MissionScene, HudScene, DialogueScene, DriveScene, PauseScene, MinigameScene, ShopScene, CorkboardScene, EndingScene, DebugScene],
+  scene: [BootScene, TitleScene, ChapterCardScene, MissionScene, HudScene, CinemaScene, DialogueScene, DriveScene, PauseScene, MinigameScene, ShopScene, CorkboardScene, EndingScene, DebugScene],
 });
 
 // Exposed for debugging from the browser console.

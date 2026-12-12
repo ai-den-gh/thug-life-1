@@ -396,8 +396,35 @@ export function makeCommonTextures(scene: Phaser.Scene): void {
   simple('alarmbox', 16, 18, (x) => { rect(x, '#3a3a3c', 0, 0, 16, 18); rect(x, '#b03a2e', 3, 3, 10, 6); rect(x, '#c9a050', 2, 12, 12, 2); }, true);
   simple('bags', 18, 14, (x) => { rect(x, '#b8a46a', 0, 2, 8, 12); rect(x, '#d0bc7a', 9, 0, 9, 14); rect(x, '#3a8a3a', 11, 5, 5, 3); rect(x, '#f4ecdc', 12, 6, 3, 1); }, true);
   simple('lamp', 6, 6, (x) => { rect(x, '#ffd890', 1, 1, 4, 4); rect(x, '#3a3020', 0, 0, 6, 1); });
-  simple('door', 32, 32, (x) => { rect(x, '#3a2218', 0, 0, 32, 32); rect(x, '#8a5430', 3, 2, 26, 30); rect(x, '#a86a3c', 4, 3, 24, 1); rect(x, '#6a3e22', 6, 6, 20, 10); rect(x, '#6a3e22', 6, 19, 20, 10); rect(x, '#f0c040', 24, 16, 3, 3); });
-  simple('door_open', 32, 6, (x) => { rect(x, '#3a281d', 0, 0, 6, 6); rect(x, '#3a281d', 26, 0, 6, 6); });
+  // A full-height door (taller than a person) in a stone frame; the bottom 32px sit on its tile.
+  simple('door', 32, 52, (x) => {
+    rect(x, '#1c1418', 0, 0, 32, 52); // outline
+    rect(x, '#6a6068', 1, 1, 30, 51); // stone frame
+    rect(x, '#8a8088', 1, 1, 30, 2);
+    rect(x, '#1c1418', 3, 4, 26, 48); // opening
+    rect(x, '#e8d48a', 4, 5, 24, 7); // lit transom window
+    rect(x, '#f8ecc0', 5, 6, 6, 2);
+    rect(x, '#1c1418', 15, 5, 2, 7); // transom bar
+    rect(x, '#7a4a2a', 4, 13, 24, 39); // the door
+    rect(x, '#9a6238', 5, 14, 22, 1);
+    rect(x, '#5e3820', 7, 17, 18, 13); // upper panel
+    rect(x, '#8a5430', 8, 18, 16, 11);
+    rect(x, '#5e3820', 7, 34, 18, 14); // lower panel
+    rect(x, '#8a5430', 8, 35, 16, 12);
+    rect(x, '#3a2218', 4, 13, 1, 39); // hinge side shadow
+    rect(x, '#f0c040', 23, 31, 3, 3); // knob
+    rect(x, '#fff0a0', 23, 31, 1, 1);
+  });
+  // an open doorway: the stone frame stays, the opening is dark
+  simple('door_open', 32, 52, (x) => {
+    rect(x, '#1c1418', 0, 0, 32, 52);
+    rect(x, '#6a6068', 1, 1, 30, 51);
+    rect(x, '#8a8088', 1, 1, 30, 2);
+    rect(x, '#140e10', 3, 4, 26, 48);
+    rect(x, '#e8d48a', 4, 5, 24, 7);
+    rect(x, '#1c1418', 15, 5, 2, 7);
+    rect(x, '#2a1e1a', 3, 13, 3, 39); // the door swung back against the frame
+  });
   simple('blood', 10, 6, (x) => { rect(x, '#5a0e0e', 2, 1, 6, 4); rect(x, '#7a1414', 0, 2, 3, 2); rect(x, '#7a1414', 7, 0, 3, 2); });
   simple('flag', 8, 10, (x) => { rect(x, '#8a8a8a', 0, 0, 1, 10); rect(x, '#f0f0f0', 1, 0, 7, 5); });
   simple('snow', 2, 2, (x) => { rect(x, '#ffffff', 0, 0, 2, 2); });

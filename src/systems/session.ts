@@ -13,7 +13,7 @@ function roamsBefore(id: string): boolean {
   return !!m && id !== 'prologue_prison' && !m.flashback;
 }
 
-const OVERLAYS = ['Hud', 'Dialogue', 'Pause', 'Minigame', 'Shop'];
+const OVERLAYS = ['Hud', 'Cinema', 'Dialogue', 'Pause', 'Minigame', 'Shop'];
 const COMPLETED_KEY = 'thuglife1.completedGame';
 const STEP_SCENES: Record<StepType, string> = { mission: 'Mission', drive: 'Drive', corkboard: 'Corkboard', minigame: 'Minigame', ending: 'Ending' };
 export const TOP_SCENES = Object.values(STEP_SCENES);
