@@ -213,14 +213,19 @@ function backSprite(s: PixelSprite): PixelSprite {
     if (l >= 0 && r[l + 1] && r[l + 1] !== skin && r[l + 1] !== outline) hair = r[l + 1];
   }
   if (!hair) {
-    const above = rows[Math.max(0, firstEye - 2)];
-    const n: Record<string, number> = {};
-    for (const c of above) if (c !== '.' && c !== outline && c !== skin) n[c] = (n[c] ?? 0) + 1;
-    const cand = Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const most = (text: string): string | undefined => {
+      const n: Record<string, number> = {};
+      for (const c of text) if (c !== '.' && c !== outline && c !== skin) n[c] = (n[c] ?? 0) + 1;
+      return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0];
+    };
+    const cand = most(rows[Math.max(0, firstEye - 2)]);
     const brim = rows.slice(0, firstEye).some((r) => span(r) > span(rows[firstEye]) + 1);
     if (cand && !brim) hair = cand;
+    // white or grey hair on top of the head (no hat)
+    const top = most(rows.slice(0, Math.max(1, firstEye - 1)).join(''));
+    if (top && lum(col(top)) > 150) hair = top;
   }
-  if (!hair) { pal.push('#3a2818'); hair = CH[pal.length - 1]; }
+  if (!hair) { pal.push(lum(col(skin)) < 110 ? '#16100c' : '#3a2818'); hair = CH[pal.length - 1]; }
   const dom = (row: string): string => {
     const n: Record<string, number> = {};
     for (const c of row) if (c !== '.' && c !== outline) n[c] = (n[c] ?? 0) + 1;
@@ -243,15 +248,38 @@ function backSprite(s: PixelSprite): PixelSprite {
       else if (row[i] !== '.' && row[i] !== outline && (j >= firstEye - 1 || row[i] === skin)) row[i] = hair;
     }
   }
+  const bounds = (row: string[]): [number, number] => [row.findIndex((c) => c !== '.'), row.length - 1 - [...row].reverse().findIndex((c) => c !== '.')];
+  // The back of the head: the bare neck under the hairline, and an ear on each side.
+  let lastHead = -1;
+  for (let j = torsoStart - 1; j > firstEye && lastHead < 0; j--) if (out[j].includes(hair)) lastHead = j;
+  if (lastHead > 0) {
+    for (const [j, frac] of [[lastHead, 0.3], [lastHead - 1, 0.18]] as const) {
+      const row = out[j];
+      const [l, r] = bounds(row);
+      const mid = (l + r) / 2;
+      const half = Math.max(1, Math.round((r - l) * frac));
+      for (let i = Math.ceil(mid - half); i <= Math.floor(mid + half); i++) if (row[i] === hair) row[i] = skin;
+    }
+    const earY = Math.min(lastHead - 2, Math.round((firstEye + lastEye) / 2));
+    const row = out[earY];
+    const [l, r] = bounds(row);
+    if (l > 0 && r < row.length - 1) { row[l - 1] = outline; row[l] = skin; row[r] = skin; row[r + 1] = outline; }
+  }
+  // Coat back: a darker collar and a centre seam.
+  const shade = (hex: string): string => '#' + [1, 3, 5].map((k) => Math.round(parseInt(hex.slice(k, k + 2), 16) * 0.72).toString(16).padStart(2, '0')).join('');
+  pal.push(shade(col(coat)));
+  const seam = CH[pal.length - 1];
   for (let j = torsoStart; j < H - 3; j++) {
     const row = out[j];
-    const left = row.findIndex((c) => c !== '.');
-    const right = row.length - 1 - [...row].reverse().findIndex((c) => c !== '.');
+    const [left, right] = bounds(row);
     for (let i = left + 1; i < right; i++) {
       const c = row[i];
       const hand = c === skin && (i <= left + 2 || i >= right - 2);
       if (c !== outline && c !== coat && !hand) row[i] = coat;
     }
+    const mid = Math.floor((left + right) / 2);
+    if (j === torsoStart) { for (let i = mid - 2; i <= mid + 2; i++) if (row[i] === coat) row[i] = seam; }
+    else if (j < H - 5 && row[mid] === coat) row[mid] = seam;
   }
   return { pal, rows: out.map((r) => r.join('')) };
 }
