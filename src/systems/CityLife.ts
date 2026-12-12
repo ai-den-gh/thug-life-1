@@ -4,8 +4,8 @@ import { Actor } from '../entities/Actor';
 import { DARK_DEPTH } from './Lighting';
 import { SPRITES } from './spriteData';
 import { makeVehicle } from './textures';
-import { drawCityBuildings } from './cityArt';
-import { cityMap, CITY_COLS, CITY_ROWS, markerTile, type Building, type Lane, type Room } from './cityMap';
+import { drawCityBuildings, drawRoadMarkings } from './cityArt';
+import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, ROAD, STREET_ROWS, markerTile, type Building, type Lane, type Room } from './cityMap';
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
 import { session } from './session';
@@ -36,8 +36,12 @@ const PATROL_COUNT = 4;
 /** How far a cop can see a crime, a body or a bloodstain. */
 const COP_SIGHT = 230;
 const CAR_TYPES = ['sedan ford', 'taxi', 'packard', 'delivery truck', 'pickup', 'sedan', 'limo', 'ford'];
-const CAR_W = 26;
-const CAR_H = 50;
+const CAR_W = 36;
+const CAR_H = 70;
+/** Traffic light cycle per crossing (ms): east-west green, amber, north-south green, amber. */
+const GREEN_MS = 6500;
+const AMBER_MS = 1800;
+const CYCLE_MS = 2 * (GREEN_MS + AMBER_MS);
 const MAX_SPEED = 230;
 const center = (t: number): number => t * TILE + TILE / 2;
 
@@ -63,6 +67,7 @@ export class CityLife {
   private arriving = false;
   private eKey: Phaser.Input.Keyboard.Key;
   private ui: Phaser.GameObjects.GameObject[] = [];
+  private lightsG: Phaser.GameObjects.Graphics;
   /** Inside a building: which room, and where to come back out on the street. */
   inside: { room: Room; back: [number, number] } | null = null;
 
@@ -74,6 +79,8 @@ export class CityLife {
 
     // the buildings themselves: rooftops and street fronts over the plain wall tiles; lit windows glow
     s.lamps.push(...drawCityBuildings(s, city.buildings, s.m.district));
+    drawRoadMarkings(s);
+    this.lightsG = s.add.graphics().setDepth(STREET_ROWS * TILE + 100);
 
     // pedestrians
     for (let i = 0; i < PED_COUNT; i++) this.spawnPed(true);
@@ -430,7 +437,7 @@ export class CityLife {
   // ================= traffic =================
   private makeCar(x: number, y: number, heading: number, lane: Lane | null): Car {
     const n = this.cars.length % CAR_TYPES.length;
-    const key = `cityveh_${n}`;
+    const key = `cityveh2_${n}`;
     makeVehicle(this.s, key, CAR_W, CAR_H, '#555', CAR_TYPES[n]);
     const img = this.s.physics.add.image(x, y, key);
     this.carGroup.add(img);
@@ -446,13 +453,13 @@ export class CityLife {
     img.setRotation(car.heading + Math.PI / 2);
     const body = img.body as Phaser.Physics.Arcade.Body;
     const horizontal = Math.abs(Math.cos(car.heading)) > 0.7;
-    const [bw, bh] = car === this.driving ? [30, 30] : horizontal ? [CAR_H - 4, CAR_W - 4] : [CAR_W - 4, CAR_H - 4];
+    const [bw, bh] = car === this.driving ? [40, 40] : horizontal ? [CAR_H - 6, CAR_W - 6] : [CAR_W - 6, CAR_H - 6];
     body.setSize(bw, bh).setOffset((img.width - bw) / 2, (img.height - bh) / 2);
     img.setDepth(img.y + 16);
   }
 
   private addTraffic(lane: Lane, at: number): void {
-    const len = (lane.axis === 'h' ? CITY_COLS : CITY_ROWS - 8) * TILE;
+    const len = (lane.axis === 'h' ? CITY_COLS : STREET_ROWS) * TILE;
     const along = at * len;
     const x = lane.axis === 'h' ? along : center(lane.fixed);
     const y = lane.axis === 'h' ? center(lane.fixed) : along;
@@ -460,7 +467,69 @@ export class CityLife {
     this.makeCar(x, y, heading, lane);
   }
 
+  /** Phase of the lights at crossing (bx, by): which way is green, and whether it's turning. */
+  lightAt(bx: number, by: number, time: number): { h: 'green' | 'amber' | 'red'; v: 'green' | 'amber' | 'red' } {
+    const t = (time + (bx * 3 + by * 5) * 1700) % CYCLE_MS;
+    if (t < GREEN_MS) return { h: 'green', v: 'red' };
+    if (t < GREEN_MS + AMBER_MS) return { h: 'amber', v: 'red' };
+    if (t < 2 * GREEN_MS + AMBER_MS) return { h: 'red', v: 'green' };
+    return { h: 'red', v: 'amber' };
+  }
+
+  /** A car coming up to a crossing stops at the line unless its light is green. */
+  private mustStop(car: Car, lane: Lane, time: number): boolean {
+    const along = lane.axis === 'h' ? car.img.x : car.img.y;
+    const front = along + lane.dir * (CAR_H / 2);
+    const span = lane.axis === 'h' ? BLOCK_W : BLOCK_H;
+    const count = lane.axis === 'h' ? BX : BY;
+    for (let k = 0; k <= count; k++) {
+      const edge = (k * span + (lane.dir > 0 ? 0 : ROAD)) * TILE - lane.dir * 18;
+      const gap = (edge - front) * lane.dir;
+      if (gap < 0 || gap > 26) continue;
+      // the crossing this car is about to enter: k along its road, and its own road's index across
+      const across = Math.round((lane.fixed - 1.5) / (lane.axis === 'h' ? BLOCK_H : BLOCK_W));
+      const l = lane.axis === 'h' ? this.lightAt(k, across, time) : this.lightAt(across, k, time);
+      return (lane.axis === 'h' ? l.h : l.v) !== 'green';
+    }
+    return false;
+  }
+
+  /** Traffic lights on the corners of every crossing in view: a pole and a three-lamp head each way. */
+  private drawLights(time: number): void {
+    const g = this.lightsG;
+    g.clear();
+    const v = this.s.cameras.main.worldView;
+    const lamp = { green: 0x48e070, amber: 0xf0b030, red: 0xe83838 } as const;
+    for (let by = 0; by <= BY; by++) {
+      for (let bx = 0; bx <= BX; bx++) {
+        const x0 = bx * BLOCK_W * TILE;
+        const y0 = by * BLOCK_H * TILE;
+        const x1 = x0 + ROAD * TILE;
+        const y1 = y0 + ROAD * TILE;
+        if (x1 < v.x - 40 || x0 > v.right + 40 || y1 < v.y - 60 || y0 > v.bottom + 40) continue;
+        const l = this.lightAt(bx, by, time);
+        // the corners: north-west and south-east face east-west traffic, the others north-south
+        const corners: [number, number, 'h' | 'v'][] = [[x0 - 8, y0 - 6, 'h'], [x1 + 8, y1 + 22, 'h'], [x1 + 8, y0 - 6, 'v'], [x0 - 8, y1 + 22, 'v']];
+        for (const [cx, cy, axis] of corners) {
+          if (cx < 0 || cy < 0 || cx > CITY_COLS * TILE || cy > STREET_ROWS * TILE) continue;
+          const state = axis === 'h' ? l.h : l.v;
+          g.fillStyle(0x000000, 0.3).fillEllipse(cx + 3, cy + 1, 10, 4);
+          g.fillStyle(0x15121a).fillRect(cx - 2, cy - 26, 4, 27);
+          g.fillStyle(0x4a4e56).fillRect(cx - 1, cy - 26, 2, 26);
+          g.fillStyle(0x15121a).fillRect(cx - 5, cy - 44, 10, 20);
+          g.fillStyle(0x2e3a2e).fillRect(cx - 4, cy - 43, 8, 18);
+          (['red', 'amber', 'green'] as const).forEach((c, i) => {
+            const on = state === c;
+            g.fillStyle(on ? lamp[c] : 0x1c1c1c).fillCircle(cx, cy - 39 + i * 6, 2.4);
+            if (on) g.fillStyle(lamp[c], 0.25).fillCircle(cx, cy - 39 + i * 6, 6);
+          });
+        }
+      }
+    }
+  }
+
   private updateTraffic(dt: number): void {
+    const time = this.s.time.now;
     const blockers: { x: number; y: number }[] = [
       ...this.s.crew().map((c) => ({ x: c.x, y: c.y + 8 })),
       ...this.peds.filter((p) => p.a.alive).map((p) => ({ x: p.a.x, y: p.a.y + 8 })),
@@ -477,15 +546,16 @@ export class CityLife {
       const ahead = (x: number, y: number): boolean => {
         const fwd = (x - img.x) * dx + (y - img.y) * dy;
         const side = Math.abs((x - img.x) * -dy + (y - img.y) * dx);
-        return fwd > 0 && fwd < 58 && side < 20;
+        return fwd > 0 && fwd < CAR_H / 2 + 34 && side < 24;
       };
       for (const b of blockers) if (ahead(b.x, b.y)) { clear = false; break; }
       if (clear) for (const o of this.cars) if (o !== car && ahead(o.img.x, o.img.y)) { clear = false; break; }
+      if (clear && this.mustStop(car, lane, time)) clear = false;
       car.speed = clear ? Math.min(car.cruise, car.speed + 90 * dt) : Math.max(0, car.speed - 260 * dt);
       (img.body as Phaser.Physics.Arcade.Body).setVelocity(dx * car.speed, dy * car.speed);
       // through traffic: off one edge of town, back in at the other
       const w = CITY_COLS * TILE;
-      const h = (CITY_ROWS - 8) * TILE;
+      const h = STREET_ROWS * TILE;
       if (img.x < -30) img.x = w + 20; else if (img.x > w + 30) img.x = -20;
       if (img.y < -30) img.y = h + 20; else if (img.y > h + 30) img.y = -20;
       img.setDepth(img.y + 16);
@@ -683,6 +753,7 @@ export class CityLife {
     this.updatePeds(time);
     this.updatePatrol(time);
     this.updateTraffic(dt);
+    this.drawLights(time);
     // blood on your clothes dries and fades, a level a minute
     if (!this.bloodFadeAt) this.bloodFadeAt = time + 60000;
     if (time > this.bloodFadeAt) { this.bloodFadeAt = time + 60000; if (me0().blood > 0) me0().setBlood(me0().blood - 1); }

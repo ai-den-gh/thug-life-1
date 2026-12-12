@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DISTRICTS, TILE } from '../config';
-import type { Building } from './cityMap';
+import { BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, ROAD, STREET_ROWS, type Building } from './cityMap';
 import type { Light } from './Lighting';
 
 /**
@@ -205,4 +205,45 @@ export function drawCityBuildings(scene: Phaser.Scene, buildings: Building[], di
     }
   });
   return lights;
+}
+
+/**
+ * Paint on the streets: a dashed yellow centre line down every road, stop lines before each crossing,
+ * and zebra crosswalks across every arm of it.
+ */
+export function drawRoadMarkings(scene: Phaser.Scene): void {
+  const g = scene.add.graphics().setDepth(-95);
+  const W = CITY_COLS * TILE;
+  const H = STREET_ROWS * TILE;
+  const R = ROAD * TILE;
+  for (let by = 0; by <= BY; by++) {
+    const y = by * BLOCK_H * TILE + R / 2;
+    for (let bx = 0; bx <= BX; bx++) {
+      const from = bx * BLOCK_W * TILE + R + 18;
+      const to = Math.min(W, (bx + 1) * BLOCK_W * TILE - 18);
+      for (let x = from; x < to; x += 24) g.fillStyle(0xd8b040, 0.85).fillRect(x, y - 1, 12, 2);
+    }
+  }
+  for (let bx = 0; bx <= BX; bx++) {
+    const x = bx * BLOCK_W * TILE + R / 2;
+    for (let by = 0; by <= BY; by++) {
+      const from = by * BLOCK_H * TILE + R + 18;
+      const to = Math.min(H, (by + 1) * BLOCK_H * TILE - 18);
+      for (let y = from; y < to; y += 24) g.fillStyle(0xd8b040, 0.85).fillRect(x - 1, y, 2, 12);
+    }
+  }
+  // crosswalks and stop lines around each crossing
+  for (let by = 0; by <= BY; by++) {
+    for (let bx = 0; bx <= BX; bx++) {
+      const x0 = bx * BLOCK_W * TILE;
+      const y0 = by * BLOCK_H * TILE;
+      g.fillStyle(0xe8e0d0, 0.7);
+      for (let k = 4; k < R - 2; k += 8) {
+        if (y0 > 0) g.fillRect(x0 + k, y0 - 14, 5, 12); // north arm
+        if (y0 + R < H) g.fillRect(x0 + k, y0 + R + 2, 5, 12); // south arm
+        if (x0 > 0) g.fillRect(x0 - 14, y0 + k, 12, 5); // west arm
+        if (x0 + R < W) g.fillRect(x0 + R + 2, y0 + k, 12, 5); // east arm
+      }
+    }
+  }
 }

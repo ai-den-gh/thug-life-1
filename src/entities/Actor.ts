@@ -160,7 +160,8 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     const punching = time < this.punchUntil && this.texture.frameTotal > 10;
     // A punch always turns toward the target; otherwise the player's A/D choice, NPCs face the camera
     // when standing, and everyone else faces their aim.
-    const face = punching ? (left ? 'left' : 'right') : this.face ?? (this.faction === 'npc' && !moving ? 'front' : left ? 'left' : 'right');
+    const vertical = punching && this.texture.frameTotal > 29 && Math.abs(Math.sin(this.aim)) > 0.72;
+    const face = punching ? (vertical ? (Math.sin(this.aim) > 0 ? 'front' : 'back') : left ? 'left' : 'right') : this.face ?? (this.faction === 'npc' && !moving ? 'front' : left ? 'left' : 'right');
     const hasFront = this.texture.frameTotal > 8;
     const front = face === 'front' && hasFront;
     const back = face === 'back' && this.texture.frameTotal > 14;
@@ -170,7 +171,10 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
       // wind-up, half-way, full extension (held), then back through half-way
       const t = PUNCH_MS - (this.punchUntil - time);
       const stage = t < 70 ? 0 : t < 110 ? 1 : t < 200 ? 2 : 1;
-      const set = this.melee?.id === 'brassKnuckles' && this.texture.frameTotal > 17 ? PUNCH_FRAMES.brass : PUNCH_FRAMES.bare;
+      const brass = this.melee?.id === 'brassKnuckles' && this.texture.frameTotal > 17;
+      const set = vertical
+        ? (face === 'front' ? (brass ? PUNCH_FRAMES.downBrass : PUNCH_FRAMES.downBare) : (brass ? PUNCH_FRAMES.upBrass : PUNCH_FRAMES.upBare))
+        : brass ? PUNCH_FRAMES.brass : PUNCH_FRAMES.bare;
       this.anims.stop();
       this.setFrame(this.texture.frameTotal > 14 ? set[stage] : stage ? 9 : 8);
     }

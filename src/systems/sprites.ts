@@ -318,9 +318,79 @@ const POSES = [0, 1, 0, 2];
 const HOP = [0, 0, 1, 0];
 /** Side walk: stand, stride, legs together (hop), stride with the arm swung back. */
 const SIDE_POSES = [0, 1, 0, 2];
-const FRAMES = 18;
-/** Punch frames by stage (wind-up, half, full), bare-fisted and in brass knuckles. */
-export const PUNCH_FRAMES = { bare: [8, 9, 14], brass: [15, 16, 17] };
+const FRAMES = 30;
+/** Punch frames by stage (wind-up, half, full), bare-fisted and in brass knuckles; sideways, down and up. */
+export const PUNCH_FRAMES = {
+  bare: [8, 9, 14], brass: [15, 16, 17],
+  downBare: [18, 19, 20], downBrass: [21, 22, 23],
+  upBare: [24, 25, 26], upBrass: [27, 28, 29],
+};
+
+/** Skin and coat of a front-facing sprite, for drawing an arm and fist over it. */
+function armColors(s: PixelSprite): { skin: string; coat: string; outline: string } {
+  const CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~';
+  const col = (c: string): string => s.pal[CH.indexOf(c)] ?? '#000000';
+  const rows = s.rows;
+  const H = rows.length;
+  const outline = col(rows[H - 1].split('').find((c) => c !== '.') ?? 'a');
+  let skin = '#d8a070';
+  rows.forEach((row) => {
+    for (let i = 1; i < row.length - 1; i++) {
+      const c = row[i];
+      const l = row[i - 1];
+      if (c === '.' || l === '.' || l !== row[i + 1] || l === c) continue;
+      if (lum(col(c)) > 45 || lum(col(l)) - lum(col(c)) < 40) continue;
+      skin = col(l);
+    }
+  });
+  const n: Record<string, number> = {};
+  for (const r of rows.slice(H - 9, H - 4)) for (const c of r) if (c !== '.') n[c] = (n[c] ?? 0) + 1;
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1]).map(([c]) => col(c)).find((c) => c !== outline) ?? '#555555';
+  return { skin, coat: top, outline };
+}
+
+/**
+ * A punch thrown up or down the screen, drawn over a front (down) or back (up) frame: the arm from the
+ * right shoulder and the fist, by stage (0 cocked, 1 half-way, 2 landed). Coming at the camera the fist
+ * grows; going away it rises past the head.
+ */
+function vertPunch(ctx: CanvasRenderingContext2D, rows: string[], ox: number, oy: number, stage: number, up: boolean,
+  col: { skin: string; coat: string; outline: string }, brass: boolean): void {
+  const H = rows.length;
+  const bound = (r: string): [number, number] => [r.search(/[^.]/), r.length - 1 - r.split('').reverse().join('').search(/[^.]/)];
+  const torso = H - 9;
+  const [tl, tr] = bound(rows[torso]);
+  const cx = (tl + tr) / 2;
+  const px = (x: number, y: number, w: number, h: number, c: string): void => { ctx.fillStyle = c; ctx.fillRect(ox + Math.round(x * 2), oy + Math.round(y * 2), Math.round(w * 2), Math.round(h * 2)); };
+  const sx = tr - 1;
+  const sy = torso + 1;
+  // where the fist ends up, and how big it is (sprite pixels)
+  const fist: [number, number, number] = up
+    ? [[tr + 1, torso + 1, 3], [tr + 1, torso - 4, 3], [tr, 0, 2.5]][stage] as [number, number, number]
+    : [[tr + 1, torso - 2, 3], [tr - 1, torso + 2, 3.5], [cx - 2, torso + 2, 4.5]][stage] as [number, number, number];
+  const [fx, fy, fs] = fist;
+  // the arm: a thick line of coat from the shoulder to the fist, outlined
+  const steps = 10;
+  for (const [w, c] of [[3, col.outline], [2, col.coat]] as const) {
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = sx + (fx + fs / 2 - sx) * t;
+      const y = sy + (fy + fs / 2 - sy) * t;
+      px(x - w / 2, y - w / 2, w, w, c);
+    }
+  }
+  // the fist: brass across the knuckles if he's wearing them
+  px(fx - 0.5, fy - 0.5, fs + 1, fs + 1, col.outline);
+  px(fx, fy, fs, fs, col.skin);
+  if (brass) { px(fx, up ? fy : fy + fs - 1, fs, 1, '#c8962c'); px(fx + 0.5, up ? fy : fy + fs - 1, 1, 0.5, '#fff0a0'); }
+  else px(fx, fy + fs - 1, fs, 0.5, 'rgba(0,0,0,0.25)');
+  if (stage === 2) {
+    // speed lines behind the punch
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    if (up) { for (const dx of [-1.5, fs + 0.5]) px(fx + dx, fy + fs + 1, 0.5, 3, 'rgba(255,255,255,0.8)'); }
+    else { for (const dx of [-2, fs + 1.5]) px(fx + dx, fy + fs / 2 - 1, 0.5, 2.5, 'rgba(255,255,255,0.8)'); px(fx + fs / 2 - 0.25, fy + fs + 1, 0.5, 1.5, 'rgba(255,255,255,0.8)'); }
+  }
+}
 
 /**
  * A walking character drawn at 2x into 48x48 frames, feet on the bottom edge.
@@ -342,8 +412,27 @@ export function makeSpriteCharacter(scene: Phaser.Scene, key: string, src: Pixel
   const back = backSprite(s);
   c.height = FH;
   const ctx = c.getContext('2d')!;
+  const arm = armColors(s);
   for (let f = 0; f < FRAMES; f++) {
     const k = f % 4;
+    if (f >= 18) {
+      // up and down punches: 18-23 toward the camera (bare, brass), 24-29 away from it
+      const up = f >= 24;
+      const brassOn = (f - 18) % 6 >= 3;
+      const stage = (f - 18) % 3;
+      const spr = up ? back : s;
+      const rows = stepRows(spr.rows, 0);
+      const bob = stage === 2 ? (up ? 1 : 0) : 0;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(f * FW + FW / 2, FH - 2, 12, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const ox = f * FW + Math.floor((FW - rows[0].length * 2) / 2);
+      const oy = FH - 1 - rows.length * 2 - bob * 2;
+      paint(ctx, spr, ox, oy, 2, rows);
+      vertPunch(ctx, rows, ox, oy, stage, up, arm, brassOn);
+      continue;
+    }
     if (f >= 14) {
       // extra punch frames: 14 full hit; 15-17 wind-up / half / full in brass knuckles
       const pose = f === 14 ? 5 : f - 12;

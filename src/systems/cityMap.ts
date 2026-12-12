@@ -7,12 +7,16 @@
  * '~' water, 'L' street lamp, 'c' crate.
  */
 
-export const BLOCK_W = 16; // road (3) + sidewalk + 11 interior + sidewalk
-export const BLOCK_H = 14; // road (3) + sidewalk + 9 interior + sidewalk
-const BX = 6;
-const BY = 5;
-export const CITY_COLS = BLOCK_W * BX + 3;
-const ROAD_ROWS = BLOCK_H * BY + 3;
+/** Road width in tiles: two lanes, each two tiles wide. */
+export const ROAD = 4;
+export const BLOCK_W = 17; // road (4) + sidewalk + 11 interior + sidewalk
+export const BLOCK_H = 15; // road (4) + sidewalk + 9 interior + sidewalk
+export const BX = 6;
+export const BY = 5;
+export const CITY_COLS = BLOCK_W * BX + ROAD;
+const ROAD_ROWS = BLOCK_H * BY + ROAD;
+/** Rows of the street grid (where the traffic runs), above the harbor. */
+export const STREET_ROWS = ROAD_ROWS;
 export const CITY_ROWS = ROAD_ROWS + 8;
 /** Interiors sit on a strip below the lake, out of sight of the street. */
 const ROOM_W = 16;
@@ -70,6 +74,7 @@ const ROOM_KINDS: Omit<Room, 'kind' | 'x' | 'y' | 'w' | 'h' | 'spawn' | 'exit'>[
 ];
 
 /** A traffic lane: cars run along `fixed` (a tile row for 'h' lanes, a column for 'v') in direction `dir`. */
+/** A lane of traffic; `fixed` is its centre line in tiles (x for a 'v' lane, y for an 'h' lane). */
 export interface Lane { axis: 'h' | 'v'; fixed: number; dir: 1 | -1 }
 export interface ParkedCar { x: number; y: number; vertical: boolean }
 /** A building's footprint in tiles; `style` picks its roof and front. */
@@ -107,8 +112,8 @@ export function cityMap(): CityMap {
     for (let x = 0; x < CITY_COLS; x++) {
       const rx = x % BLOCK_W;
       const ry = y % BLOCK_H;
-      if (rx < 3 || ry < 3) g[y][x] = '=';
-      else if (rx === 3 || rx === BLOCK_W - 1 || ry === 3 || ry === BLOCK_H - 1) g[y][x] = '.';
+      if (rx < ROAD || ry < ROAD) g[y][x] = '=';
+      else if (rx === ROAD || rx === BLOCK_W - 1 || ry === ROAD || ry === BLOCK_H - 1) g[y][x] = '.';
     }
   }
 
@@ -128,10 +133,10 @@ export function cityMap(): CityMap {
   // block interiors
   for (let by = 0; by < BY; by++) {
     for (let bx = 0; bx < BX; bx++) {
-      const x0 = bx * BLOCK_W + 4;
-      const y0 = by * BLOCK_H + 4;
-      const w = BLOCK_W - 5;
-      const h = BLOCK_H - 5;
+      const x0 = bx * BLOCK_W + ROAD + 1;
+      const y0 = by * BLOCK_H + ROAD + 1;
+      const w = BLOCK_W - ROAD - 2;
+      const h = BLOCK_H - ROAD - 2;
       const r = rand();
       if (r < 0.14) {
         // plaza with a lamp and a few crates
@@ -163,8 +168,8 @@ export function cityMap(): CityMap {
       if (g[y][x] !== '.') continue;
       const rx = x % BLOCK_W;
       const ry = y % BLOCK_H;
-      if ((ry === 3 || ry === BLOCK_H - 1) && rx === 9) put(x, y, 'L');
-      if ((rx === 3 || rx === BLOCK_W - 1) && ry === 8) put(x, y, 'L');
+      if ((ry === ROAD || ry === BLOCK_H - 1) && rx === 10) put(x, y, 'L');
+      if ((rx === ROAD || rx === BLOCK_W - 1) && ry === 9) put(x, y, 'L');
     }
   }
 
@@ -181,10 +186,10 @@ export function cityMap(): CityMap {
   // two lanes per road: the upper/left lane runs west/north, the lower/right lane east/south
   const lanes: Lane[] = [];
   for (let by = 0; by <= BY; by++) {
-    lanes.push({ axis: 'h', fixed: by * BLOCK_H, dir: -1 }, { axis: 'h', fixed: by * BLOCK_H + 2, dir: 1 });
+    lanes.push({ axis: 'h', fixed: by * BLOCK_H + 0.5, dir: -1 }, { axis: 'h', fixed: by * BLOCK_H + 2.5, dir: 1 });
   }
   for (let bx = 0; bx <= BX; bx++) {
-    lanes.push({ axis: 'v', fixed: bx * BLOCK_W, dir: -1 }, { axis: 'v', fixed: bx * BLOCK_W + 2, dir: 1 });
+    lanes.push({ axis: 'v', fixed: bx * BLOCK_W + 0.5, dir: -1 }, { axis: 'v', fixed: bx * BLOCK_W + 2.5, dir: 1 });
   }
 
   // the interiors, side by side on their own strip
@@ -207,7 +212,7 @@ export function cityMap(): CityMap {
   const sidewalks: [number, number][] = [];
   for (let y = 0; y < CITY_ROWS; y++) for (let x = 0; x < CITY_COLS; x++) if (g[y][x] === '.') sidewalks.push([x, y]);
 
-  const spawn: [number, number] = [BLOCK_W * 2 + 5, BLOCK_H * 2 + 3];
+  const spawn: [number, number] = [BLOCK_W * 2 + 6, BLOCK_H * 2 + ROAD];
   cached = { map: g.map((r) => r.join('')), lanes, parked, sidewalks, spawn, buildings, rooms };
   return cached;
 }
