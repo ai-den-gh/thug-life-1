@@ -23,6 +23,7 @@ for (const [cid, i, , id] of plan) {
     session.state.chapter = cid; session.state.step = i;
     session.goto(window.tl.game.scene.getScenes(true)[0], 'Mission', { id, mode: 'step' });
     window.__bot = { k: 0 };
+    import('/src/data/minigames.json').then((x) => { window.__mg = x.default; });
   }, [cid, i, id]);
   await page.waitForTimeout(1200);
   let result = 'STUCK';
@@ -31,7 +32,10 @@ for (const [cid, i, , id] of plan) {
       const g = window.tl.game; const s = window.tl.session.state;
       if (s.chapter !== cid || s.step !== i) return 'DONE';
       if (g.scene.isActive('Dialogue')) { const d = g.scene.getScene('Dialogue'); return d.choosing?.() ? 'CHOOSE' : 'TALK'; }
-      if (g.scene.isActive('Minigame')) return 'MINIGAME';
+      if (g.scene.isActive('Minigame')) { // play it as a win
+        const mg = g.scene.getScene('Minigame'); if (!window.__bot.mg) { window.__bot.mg = 1; mg.finish(window.__mg[mg.data0.id ?? 'chess']?.done); } return 'MINIGAME';
+      }
+      window.__bot.mg = 0;
       if (g.scene.isActive('Shop')) return 'SHOP';
       const m = g.scene.getScene('Mission');
       if (!g.scene.isActive('Mission') || !m.active) return 'WAIT';
@@ -51,7 +55,6 @@ for (const [cid, i, , id] of plan) {
       return 'ACT';
     }, [cid, i]);
     if (st === 'DONE') { result = 'DONE'; break; }
-    if (st === 'MINIGAME') { result = 'MINIGAME'; break; }
     if (st === 'SHOP') await page.keyboard.press('Escape');
     if (st === 'CHOOSE') await page.keyboard.press('1');
     else if (st === 'TALK') await page.keyboard.press('Space');

@@ -315,9 +315,30 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (session.state.items.ammoBox && this.party.some((c) => c.weapons.length)) session.apply({ items: { ammoBox: -1 } });
   }
 
+  /** NPCs whose condition doesn't hold yet; they walk in once it does (e.g. Lucy after Ada's talk). */
+  private pendingNpcs: NonNullable<MissionData['npcs']> = [];
+
   private spawnNpcs(): void {
+    this.pendingNpcs = [];
     for (const def of this.m.npcs ?? []) {
-      if (!checkCondition(session.state, def.if)) continue;
+      if (checkCondition(session.state, def.if)) this.spawnNpc(def);
+      else this.pendingNpcs.push(def);
+    }
+  }
+
+  private updatePendingNpcs(): void {
+    if (!this.pendingNpcs.length) return;
+    this.pendingNpcs = this.pendingNpcs.filter((def) => {
+      if (!checkCondition(session.state, def.if)) return true;
+      const a = this.spawnNpc(def);
+      a.setAlpha(0);
+      this.tweens.add({ targets: a, alpha: 1, duration: 400 });
+      return false;
+    });
+  }
+
+  private spawnNpc(def: NonNullable<MissionData['npcs']>[number]): Actor {
+    {
       const key = this.lookKey(def.id, def.character, def.cast, def.color, def.hat, def.speaker === 'GUARD');
       const a = new Actor(this, tileCenter(def.x), actorY(def.y), key, 'npc');
       const sc = def.cast ? (castLook(def.cast) as { scale?: number } | null)?.scale : undefined;
@@ -331,6 +352,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       this.npcGroup.add(a);
       (a.body as Phaser.Physics.Arcade.Body).setImmovable(true);
       this.npcs.push(a);
+      return a;
     }
   }
 
@@ -1589,6 +1611,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (!this.completing) {
       this.updateBarks(time);
       this.updateTriggers();
+      this.updatePendingNpcs();
       for (const c of this.downedCrew()) {
         if (time > c.downUntil) {
           c.state = 'dead';
