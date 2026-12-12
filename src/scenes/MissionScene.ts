@@ -692,7 +692,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   }
 
   private makeNoise(src: Actor, radius: number): void {
-    this.city?.panic(src.x, src.y, radius * 1.4);
+    this.city?.panic(src.x, src.y, radius * 1.4, src);
     for (const e of this.enemies) {
       if (e.aware || !e.alive || e.state === 'down') continue;
       const d = Phaser.Math.Distance.Between(e.x, e.y, src.x, src.y);

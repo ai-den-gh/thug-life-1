@@ -7,6 +7,9 @@ import { makeVehicle } from './textures';
 import { cityMap, CITY_COLS, CITY_ROWS, markerTile, type Lane } from './cityMap';
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
+import { session } from './session';
+import { runDialogue } from '../scenes/DialogueScene';
+import type { Dialogue, DialogueChoice } from '../core/dialogueRunner';
 import type { MissionScene } from '../scenes/MissionScene';
 
 /**
@@ -16,6 +19,9 @@ import type { MissionScene } from '../scenes/MissionScene';
  */
 
 interface Ped { a: Actor; tx: number; ty: number; waitUntil: number; fleeUntil: number; fx: number; fy: number; speed: number }
+/** A beat cop: strolls like anyone else, but notices bodies, blood and gunfire. */
+interface Patrol extends Ped { mode: 'beat' | 'body' | 'stop'; askedAt: number }
+interface Body { x: number; y: number; found: boolean; a: Actor }
 interface Car {
   img: Phaser.Physics.Arcade.Image;
   lane: Lane | null; // null once someone has taken it (driven or abandoned)
@@ -25,6 +31,9 @@ interface Car {
 }
 
 const PED_COUNT = 28;
+const PATROL_COUNT = 4;
+/** How far a cop can see a crime, a body or a bloodstain. */
+const COP_SIGHT = 230;
 const CAR_TYPES = ['sedan ford', 'taxi', 'packard', 'delivery truck', 'pickup', 'sedan', 'limo', 'ford'];
 const CAR_W = 26;
 const CAR_H = 50;
@@ -36,6 +45,13 @@ export class CityLife {
   cars: Car[] = [];
   driving: Car | null = null;
   wanted = 0;
+  patrol: Patrol[] = [];
+  private bodies: Body[] = [];
+  /** Until when the city is on edge after a body turned up: cops are harder to talk round. */
+  private onEdgeUntil = 0;
+  private questioning = false;
+  private bloodFadeAt = 0;
+  private lookAt = 0;
   private quietSince = 0;
   private pedGroup: Phaser.Physics.Arcade.Group;
   private carGroup: Phaser.Physics.Arcade.Group;
@@ -55,6 +71,7 @@ export class CityLife {
 
     // pedestrians
     for (let i = 0; i < PED_COUNT; i++) this.spawnPed(true);
+    for (let i = 0; i < PATROL_COUNT; i++) this.spawnPatrol(true);
     // traffic: one car per lane, a second on every other lane
     city.lanes.forEach((lane, i) => {
       this.addTraffic(lane, Math.random());
@@ -134,8 +151,9 @@ export class CityLife {
   }
 
   /** Gunfire or a fight: everyone nearby runs. */
-  panic(x: number, y: number, radius: number): void {
+  panic(x: number, y: number, radius: number, shooter?: Actor): void {
     const now = this.s.time.now;
+    if (shooter?.faction === 'crew' && !this.wanted && this.copSees(shooter.x, shooter.y + 8)) this.crime(1);
     for (const p of this.peds) {
       if (!p.a.alive) continue;
       if (Phaser.Math.Distance.Between(p.a.x, p.a.y, x, y) > radius) continue;
@@ -158,19 +176,28 @@ export class CityLife {
     a.anims.stop();
     a.setFrame(0).setRotation(Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2).setTint(0x6a5a5a).setDepth(a.feetY - 20);
     this.s.add.image(a.x, a.y + 14, 'blood').setScale(2).setDepth(-50).setAlpha(0.9);
+    const wasCop = this.patrol.some((p) => p.a === a);
     if (src?.faction === 'crew') {
       src.addBlood(1);
-      this.crime(1);
+      // The police only come if one of them saw it; otherwise the body waits to be found.
+      if (this.copSees(a.x, a.y) || this.copSees(src.x, src.y)) this.crime(wasCop ? 2 : 1);
+      else this.bodies.push({ x: a.x, y: a.y + 10, found: false, a });
     }
+  }
+
+  /** Is any police officer (on the beat or on the chase) looking at this spot? */
+  private copSees(x: number, y: number, range = COP_SIGHT): boolean {
+    const cops = [...this.patrol.filter((p) => p.a.alive).map((p) => p.a), ...this.s.enemies.filter((e) => e.alive && e.faction === 'cop')];
+    return cops.some((c) => Phaser.Math.Distance.Between(c.x, c.y, x, y) < range && this.s.los(c.x, c.y + 8, x, y));
   }
 
   /** Pedestrians in reach of a punch. */
   meleeTargets(): Actor[] {
-    return this.peds.filter((p) => p.a.alive).map((p) => p.a);
+    return [...this.peds, ...this.patrol].filter((p) => p.a.alive).map((p) => p.a);
   }
 
   isPed(a: Actor): boolean {
-    return this.peds.some((p) => p.a === a);
+    return this.peds.some((p) => p.a === a) || this.patrol.some((p) => p.a === a);
   }
 
   private updatePeds(time: number): void {
@@ -206,11 +233,127 @@ export class CityLife {
     for (let i = this.peds.length - 1; i >= 0; i--) {
       const a = this.peds[i].a;
       if (Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) > 1100) {
+        this.bodies = this.bodies.filter((b) => b.a !== a);
         a.destroy();
         this.peds.splice(i, 1);
       }
     }
     while (this.peds.length < PED_COUNT) this.spawnPed(false);
+  }
+
+  // ================= the beat cops =================
+  private spawnPatrol(anywhere: boolean): void {
+    const city = cityMap();
+    const me = this.s.active;
+    for (let tries = 0; tries < 40; tries++) {
+      const t = city.sidewalks[Math.floor(Math.random() * city.sidewalks.length)];
+      const d = me ? Math.hypot(center(t[0]) - me.x, center(t[1]) - me.y) : 9999;
+      if (anywhere ? d < 200 || d > 900 : d < 320 || d > 800) continue;
+      const a = new Actor(this.s, center(t[0]), center(t[1]) - 10, this.s.lookKey('city_cop', undefined, 'cop'), 'npc');
+      a.hp = a.maxHp = 60;
+      this.pedGroup.add(a);
+      (a.body as Phaser.Physics.Arcade.Body).setDrag(400, 400);
+      this.patrol.push({ a, tx: a.x, ty: a.y, waitUntil: 0, fleeUntil: 0, fx: 0, fy: 0, speed: 30, mode: 'beat', askedAt: -99999 });
+      return;
+    }
+  }
+
+  private updatePatrol(time: number): void {
+    const me = this.s.active;
+    const look = time > this.lookAt;
+    if (look) this.lookAt = time + 250;
+    for (const p of this.patrol) {
+      const a = p.a;
+      if (!a.alive) continue;
+      const body = a.body as Phaser.Physics.Arcade.Body;
+      if (look && p.mode === 'beat') {
+        // a body in plain sight
+        for (const b of this.bodies) {
+          if (b.found || Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y) > 170 || !this.s.los(a.x, a.y + 8, b.x, b.y)) continue;
+          b.found = true;
+          p.mode = 'body';
+          p.tx = b.x; p.ty = b.y - 24;
+          a.setIcon('!', 0xd8343a);
+          this.onEdgeUntil = time + 90000;
+          this.s.hud?.bark('COP', Phaser.Utils.Array.GetRandom(["We got a body here! Somebody call it in!", 'Jesus. Get the sergeant down here.', "Nobody touch nothin'!"]));
+          // standing right there with blood on you: that's enough
+          if (me.blood > 0 && !this.driving && Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < COP_SIGHT && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) this.crime(1);
+          break;
+        }
+        // blood on the player's clothes: walk over and ask about it
+        if (p.mode === 'beat' && me.blood > 0 && !this.driving && !this.wanted && !this.questioning && time - p.askedAt > 30000 &&
+            Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < 150 && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) {
+          p.mode = 'stop';
+          a.setIcon('?', 0xffd860);
+          this.s.hud?.bark('COP', 'Hey! You there. Hold it.');
+        }
+      }
+      let moving = false;
+      if (p.mode === 'stop') {
+        if (this.driving || this.wanted || me.blood === 0) { p.mode = 'beat'; a.setIcon(null); }
+        else {
+          const d = Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y);
+          const ang = Phaser.Math.Angle.Between(a.x, a.y, me.x, me.y);
+          a.aim = ang;
+          if (d > 34) { body.setVelocity(Math.cos(ang) * 70, Math.sin(ang) * 70); moving = true; }
+          else { body.setVelocity(0, 0); p.askedAt = time; p.mode = 'beat'; a.setIcon(null); void this.question(p); }
+        }
+      } else {
+        const d = Phaser.Math.Distance.Between(a.x, a.y, p.tx, p.ty);
+        if (d < 4 || body.blocked.none === false) {
+          body.setVelocity(0, 0);
+          if (!p.waitUntil) p.waitUntil = time + (p.mode === 'body' ? 8000 : 600 + Math.random() * 2400);
+          if (time > p.waitUntil) { p.waitUntil = 0; p.mode = 'beat'; a.setIcon(null); this.nextStroll(p); }
+        } else {
+          const ang = Phaser.Math.Angle.Between(a.x, a.y, p.tx, p.ty);
+          const sp = p.mode === 'body' ? 70 : p.speed;
+          body.setVelocity(Math.cos(ang) * sp, Math.sin(ang) * sp);
+          a.aim = ang;
+          moving = true;
+        }
+      }
+      a.face = Math.abs(Math.sin(a.aim)) > 0.8 && moving ? (Math.sin(a.aim) < 0 ? 'back' : 'front') : null;
+      a.syncVisuals(time, moving);
+    }
+    for (let i = this.patrol.length - 1; i >= 0; i--) {
+      const a = this.patrol[i].a;
+      if (Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) > 1100) { a.destroy(); this.patrol.splice(i, 1); }
+    }
+    while (this.patrol.length < PATROL_COUNT) this.spawnPatrol(false);
+  }
+
+  /** "That blood on your coat yours?" Lie, pay, or run. A bad answer and he calls it in. */
+  private async question(p: Patrol): Promise<void> {
+    this.questioning = true;
+    const me = this.s.active;
+    const state = session.state;
+    const edge = this.s.time.now < this.onEdgeUntil;
+    const choices: DialogueChoice[] = [
+      { text: 'Butcher shop on Fulton. Long shift.', next: null, effects: { flags: { __Q_LIE: true } } },
+      { text: 'Fell down the stairs. You should see the stairs.', next: null, effects: { flags: { __Q_LIE: true } } },
+      ...(state.money >= 20 ? [{ text: "(Fold a twenty into his hand) Buy yourself a nice dinner, officer.", next: null, effects: { money: -20, flags: { __Q_BRIBE: true } } }] : []),
+      { text: '(Run for it)', next: null, effects: { flags: { __Q_RUN: true } } },
+    ];
+    const d: Dialogue = {
+      start: 'q0',
+      nodes: {
+        q0: { speaker: 'COP', text: edge ? "Hold it. Somebody got carved up a few blocks over. That blood on your coat yours?" : "Easy, pal. That's a lot of blood on your shirt. Wanna tell me about it?", choices },
+      },
+    };
+    await runDialogue(this.s, d);
+    const f = state.flags;
+    const lie = !!f.__Q_LIE;
+    const bribe = !!f.__Q_BRIBE;
+    delete f.__Q_LIE; delete f.__Q_BRIBE; delete f.__Q_RUN;
+    // the bloodier you are (and the jumpier the city), the less a story holds up
+    const chance = bribe ? (edge ? 0.45 : 0.9) : lie ? 0.75 - 0.18 * me.blood - (edge ? 0.25 : 0) : 0;
+    if (Math.random() < chance) {
+      this.s.hud?.bark('COP', bribe ? "I didn't see nothin'. Get outta here." : '...Alright. Go home and wash up.');
+    } else {
+      this.s.hud?.bark('COP', bribe ? "You tryin' to buy a cop? Hands up!" : lie ? "Nice try. Hands where I can see 'em!" : 'Stop! Police!');
+      this.crime(1);
+    }
+    this.questioning = false;
   }
 
   // ================= traffic =================
@@ -381,11 +524,24 @@ export class CityLife {
     const before = this.wanted;
     this.wanted = Math.min(3, this.wanted + stars);
     this.quietSince = this.s.time.now;
+    this.beatCopsJoinChase();
     if (this.wanted > before) this.s.hud?.bark('COP', Phaser.Utils.Array.GetRandom(['All cars, shots fired downtown!', "That's him! Stop right there!", 'Call it in, call it in!']));
   }
 
   onEnemyKilled(e: Actor, by: Actor | null): void {
     if (by?.faction === 'crew' && e.faction === 'cop') this.crime(1);
+  }
+
+  /** Once the police want you, the beat cops nearby join the chase as the real thing. */
+  private beatCopsJoinChase(): void {
+    const me = this.s.active;
+    for (let i = this.patrol.length - 1; i >= 0; i--) {
+      const a = this.patrol[i].a;
+      if (!a.alive || Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) > 420) continue;
+      this.s.spawnCityEnemy('cop', Math.floor(a.x / TILE), Math.floor((a.y + 10) / TILE));
+      a.destroy();
+      this.patrol.splice(i, 1);
+    }
   }
 
   private updatePolice(time: number): void {
@@ -450,9 +606,14 @@ export class CityLife {
 
   // ================= frame =================
   update(time: number, dt: number, canControl: boolean): void {
+    const me0 = (): Actor => this.s.active;
     if (this.driving && canControl) this.drive(dt);
     this.updatePeds(time);
+    this.updatePatrol(time);
     this.updateTraffic(dt);
+    // blood on your clothes dries and fades, a level a minute
+    if (!this.bloodFadeAt) this.bloodFadeAt = time + 60000;
+    if (time > this.bloodFadeAt) { this.bloodFadeAt = time + 60000; if (me0().blood > 0) me0().setBlood(me0().blood - 1); }
     this.updatePolice(time);
     this.drawMarker(time);
     this.drawHud(time);

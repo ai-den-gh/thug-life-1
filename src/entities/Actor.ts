@@ -76,12 +76,17 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
 
   /** Spatter the sprite after a kill. Only sprite-sheet characters (with all frames) get stained. */
   addBlood(amount: number): void {
-    const level = Math.min(3, this.blood + amount);
+    this.setBlood(this.blood + amount);
+  }
+
+  /** Set how bloodied the clothes are (0 clean, up to 3). */
+  setBlood(level: number): void {
+    level = Phaser.Math.Clamp(level, 0, 3);
     if (level === this.blood || this.texture.frameTotal < 15) return;
     this.blood = level;
     const frame = this.frame.name;
     this.anims.stop();
-    this.setTexture(bloodVariant(this.scene, this.baseKey, level), frame);
+    this.setTexture(level ? bloodVariant(this.scene, this.baseKey, level) : this.baseKey, frame);
   }
   /** Body facing set by player input; null = face the aim direction. */
   face: 'left' | 'right' | 'front' | 'back' | null = null;
