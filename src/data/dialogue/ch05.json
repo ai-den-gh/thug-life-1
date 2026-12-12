@@ -143,14 +143,7 @@
    "n1": {
     "speaker": "ADA",
     "text": "Your friend Mo telephoned the store downstairs. Julian has a car at the river. The police got a 'tip' the Carter gang left for Chicago.",
-    "branch": [
-     {
-      "if": {
-       "flag": "LUCY_CHESS"
-      },
-      "next": "chess"
-     }
-    ]
+    "next": "n1_b"
    },
    "n2": {
     "speaker": "ADA",
@@ -175,6 +168,17 @@
    "end": {
     "speaker": "NARRATOR",
     "text": "He doesn't come back tomorrow. He comes back four months later."
+   },
+   "n1_b": {
+    "branch": [
+     {
+      "if": {
+       "flag": "LUCY_CHESS"
+      },
+      "next": "chess"
+     }
+    ],
+    "next": "n2"
    }
   }
  }

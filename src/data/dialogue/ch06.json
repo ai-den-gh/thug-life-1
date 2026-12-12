@@ -151,15 +151,7 @@
    "n1": {
     "speaker": "NARRATOR",
     "text": "Julian hands over the ledger.",
-    "branch": [
-     {
-      "if": {
-       "choice": "C1",
-       "eq": "FORGED"
-      },
-      "next": "forged"
-     }
-    ]
+    "next": "n1_b"
    },
    "n2": {
     "speaker": "HAINES",
@@ -189,6 +181,18 @@
       "CH6_DONE": true
      }
     }
+   },
+   "n1_b": {
+    "branch": [
+     {
+      "if": {
+       "choice": "C1",
+       "eq": "FORGED"
+      },
+      "next": "forged"
+     }
+    ],
+    "next": "n2"
    }
   }
  }

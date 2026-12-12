@@ -175,14 +175,7 @@
    "n1": {
     "speaker": "DEZ",
     "text": "Rosa. ...Thank you. For the new machines - the shop looks good.",
-    "branch": [
-     {
-      "if": {
-       "flag": "CH7_GOT_CASH"
-      },
-      "next": "cash"
-     }
-    ]
+    "next": "n1_b"
    },
    "n2": {
     "speaker": "ROSA",
@@ -212,6 +205,17 @@
       "CH8_ROSA": true
      }
     }
+   },
+   "n1_b": {
+    "branch": [
+     {
+      "if": {
+       "flag": "CH7_GOT_CASH"
+      },
+      "next": "cash"
+     }
+    ],
+    "next": "n2"
    }
   }
  },

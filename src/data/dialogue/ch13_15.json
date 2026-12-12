@@ -37,14 +37,7 @@
    "n1": {
     "speaker": "MO",
     "text": "Then I'm getting in on the ground floor.",
-    "branch": [
-     {
-      "if": {
-       "flag": "PROMISED_LENA"
-      },
-      "next": "promise"
-     }
-    ]
+    "next": "n1_b"
    },
    "n2": {
     "speaker": "LENA",
@@ -71,6 +64,17 @@
       "MO_HOPE": 2
      }
     }
+   },
+   "n1_b": {
+    "branch": [
+     {
+      "if": {
+       "flag": "PROMISED_LENA"
+      },
+      "next": "promise"
+     }
+    ],
+    "next": "n2"
    }
   }
  },
@@ -85,26 +89,7 @@
    "n1": {
     "speaker": "NARRATOR",
     "text": "Footsteps on the platform. Fast ones.",
-    "branch": [
-     {
-      "if": [
-       {
-        "flag": "JULIAN_CONFESSED"
-       },
-       {
-        "meter": "MO_HOPE",
-        "gte": 60
-       }
-      ],
-      "next": "gate"
-     },
-     {
-      "if": {
-       "flag": "SPARED_JOEY"
-      },
-      "next": "joey"
-     }
-    ]
+    "next": "n1_b"
    },
    "n2": {
     "speaker": "NARRATOR",
@@ -257,6 +242,29 @@
       "MO_AT_CASINO": true
      }
     }
+   },
+   "n1_b": {
+    "branch": [
+     {
+      "if": [
+       {
+        "flag": "JULIAN_CONFESSED"
+       },
+       {
+        "meter": "MO_HOPE",
+        "gte": 60
+       }
+      ],
+      "next": "gate"
+     },
+     {
+      "if": {
+       "flag": "SPARED_JOEY"
+      },
+      "next": "joey"
+     }
+    ],
+    "next": "n2"
    }
   }
  },
@@ -415,24 +423,7 @@
    "n2": {
     "speaker": "DEZ",
     "text": "You never want anything, Gus. It just happens around you.",
-    "branch": [
-     {
-      "if": [
-       {
-        "choice": "C1",
-        "eq": "REAL"
-       },
-       {
-        "notFlag": "JULIAN_CONFESSED"
-       },
-       {
-        "meter": "CREW_TRUST",
-        "lt": 40
-       }
-      ],
-      "next": "rat"
-     }
-    ]
+    "next": "n2_b"
    },
    "n3": {
     "speaker": "MORROW",
@@ -528,6 +519,27 @@
       "DEZ_ARRESTED": true
      }
     }
+   },
+   "n2_b": {
+    "branch": [
+     {
+      "if": [
+       {
+        "choice": "C1",
+        "eq": "REAL"
+       },
+       {
+        "notFlag": "JULIAN_CONFESSED"
+       },
+       {
+        "meter": "CREW_TRUST",
+        "lt": 40
+       }
+      ],
+      "next": "rat"
+     }
+    ],
+    "next": "n3"
    }
   }
  }

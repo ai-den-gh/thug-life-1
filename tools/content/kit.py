@@ -62,12 +62,26 @@ def seq(*items, start=None):
         nodes[nid] = node
     for i, nid in enumerate(ids):
         node = nodes[nid]
+        follow = ids[i + 1] if i + 1 < len(ids) else None
         if node.pop('end', False):
+            follow = None
+        if 'branch' in node:
+            # A branch is a silent jump in the runner. When none of its conditions match it falls
+            # through to the following item; a line with text is shown first, then the jump runs.
+            jump = {'branch': node.pop('branch')}
+            if follow and 'next' not in node:
+                jump['next'] = follow
+            elif 'next' in node:
+                jump['next'] = node.pop('next')
+            if 'text' in node:
+                nodes[nid + '_b'] = jump
+                node['next'] = nid + '_b'
+            else:
+                node.update(jump)
             continue
-        if 'next' in node or 'choices' in node or 'branch' in node:
+        if 'next' in node or 'choices' in node or not follow:
             continue
-        if i + 1 < len(ids):
-            node['next'] = ids[i + 1]
+        node['next'] = follow
     return {'start': start or ids[0], 'nodes': nodes}
 
 

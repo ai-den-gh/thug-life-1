@@ -139,20 +139,7 @@
    "n3": {
     "speaker": "DEZ",
     "text": "Why give it to me?",
-    "branch": [
-     {
-      "if": {
-       "flag": "LISK_PAID"
-      },
-      "next": "paid"
-     },
-     {
-      "if": {
-       "flag": "LISK_THREATENED"
-      },
-      "next": "threat"
-     }
-    ]
+    "next": "n3_b"
    },
    "n4": {
     "speaker": "LISK",
@@ -177,6 +164,23 @@
       "CLUE_HAINES": true
      }
     }
+   },
+   "n3_b": {
+    "branch": [
+     {
+      "if": {
+       "flag": "LISK_PAID"
+      },
+      "next": "paid"
+     },
+     {
+      "if": {
+       "flag": "LISK_THREATENED"
+      },
+      "next": "threat"
+     }
+    ],
+    "next": "n4"
    }
   }
  },
@@ -266,14 +270,7 @@
    "confront": {
     "speaker": "NARRATOR",
     "text": "The alley. Rain. Julian lights a cigarette with steady hands.",
-    "branch": [
-     {
-      "if": {
-       "flag": "JULIAN_CONFESSED"
-      },
-      "next": "confess"
-     }
-    ]
+    "next": "confront_b"
    },
    "n10": {
     "speaker": "JULIAN",
@@ -371,6 +368,17 @@
       "CH10_DONE": true
      }
     }
+   },
+   "confront_b": {
+    "branch": [
+     {
+      "if": {
+       "flag": "JULIAN_CONFESSED"
+      },
+      "next": "confess"
+     }
+    ],
+    "next": "n10"
    }
   }
  }

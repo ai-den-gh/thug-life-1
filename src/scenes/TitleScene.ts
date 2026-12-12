@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../config';
 import { Menu, txt, type MenuItem } from '../systems/ui';
 import { session } from '../systems/session';
+import { cloud } from '../systems/cloud';
 import { audio } from '../systems/audio';
 import { MANUAL_SLOTS, type SlotId } from '../core/saveSystem';
 import { playableChapters } from '../core/flow';
@@ -41,6 +42,19 @@ export class TitleScene extends Phaser.Scene {
       { label: 'Load Game', action: () => this.loadMenu(), disabled: !MANUAL_SLOTS.some((s) => saves.peek(s)) },
       { label: 'Chapter Select', action: () => this.chapterMenu(), disabled: !session.completedGame },
     ];
+    if (cloud.enabled) {
+      // accounts: sign in to keep your saves and endings in the cloud, across devices
+      const who = cloud.user ? cloud.user.displayName ?? cloud.user.email ?? 'Player' : null;
+      items.push(who
+        ? { label: `Sign out (${who.slice(0, 22)})`, action: () => void cloud.signOut() }
+        : { label: 'Sign in with Google - cloud saves', action: () => void cloud.signIn() });
+      // refresh the menu when the player signs in or out, or their cloud saves arrive
+      let first = true;
+      const off = cloud.onChange(() => { if (first) { first = false; return; } this.scene.restart(); });
+      const onSaves = (): void => { this.scene.restart(); };
+      this.game.events.on('cloud-saves', onSaves);
+      this.events.once('shutdown', () => { off(); this.game.events.off('cloud-saves', onSaves); });
+    }
     this.menu = new Menu(this, 52, 130, items);
     txt(this, 8, HEIGHT - 11, 'WASD move - mouse aim - click shoot - E use - Esc pause - F1 debug - M mute', 0x5a5448);
 

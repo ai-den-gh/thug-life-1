@@ -1,3 +1,4 @@
+import { cloud, ALL_SLOTS, slotDoc } from './cloud';
 import Phaser from 'phaser';
 import type { Difficulty, Effects, GameState } from '../core/types';
 import { cloneState, createNewState } from '../core/gameState';
@@ -23,6 +24,24 @@ class Session {
   /** Snapshot taken at the start of the current step; manual saves and retries use it. */
   checkpoint: GameState = cloneState(this.state);
   readonly saves = new SaveSystem();
+
+  /** Hook the saves up to the player's cloud account, when this build has one configured. */
+  connectCloud(): void {
+    if (!cloud.enabled) return;
+    this.saves.onWrite = (slot, data) => void cloud.pushSave(slot, data);
+    cloud.onCloudSaves = (remote) => {
+      for (const slot of ALL_SLOTS) {
+        const won = this.saves.merge(slot, remote[slotDoc(slot)]);
+        // ours is newer (or the cloud has none): send it up
+        if (won === 'here') void cloud.pushSave(slot, this.saves.peek(slot));
+      }
+      this.game?.events.emit('cloud-saves');
+    };
+    void cloud.init();
+  }
+
+  /** Set by main.ts so the session can tell scenes that saves changed. */
+  game?: Phaser.Game;
   /** The step ("chapter:step") free roam last led into, so a retry doesn't send you back to the street. */
   private roamedAt = '';
 

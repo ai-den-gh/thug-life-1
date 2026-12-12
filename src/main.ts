@@ -32,5 +32,9 @@ const game = new Phaser.Game({
   scene: [BootScene, TitleScene, ChapterCardScene, MissionScene, HudScene, CinemaScene, DialogueScene, DriveScene, PauseScene, MinigameScene, ShopScene, CorkboardScene, EndingScene, DebugScene],
 });
 
+// Player accounts and cloud saves (only when a Firebase project is configured; see .env.example)
+session.game = game;
+session.connectCloud();
+
 // Exposed for debugging from the browser console.
 (window as unknown as { tl: object }).tl = { game, session };

@@ -15,15 +15,7 @@
    "n2": {
     "speaker": "MO",
     "text": "Greeting. They say 'greeting'. Like a birthday card.",
-    "branch": [
-     {
-      "if": {
-       "meter": "MO_HOPE",
-       "gte": 60
-      },
-      "next": "hope"
-     }
-    ]
+    "next": "n2_b"
    },
    "n3": {
     "speaker": "MO",
@@ -42,6 +34,18 @@
       "CH11_READ": true
      }
     }
+   },
+   "n2_b": {
+    "branch": [
+     {
+      "if": {
+       "meter": "MO_HOPE",
+       "gte": 60
+      },
+      "next": "hope"
+     }
+    ],
+    "next": "n3"
    }
   }
  },
@@ -399,21 +403,7 @@
    "n2": {
     "speaker": "MORROW",
     "text": "And after... we deal with the rat.",
-    "branch": [
-     {
-      "if": {
-       "flag": "JULIAN_ON_RUN"
-      },
-      "next": "onrun"
-     },
-     {
-      "if": {
-       "choice": "C3",
-       "eq": "BURY"
-      },
-      "next": "bury"
-     }
-    ]
+    "next": "n2_b"
    },
    "n3": {
     "speaker": "MORROW",
@@ -492,6 +482,24 @@
       "CH12_PLAN": true
      }
     }
+   },
+   "n2_b": {
+    "branch": [
+     {
+      "if": {
+       "flag": "JULIAN_ON_RUN"
+      },
+      "next": "onrun"
+     },
+     {
+      "if": {
+       "choice": "C3",
+       "eq": "BURY"
+      },
+      "next": "bury"
+     }
+    ],
+    "next": "n3"
    }
   }
  },

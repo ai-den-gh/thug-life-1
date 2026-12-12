@@ -38,12 +38,31 @@ function defaultKV(): KV {
 }
 
 export class SaveSystem {
+  /** Called after every write or delete (cloud sync hooks in here). */
+  onWrite?: (slot: SlotId, data: SaveData | null) => void;
+
   constructor(private kv: KV = defaultKV()) {}
 
   save(slot: SlotId, state: GameState, label: string, now = Date.now()): SaveData {
     const data: SaveData = { version: STATE_VERSION, savedAt: now, label, state: JSON.parse(JSON.stringify(state)) };
     this.kv.setItem(slotKey(slot), JSON.stringify(data));
+    this.onWrite?.(slot, data);
     return data;
+  }
+
+  /**
+   * Take in a save from elsewhere (the cloud) if it is newer than the one here. Returns which copy
+   * won: 'in' (the incoming one, now stored), 'here' (ours, which the caller may want to push back)
+   * or 'none' (neither exists or the incoming one is unreadable).
+   */
+  merge(slot: SlotId, incoming: SaveData | null | undefined): 'in' | 'here' | 'none' {
+    const here = this.peek(slot);
+    const ok = !!incoming && typeof incoming === 'object' && !!incoming.state && Number.isFinite(incoming.savedAt);
+    if (!ok) return here ? 'here' : 'none';
+    if (here && here.savedAt >= incoming!.savedAt) return 'here';
+    const data: SaveData = { ...incoming!, state: normalizeState(incoming!.state) };
+    this.kv.setItem(slotKey(slot), JSON.stringify(data));
+    return 'in';
   }
 
   peek(slot: SlotId): SaveData | null {
@@ -65,6 +84,7 @@ export class SaveSystem {
 
   delete(slot: SlotId): void {
     this.kv.removeItem(slotKey(slot));
+    this.onWrite?.(slot, null);
   }
 }
 

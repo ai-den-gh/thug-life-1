@@ -60,6 +60,20 @@ describe('story content', () => {
     expect(bad).toEqual([]);
   });
 
+  it('branches never dead-end and never hide a line', () => {
+    // the runner treats a branch as a silent jump: a line on it is never shown, and with no
+    // matching branch and no fallback the conversation just stops (skipping its flags)
+    const bad: string[] = [];
+    for (const [id, d] of Object.entries(DIALOGUE) as [string, { nodes: Record<string, { branch?: unknown; next?: string; text?: string; choices?: unknown }> }][]) {
+      for (const [nid, n] of Object.entries(d.nodes)) {
+        if (!n.branch) continue;
+        if (n.text) bad.push(`${id}.${nid}: text on a branch`);
+        if (!n.next) bad.push(`${id}.${nid}: no fallback`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('dialogue links and speakers resolve', () => {
     const speakers = new Set([...Object.keys(CHARS.speakers), ...Object.keys(CHARS.playable), 'RADIO', 'NARRATOR']);
     const bad: string[] = [];
