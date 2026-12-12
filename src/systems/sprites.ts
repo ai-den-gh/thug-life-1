@@ -495,13 +495,14 @@ export function makeSpriteVehicle(scene: Phaser.Scene, key: string, w: number, h
 }
 
 const BLOOD = ['#8a1018', '#a8141c', '#6a0c10'];
+const MUD = ['#5e4528', '#4a3620', '#6e5434'];
 
 /**
  * A bloodied copy of a character texture ('<key>_b<level>', level 1-3): dark red spatter on the
  * face, clothes and hands, at the same spots in every frame so it doesn't flicker while walking.
  */
-export function bloodVariant(scene: Phaser.Scene, key: string, level: number): string {
-  const vkey = `${key}_b${level}`;
+export function bloodVariant(scene: Phaser.Scene, key: string, level: number, mud = 0): string {
+  const vkey = mud ? `${key}_b${level}m${mud}` : `${key}_b${level}`;
   if (scene.textures.exists(vkey)) return vkey;
   const srcTex = scene.textures.get(key);
   const src = srcTex.getSourceImage() as HTMLCanvasElement;
@@ -527,6 +528,15 @@ export function bloodVariant(scene: Phaser.Scene, key: string, level: number): s
     const col = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
     const n = 1 + Math.floor(rnd() * 3);
     for (let k = 0; k < n; k++) spots.push({ x: cx + (k === 1 ? 2 : 0), y: cy + (k === 2 ? 2 : 0), c: col });
+  }
+  // mud: splashed on the shoes and trouser legs, thicker the lower it is
+  for (let i = 0; i < mud * 9; i++) {
+    const cx = 14 + Math.floor(rnd() * 10) * 2;
+    const cy = 46 - Math.floor(Math.pow(rnd(), 1.6) * 7) * 2;
+    const hex = MUD[Math.floor(rnd() * MUD.length)];
+    const col = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+    spots.push({ x: cx, y: cy, c: col });
+    if (rnd() < 0.5) spots.push({ x: cx + 2, y: cy, c: col });
   }
   for (const f of frames) {
     for (const sp of spots) {

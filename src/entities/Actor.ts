@@ -81,12 +81,26 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
 
   /** Set how bloodied the clothes are (0 clean, up to 3). */
   setBlood(level: number): void {
-    level = Phaser.Math.Clamp(level, 0, 3);
-    if (level === this.blood || this.texture.frameTotal < 15) return;
-    this.blood = level;
+    this.setStains(level, this.mud);
+  }
+
+  /** Mud on the shoes and trousers from walking in the rain (0 clean, up to 3). */
+  mud = 0;
+  /** Distance walked in the rain toward the next level of mud. */
+  mudWalk = 0;
+  setMud(level: number): void {
+    this.setStains(this.blood, level);
+  }
+
+  private setStains(blood: number, mud: number): void {
+    blood = Phaser.Math.Clamp(blood, 0, 3);
+    mud = Phaser.Math.Clamp(mud, 0, 3);
+    if ((blood === this.blood && mud === this.mud) || this.texture.frameTotal < 15) return;
+    this.blood = blood;
+    this.mud = mud;
     const frame = this.frame.name;
     this.anims.stop();
-    this.setTexture(level ? bloodVariant(this.scene, this.baseKey, level) : this.baseKey, frame);
+    this.setTexture(blood || mud ? bloodVariant(this.scene, this.baseKey, blood, mud) : this.baseKey, frame);
   }
   /** Body facing set by player input; null = face the aim direction. */
   face: 'left' | 'right' | 'front' | 'back' | null = null;

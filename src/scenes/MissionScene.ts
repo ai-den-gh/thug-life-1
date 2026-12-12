@@ -1840,6 +1840,12 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     for (const c of this.party) {
       if (!c.joined) continue;
       const v = (c.body as Phaser.Physics.Arcade.Body).velocity;
+      // walking in the rain splashes mud up the trouser legs, a level every ten tiles or so
+      const ground = this.m.rain && c.alive && c.visible && v.length() > 5 ? this.layer.getTileAtWorldXY(c.x, c.y + 14)?.index : -1;
+      if (ground === TILE_OF['_'] || ground === TILE_OF['='] || ground === TILE_OF['.']) { // outdoors, not wood floors or carpet
+        c.mudWalk += v.length() * dt;
+        if (c.mudWalk > TILE * 10 && c.mud < 3) { c.mudWalk = 0; c.setMud(c.mud + 1); }
+      }
       c.syncVisuals(time, c.alive && v.length() > 5);
     }
     for (const e of this.enemies) {
