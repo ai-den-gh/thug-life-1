@@ -1,0 +1,197 @@
+{
+ "ch2_morrow": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MORROW",
+    "text": "Julian. Sit. You know what a skim is?",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "JULIAN",
+    "text": "It's my profession, Mr. Morrow. Officially I call it 'accounting'.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "MORROW",
+    "text": "Somebody's skimming my numbers in the Flats. Sal Ferro's office on Tannery Street has a ledger that says who.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "MORROW",
+    "text": "Go in tonight. Copy it. Don't take it. Sal can't know we know.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "JULIAN",
+    "text": "Why me? You have men who break things for a living.",
+    "choices": [
+     {
+      "text": "(Agree.) Tonight, then.",
+      "next": "ok"
+     },
+     {
+      "text": "This isn't bookkeeping, Gus.",
+      "next": "push",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 1
+       }
+      }
+     },
+     {
+      "text": "What's my cut?",
+      "next": "cut",
+      "effects": {
+       "money": 50
+      }
+     }
+    ]
+   },
+   "ok": {
+    "speaker": "MORROW",
+    "text": "Because my men can't read. You can. Go.",
+    "next": "end"
+   },
+   "push": {
+    "speaker": "MORROW",
+    "text": "It's whatever I say it is, Julian. That's what working for me means.",
+    "next": "end"
+   },
+   "cut": {
+    "speaker": "MORROW",
+    "text": "Fifty now. Your life later. Go.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "MORROW",
+    "text": "And Julian? Come back with that ledger or don't come back.",
+    "effects": {
+     "flags": {
+      "CH2_BRIEFED": true
+     }
+    }
+   }
+  }
+ },
+ "ch2_phone": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NICKY",
+    "text": "...yeah, I don't care what Sal says. The Carter guy's out. Morrow's got him running collections again.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "NICKY",
+    "text": "So we make a mess on Morrow's streets and let Carter's name catch it. Easy.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "JULIAN",
+    "text": "(Nicky Ferro. Charming as ever.)",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "JULIAN",
+    "text": "(...Noted.)",
+    "effects": {
+     "flags": {
+      "HEARD_NICKY_PLAN": true
+     }
+    }
+   }
+  }
+ },
+ "ch2_haines": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "HAINES",
+    "text": "You're late, Mr. Price.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "JULIAN",
+    "text": "Sal Ferro employs a man who walks the alley every four minutes. I had to wait for him to finish a cigarette.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "HAINES",
+    "text": "Do you have it?",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "NARRATOR",
+    "text": "Julian takes a second set of carbon pages out of his coat. The copy he didn't mention to Morrow.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "HAINES",
+    "text": "Ferro's books and Morrow's books in the same month. You're a productive man.",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "JULIAN",
+    "text": "You said if I gave you a year, the twenty years would go away.",
+    "choices": [
+     {
+      "text": "I want it in writing.",
+      "next": "writing"
+     },
+     {
+      "text": "These men are dangerous, Haines. One of them just got out after eight years for Morrow.",
+      "next": "dez",
+      "effects": {
+       "flags": {
+        "TOLD_HAINES_DEZ": true
+       },
+       "meters": {
+        "CREW_TRUST": -2
+       }
+      }
+     },
+     {
+      "text": "(Say nothing. Hand it over.)",
+      "next": "silent"
+     }
+    ]
+   },
+   "writing": {
+    "speaker": "HAINES",
+    "text": "Writing is how informants get killed, Mr. Price. My word is better.",
+    "next": "end"
+   },
+   "dez": {
+    "speaker": "HAINES",
+    "text": "Desmond Carter. I read the file. He's either your problem or your way out. Find out which.",
+    "next": "end"
+   },
+   "silent": {
+    "speaker": "HAINES",
+    "text": "Good. You're learning.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "HAINES",
+    "text": "Same time next Tuesday. And Price? Don't make friends in there. It makes this harder.",
+    "next": "n10"
+   },
+   "n10": {
+    "speaker": "JULIAN",
+    "text": "I don't have friends, Agent Haines. I have ledgers.",
+    "next": "n11"
+   },
+   "n11": {
+    "speaker": "NARRATOR",
+    "text": "Julian Price has been an FBI informant since March 1938.",
+    "effects": {
+     "flags": {
+      "CH2_DONE": true,
+      "MET_HAINES": true
+     }
+    }
+   }
+  }
+ }
+}

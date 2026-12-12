@@ -1,0 +1,517 @@
+{
+  "playable": {
+    "dez": {
+      "name": "Dez Carter",
+      "short": "DEZ",
+      "hp": 200,
+      "speed": 78,
+      "sprintMul": 1.35,
+      "body": "#d8c8a0",
+      "coat": "#9a6438",
+      "skin": "#8a5636",
+      "hat": "#4a3424",
+      "weapons": [
+        "thompson",
+        "shotgun"
+      ],
+      "melee": "fists",
+      "ability": {
+        "id": "bullRush",
+        "name": "BULL RUSH",
+        "cooldown": 20
+      },
+      "theme": "blues",
+      "hair": "#1c1410",
+      "hatStyle": "fedora"
+    },
+    "mo": {
+      "name": "Mo Rossi",
+      "short": "MO",
+      "hp": 130,
+      "speed": 100,
+      "sprintMul": 1.5,
+      "body": "#f0e0c0",
+      "coat": "#3a6ac8",
+      "skin": "#eab48a",
+      "hat": "#7a5230",
+      "weapons": [
+        "dualPistols"
+      ],
+      "melee": "fists",
+      "canSlide": true,
+      "ability": {
+        "id": "quickDraw",
+        "name": "QUICK DRAW",
+        "cooldown": 25
+      },
+      "theme": "swing",
+      "hair": "#2a1a10",
+      "hatStyle": "cap"
+    },
+    "julian": {
+      "name": "Julian Price",
+      "short": "JULIAN",
+      "hp": 120,
+      "speed": 84,
+      "sprintMul": 1.35,
+      "body": "#c8d0e0",
+      "coat": "#7a8c66",
+      "skin": "#f2caa2",
+      "hat": "#5c5a46",
+      "weapons": [
+        "silencedPistol",
+        "springfield"
+      ],
+      "melee": "blackjack",
+      "canLockpick": true,
+      "ability": {
+        "id": "readTheRoom",
+        "name": "READ THE ROOM",
+        "cooldown": 30
+      },
+      "theme": "piano",
+      "hair": "#d0a050",
+      "hatStyle": "fedora",
+      "extra": "glasses"
+    }
+  },
+  "speakers": {
+    "DEZ": {
+      "name": "Dez",
+      "color": "#c9a46a"
+    },
+    "MO": {
+      "name": "Mo",
+      "color": "#8fb4d8"
+    },
+    "JULIAN": {
+      "name": "Julian",
+      "color": "#c8c2a8"
+    },
+    "CLERK": {
+      "name": "Release Clerk",
+      "color": "#9a9a9a"
+    },
+    "GUARD": {
+      "name": "Guard Hollis",
+      "color": "#9a9a9a"
+    },
+    "THUG": {
+      "name": "Ferro Thug",
+      "color": "#d07a3a"
+    },
+    "NICKY": {
+      "name": "Nicky Ferro",
+      "color": "#e0573a"
+    },
+    "COP": {
+      "name": "Patrolman O'Rourke",
+      "color": "#7f94c9"
+    },
+    "RADIO": {
+      "name": "WPAS Radio",
+      "color": "#e8c070"
+    },
+    "NARRATOR": {
+      "name": "",
+      "color": "#e8dcc0"
+    },
+    "MORROW": {
+      "name": "Gus Morrow",
+      "color": "#e8d8a8"
+    },
+    "SAL": {
+      "name": "Sal Ferro",
+      "color": "#c890c8"
+    },
+    "HAINES": {
+      "name": "Agent Haines",
+      "color": "#a8b0c0"
+    },
+    "BRENNAN": {
+      "name": "Lt. Brennan",
+      "color": "#8aa0d8"
+    },
+    "ADA": {
+      "name": "Ada",
+      "color": "#8ac89a"
+    },
+    "LUCY": {
+      "name": "Lucy",
+      "color": "#f0c060"
+    },
+    "ROSA": {
+      "name": "Rosa Rossi",
+      "color": "#c8c0b0"
+    },
+    "LENA": {
+      "name": "Lena",
+      "color": "#f090a8"
+    },
+    "ARTIE": {
+      "name": "Artie Bell",
+      "color": "#c0d8f0"
+    },
+    "LISK": {
+      "name": "Victor Lisk",
+      "color": "#b8b090"
+    },
+    "IZZY": {
+      "name": "Izzy Klein",
+      "color": "#d8c080"
+    },
+    "JOEY": {
+      "name": "Joey Ferro",
+      "color": "#e09a5a"
+    },
+    "DRAFT": {
+      "name": "Board Clerk",
+      "color": "#a8b890"
+    },
+    "CONDUCTOR": {
+      "name": "Conductor",
+      "color": "#8a9ac8"
+    },
+    "FBI": {
+      "name": "G-Man",
+      "color": "#a8b0c0"
+    },
+    "CROUPIER": {
+      "name": "Croupier",
+      "color": "#c8c0b0"
+    },
+    "SINGER": {
+      "name": "Singer",
+      "color": "#e080a0"
+    },
+    "DOCKHAND": {
+      "name": "Dockhand",
+      "color": "#b0a0d0"
+    },
+    "GOON": {
+      "name": "Morrow Gunman",
+      "color": "#a0a0b0"
+    },
+    "STIMSON": {
+      "name": "Sec. Stimson (radio)",
+      "color": "#e8c070"
+    },
+    "PRIEST": {
+      "name": "Father Kowalczyk",
+      "color": "#c8c8c8"
+    },
+    "KID": {
+      "name": "Newsboy",
+      "color": "#d8c090"
+    }
+  },
+  "enemies": {
+    "guard": {
+      "name": "Bank Guard",
+      "hp": 100,
+      "speed": 55,
+      "weapon": "revolver",
+      "color": "#4a6a9a",
+      "hat": "#2a3a6a",
+      "faction": "cop"
+    },
+    "cop": {
+      "name": "Patrolman",
+      "hp": 100,
+      "speed": 62,
+      "weapon": "revolver",
+      "color": "#2a4ab0",
+      "hat": "#18286a",
+      "faction": "cop"
+    },
+    "sergeant": {
+      "name": "Sergeant",
+      "hp": 120,
+      "speed": 58,
+      "weapon": "shotgun",
+      "color": "#1e3a96",
+      "hat": "#101c50",
+      "faction": "cop",
+      "extra": "badge"
+    },
+    "ferro": {
+      "name": "Ferro Gunman",
+      "hp": 100,
+      "speed": 70,
+      "weapon": "m1911",
+      "color": "#b0582c",
+      "hat": "#4a2a16",
+      "faction": "ferro",
+      "hair": "#1a1010"
+    },
+    "ferroTommy": {
+      "name": "Ferro Torpedo",
+      "hp": 110,
+      "speed": 64,
+      "weapon": "thompson",
+      "color": "#902c22",
+      "hat": "#3a1a10",
+      "faction": "ferro",
+      "extra": "mustache"
+    },
+    "thug": {
+      "name": "Ferro Thug",
+      "hp": 90,
+      "speed": 66,
+      "weapon": "fists",
+      "color": "#c07434",
+      "hat": "#5a3418",
+      "faction": "ferro"
+    },
+    "thugBlackjack": {
+      "name": "Ferro Heavy",
+      "hp": 110,
+      "speed": 58,
+      "weapon": "blackjackEnemy",
+      "color": "#7a4a24",
+      "hat": "#3a2010",
+      "faction": "ferro",
+      "extra": "mustache"
+    },
+    "goon": {
+      "name": "Morrow Gunman",
+      "hp": 100,
+      "speed": 64,
+      "weapon": "m1911",
+      "color": "#3a3a44",
+      "hat": "#1a1a20",
+      "faction": "outfit"
+    },
+    "goonTommy": {
+      "name": "Morrow Torpedo",
+      "hp": 115,
+      "speed": 60,
+      "weapon": "thompson",
+      "color": "#2a2a30",
+      "hat": "#141418",
+      "faction": "outfit"
+    },
+    "goonShotgun": {
+      "name": "Morrow Bouncer",
+      "hp": 130,
+      "speed": 56,
+      "weapon": "shotgun",
+      "color": "#2a2a30",
+      "hat": "#141418",
+      "faction": "outfit"
+    },
+    "nicky": {
+      "name": "Nicky Ferro",
+      "hp": 320,
+      "speed": 66,
+      "weapon": "thompson",
+      "color": "#c8302a",
+      "hat": "#2a1410",
+      "faction": "ferro"
+    },
+    "sal": {
+      "name": "Sal Ferro",
+      "hp": 220,
+      "speed": 54,
+      "weapon": "shotgun",
+      "color": "#6a4a2a",
+      "hat": "#3a2a1a",
+      "faction": "ferro"
+    },
+    "gman": {
+      "name": "G-Man",
+      "hp": 110,
+      "speed": 62,
+      "weapon": "thompson",
+      "color": "#5a5a50",
+      "hat": "#3a3a30",
+      "faction": "fed"
+    }
+  },
+  "cast": {
+    "morrow": {
+      "body": "#a02a30",
+      "coat": "#d8ccb0",
+      "skin": "#e8b088",
+      "hat": "#f0e8d8",
+      "hair": "#c8c8c8",
+      "hatStyle": "fedora",
+      "extra": "mustache"
+    },
+    "sal": {
+      "body": "#e8e0d0",
+      "coat": "#6a2a6a",
+      "skin": "#d8a070",
+      "hat": "#2a1a2a",
+      "hair": "#1c1410",
+      "hatStyle": "fedora",
+      "extra": "mustache"
+    },
+    "nicky": {
+      "body": "#1c1622",
+      "coat": "#c8302a",
+      "skin": "#e0a878",
+      "hat": "#2a1410",
+      "hair": "#1c1410",
+      "hatStyle": "fedora"
+    },
+    "haines": {
+      "body": "#e8e0d0",
+      "coat": "#5a6070",
+      "skin": "#f0c8a0",
+      "hat": "#2a2e38",
+      "hair": "#8a6a40",
+      "hatStyle": "fedora"
+    },
+    "brennan": {
+      "body": "#e8e0d0",
+      "coat": "#3a4a7a",
+      "skin": "#f0b890",
+      "hat": "#3a3a4a",
+      "hair": "#c86a30",
+      "hatStyle": "fedora",
+      "extra": "mustache"
+    },
+    "ada": {
+      "body": "#f4ecdc",
+      "coat": "#4a8a5a",
+      "skin": "#8a5636",
+      "hat": "#2a2a30",
+      "hair": "#1c1410",
+      "hatStyle": "none",
+      "style": "dress"
+    },
+    "lucy": {
+      "body": "#f4ecdc",
+      "coat": "#e8a040",
+      "skin": "#8a5636",
+      "hat": "#2a2a30",
+      "hair": "#1c1410",
+      "hatStyle": "none",
+      "style": "dress"
+    },
+    "rosa": {
+      "body": "#f4ecdc",
+      "coat": "#3a3a4a",
+      "skin": "#eab48a",
+      "hat": "#2a2a30",
+      "hair": "#9a9a9a",
+      "hatStyle": "none",
+      "style": "dress"
+    },
+    "lena": {
+      "body": "#f4ecdc",
+      "coat": "#d84a6a",
+      "skin": "#f6d0b0",
+      "hat": "#f0e0c8",
+      "hair": "#e8c060",
+      "hatStyle": "cloche",
+      "style": "dress"
+    },
+    "artie": {
+      "body": "#a0c0e0",
+      "coat": "#ececec",
+      "skin": "#e8b890",
+      "hat": "#2a2a30",
+      "hair": "#6a4a2a",
+      "hatStyle": "none",
+      "extra": "glasses"
+    },
+    "lisk": {
+      "body": "#e8e0d0",
+      "coat": "#4a4a3a",
+      "skin": "#e8c0a0",
+      "hat": "#2a2a30",
+      "hair": "#3a2a1a",
+      "hatStyle": "none",
+      "extra": "glasses"
+    },
+    "izzy": {
+      "body": "#e8e0d0",
+      "coat": "#7a6a40",
+      "skin": "#e8b890",
+      "hat": "#3a3a3a",
+      "hair": "#a0a0a0",
+      "hatStyle": "cap",
+      "extra": "glasses"
+    },
+    "joey": {
+      "body": "#f4ecdc",
+      "coat": "#c07434",
+      "skin": "#e0a878",
+      "hat": "#5a3418",
+      "hair": "#1c1410",
+      "hatStyle": "cap",
+      "scale": 0.9
+    },
+    "draftclerk": {
+      "body": "#e8e0d0",
+      "coat": "#6a7a4a",
+      "skin": "#f0c8a0",
+      "hat": "#4a5a32",
+      "hair": "#6a4a2a",
+      "hatStyle": "cap",
+      "extra": "glasses"
+    },
+    "conductor": {
+      "body": "#e8e0d0",
+      "coat": "#1c2a4a",
+      "skin": "#c88a60",
+      "hat": "#1c2a4a",
+      "hair": "#1c1410",
+      "hatStyle": "cap",
+      "extra": "badge"
+    },
+    "fbi": {
+      "body": "#e8e0d0",
+      "coat": "#5a6070",
+      "skin": "#f0c8a0",
+      "hat": "#2a2e38",
+      "hair": "#3a2a1a",
+      "hatStyle": "fedora"
+    },
+    "croupier": {
+      "body": "#f4f0e8",
+      "coat": "#1c1622",
+      "skin": "#e8b890",
+      "hat": "#2a2a30",
+      "hair": "#2a1a10",
+      "hatStyle": "none",
+      "extra": "mustache"
+    },
+    "cop": {
+      "body": "#e8e0d0",
+      "coat": "#2a4ab0",
+      "skin": "#e0a878",
+      "hat": "#18286a",
+      "hair": "#3a2a1a",
+      "hatStyle": "cap",
+      "extra": "badge"
+    },
+    "dockhand": {
+      "body": "#c8b890",
+      "coat": "#6a5a8a",
+      "skin": "#d8a070",
+      "hat": "#3a3a44",
+      "hair": "#3a2a1a",
+      "hatStyle": "cap"
+    },
+    "patron": {
+      "body": "#e8e0d0",
+      "coat": "#4a5a7a",
+      "skin": "#e8b890",
+      "hat": "#2a2a30",
+      "hair": "#5a3a20",
+      "hatStyle": "fedora"
+    },
+    "singer": {
+      "body": "#f4ecdc",
+      "coat": "#a02a50",
+      "skin": "#c88a60",
+      "hat": "#2a2a30",
+      "hair": "#1c1410",
+      "hatStyle": "none",
+      "style": "dress"
+    }
+  }
+}

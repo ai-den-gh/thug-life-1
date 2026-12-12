@@ -1,0 +1,66 @@
+{
+  "prologue_clerk": {
+    "start": "a",
+    "nodes": {
+      "a": { "speaker": "CLERK", "text": "Carter, Desmond. Number 4471. One suit, brown. One wristwatch, stopped. Twelve dollars and forty cents.", "next": "b" },
+      "b": { "speaker": "CLERK", "text": "Your sister called. Ada. Said to tell you the girl ain't ready for visitors.", "choices": [
+        { "text": "Lucy. Her name is Lucy.", "next": "c1" },
+        { "text": "Just give me my things.", "next": "c2" }
+      ] },
+      "c1": { "speaker": "CLERK", "text": "Lucy. Right. Sign here.", "next": "end" },
+      "c2": { "speaker": "CLERK", "text": "Sign here.", "next": "end" },
+      "end": { "speaker": "DEZ", "text": "(The watch still says 11:40. The night they picked him up.)", "effects": { "money": 12, "flags": { "GOT_BELONGINGS": true } } }
+    }
+  },
+  "prologue_guard": {
+    "start": "a",
+    "nodes": {
+      "a": { "branch": [ { "if": { "flag": "GOT_BELONGINGS" }, "next": "open" } ], "next": "closed" },
+      "closed": { "speaker": "GUARD", "text": "Belongings first, Carter. Clerk's by the radio." },
+      "open": { "speaker": "GUARD", "text": "Door's open. Do me a favor and don't come back. I'd hate to see your face on a Tuesday." }
+    }
+  },
+  "prologue_mo": {
+    "start": "a",
+    "nodes": {
+      "a": { "speaker": "MO", "text": "Dez! Dez Carter! It's me — Marco. Mo. Mo Rossi? Vito Rossi's kid, from the docks?", "choices": [
+        { "text": "Little Marco. You got tall.", "next": "b1", "effects": { "meters": { "MO_HOPE": 5 } } },
+        { "text": "I don't know you, kid.", "next": "b2", "effects": { "meters": { "MO_HOPE": -3 } } },
+        { "text": "Whose car is that?", "next": "b3" }
+      ] },
+      "b1": { "speaker": "MO", "text": "Six foot nothin'! Ma says I eat like a longshoreman.", "next": "c" },
+      "b2": { "speaker": "MO", "text": "Aw, sure you do. You used to give me nickels to watch the Packards on Pier 9.", "next": "c" },
+      "b3": { "speaker": "MO", "text": "Tonight? Ours. Tomorrow? Alderman Pruitt's again. Probably.", "next": "c" },
+      "c": { "speaker": "MO", "text": "Mr. Morrow sent me. Well — I asked. He said bring you to the Olive Branch, after.", "next": "d" },
+      "d": { "speaker": "DEZ", "text": "Eight years, and Gus Morrow sends a kid in a stolen car.", "next": "e" },
+      "e": { "speaker": "MO", "text": "I used to watch you on the docks, you know. Everybody did. You were somebody.", "timeout": { "seconds": 7, "next": "f3" }, "choices": [
+        { "text": "Don't look up to me, Mo. Look where it got me.", "next": "f1", "effects": { "meters": { "MO_HOPE": 6 }, "flags": { "DEZ_WARNED_MO": true } } },
+        { "text": "Then watch close. You'll learn something.", "next": "f2", "effects": { "meters": { "MO_HOPE": -4 } } }
+      ] },
+      "f1": { "speaker": "MO", "text": "...Yeah. Okay. Still. Get in, before Pruitt files a report.", "next": "end" },
+      "f2": { "speaker": "MO", "text": "Ha! Yeah! Get in, get in.", "next": "end" },
+      "f3": { "speaker": "MO", "text": "...Right. Not a talker. Get in.", "next": "end" },
+      "end": { "speaker": "NARRATOR", "text": "Dez Carter got in the car.", "effects": { "flags": { "MET_MO": true } } }
+    }
+  },
+  "prologue_after_brawl": {
+    "start": "a",
+    "nodes": {
+      "a": { "speaker": "MO", "text": "Jesus, Dez. Eight years in the can and you still hit like a crane hook.", "choices": [
+        { "text": "You did good staying back. Your mother needs you in one piece.", "next": "b", "effects": { "meters": { "MO_HOPE": 5, "CREW_TRUST": 2 } } },
+        { "text": "Next time you swing too. Ferros only understand one thing.", "next": "b", "effects": { "meters": { "MO_HOPE": -5 } } },
+        { "text": "Ada's place is around the corner. Drive me past it.", "next": "ada" }
+      ] },
+      "ada": { "speaker": "MO", "text": "Sure thing. Third floor, light's on. Lucy's got your nose, y'know. Poor kid.", "effects": { "meters": { "CREW_TRUST": 2 } }, "next": "b" },
+      "b": { "speaker": "MO", "text": "Mr. Morrow says you owe him four grand. He says it like a joke. He don't joke.", "next": "c" },
+      "c": { "speaker": "DEZ", "text": "No. He don't.", "next": "d" },
+      "d": { "branch": [ { "if": { "meter": "MO_HOPE", "gte": 38 }, "next": "dream" } ], "next": "plain" },
+      "dream": { "speaker": "MO", "text": "Hey — they say Congress might start a draft. Army. Three squares and a ticket outta Ashby. Crazy, right?", "choices": [
+        { "text": "Sounds like a way out. Take it if it comes.", "next": "out", "effects": { "meters": { "MO_HOPE": 6 } } },
+        { "text": "Army's just another boss with a bigger gun.", "next": "out", "effects": { "meters": { "MO_HOPE": -3 } } }
+      ] },
+      "plain": { "speaker": "MO", "text": "Anyway. Let's go see the man.", "next": "out" },
+      "out": { "speaker": "NARRATOR", "text": "Dez Carter came home owing $4,000 to the man who sent him away. By September, he'd find a way to pay it.", "effects": { "flags": { "PROLOGUE_DONE": true } } }
+    }
+  }
+}

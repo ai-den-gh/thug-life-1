@@ -1,0 +1,13 @@
+{
+  "title": "IZZY KLEIN - PAWN & SUNDRIES",
+  "greeting": { "speaker": "IZZY", "text": "Cash only. No questions, no receipts, no refunds. What'll it be?" },
+  "items": [
+    { "id": "ammoBox", "name": "Box of cartridges", "desc": "+1 magazine for every gun, next job", "price": 60, "effects": { "items": { "ammoBox": 1 } } },
+    { "id": "molotov", "name": "Bottle of kerosene (Molotov)", "desc": "Throw with G. Burns friend and foe.", "price": 40, "effects": { "items": { "molotov": 1 } } },
+    { "id": "suit", "name": "Heavy wool suit", "desc": "+25 health for the whole crew", "price": 250, "once": true, "effects": { "items": { "suit": 1 } } },
+    { "id": "brassKnuckles", "name": "Brass knuckles", "desc": "Dez hits harder up close", "price": 80, "once": true, "effects": { "items": { "brassKnuckles": 1 } } },
+    { "id": "giftLena", "name": "Glenn Miller record (for Mo to give Lena)", "desc": "Mo's hope goes up", "price": 30, "once": true, "effects": { "items": { "giftLena": 1 }, "meters": { "MO_HOPE": 3 }, "flags": { "GIFT_LENA": true } } },
+    { "id": "giftLucy", "name": "Chess book (for Lucy)", "desc": "Lucy might say thank you", "price": 25, "once": true, "effects": { "items": { "giftLucy": 1 }, "flags": { "GIFT_LUCY": true } } },
+    { "id": "payDebt", "name": "Send $500 to Gus Morrow", "desc": "Chip away at the debt", "price": 500, "effects": { "debt": -500 }, "if": { "debtAbove": 0 } }
+  ]
+}

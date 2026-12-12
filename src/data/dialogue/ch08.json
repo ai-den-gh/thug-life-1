@@ -1,0 +1,335 @@
+{
+ "ch8_register": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "DRAFT",
+    "text": "Name, age, address, employer.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "Marco Rossi. Twenty-one. 14 Water Street. Employer is... uh. Shipping. General shipping.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DRAFT",
+    "text": "Dependents?",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "MO",
+    "text": "My ma. Rosa. Her laundry burned down in May. I help out.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "DRAFT",
+    "text": "Sign here. Your serial number's on the card. Lottery's the twenty-ninth. Next.",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "DEZ",
+    "text": "(Mo is staring at the card like it's a train ticket.)",
+    "choices": [
+     {
+      "text": "(Dez) Army'll make a man out of you, kid. Better than what I'm making.",
+      "next": "encourage",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 6
+       }
+      }
+     },
+     {
+      "text": "(Dez) Don't get excited. They'll hand you a rifle and a grave.",
+      "next": "mock",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -6
+       }
+      }
+     },
+     {
+      "text": "(Dez) Whatever happens, I'm proud of you for signing.",
+      "next": "proud",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 4,
+        "CREW_TRUST": 2
+       }
+      }
+     }
+    ]
+   },
+   "encourage": {
+    "speaker": "MO",
+    "text": "You think so? Me? In a uniform? Lena would faint.",
+    "next": "end"
+   },
+   "mock": {
+    "speaker": "MO",
+    "text": "...Yeah. Yeah, I guess. Forget it.",
+    "next": "end"
+   },
+   "proud": {
+    "speaker": "MO",
+    "text": "...You're gonna make me cry in a gymnasium, Dez.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "MO",
+    "text": "Serial number one-five-eight. Easy to remember.",
+    "effects": {
+     "flags": {
+      "CH8_REGISTERED": true
+     }
+    }
+   }
+  }
+ },
+ "ch8_lena": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "LENA",
+    "text": "Well? Are you a soldier yet?",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "I'm a number. One-fifty-eight. If they pull it, I go for a year. Maybe more if things get bad over there.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "LENA",
+    "text": "Do you want to go?",
+    "choices": [
+     {
+      "text": "Part of me does. To be something. Not Morrow's errand boy.",
+      "next": "yes",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 4
+       }
+      }
+     },
+     {
+      "text": "I want to stay right here with you.",
+      "next": "stay",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 2
+       }
+      }
+     },
+     {
+      "text": "I don't know what I want, Lena.",
+      "next": "idk"
+     }
+    ]
+   },
+   "yes": {
+    "speaker": "LENA",
+    "text": "Then if they call you, you go. And you write me every single week, Marco Rossi.",
+    "next": "end"
+   },
+   "stay": {
+    "speaker": "LENA",
+    "text": "That's sweet. And it's not an answer.",
+    "next": "end"
+   },
+   "idk": {
+    "speaker": "LENA",
+    "text": "Nobody does. That's why they invented lotteries.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "NARRATOR",
+    "text": "She fixes his collar, which didn't need fixing.",
+    "effects": {
+     "flags": {
+      "CH8_DONE": true,
+      "CH8_LENA": true
+     }
+    }
+   }
+  }
+ },
+ "ch8_mo": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MO",
+    "text": "Deal me in, Dez. I need something to do with my hands or I'm gonna chew the table."
+   }
+  }
+ },
+ "ch8_rosa": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "ROSA",
+    "text": "Desmond. You're in my kitchen. You'll eat.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "Rosa. ...Thank you. For the new machines - the shop looks good.",
+    "branch": [
+     {
+      "if": {
+       "flag": "CH7_GOT_CASH"
+      },
+      "next": "cash"
+     }
+    ]
+   },
+   "n2": {
+    "speaker": "ROSA",
+    "text": "Rebuilding takes time. Marco works too much. For Gus Morrow.",
+    "next": "end"
+   },
+   "cash": {
+    "speaker": "ROSA",
+    "text": "Four hundred dollars appeared in my mailbox. I didn't ask. I don't want to know.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "ROSA",
+    "text": "...Thank you.",
+    "effects": {
+     "meters": {
+      "CREW_TRUST": 2
+     }
+    },
+    "next": "end"
+   },
+   "end": {
+    "speaker": "ROSA",
+    "text": "Turn up the radio. I want to hear them say my son's number so I can hate the man who says it.",
+    "effects": {
+     "flags": {
+      "CH8_ROSA": true
+     }
+    }
+   }
+  }
+ },
+ "ch8_lottery": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "RADIO",
+    "text": "...from the Departmental Auditorium in Washington. The Secretary of War, Mr. Stimson, is blindfolded and reaches into the bowl...",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "RADIO",
+    "text": "He hands the capsule to the President. And the President reads the first number of the first peacetime draft in American history-",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "STIMSON",
+    "text": "The first number is... one. Five. Eight.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "NARRATOR",
+    "text": "Nobody in the kitchen moves.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "MO",
+    "text": "That's me. That's - Dez. That's ME. First number in the whole country.",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "ROSA",
+    "text": "No.",
+    "effects": {
+     "flags": {
+      "CH8_DRAWN": true,
+      "MO_NUMBER_158": true
+     }
+    }
+   }
+  }
+ },
+ "ch8_after": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "ROSA",
+    "text": "He can't go. Who works? Who pays? The shop is half built and I have nobody.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "There's a hardship deferment. A dependent mother with no other income. A year, maybe.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "MO",
+    "text": "Ma... if they'd take me... I'd be somebody. Not a numbers runner. A soldier.",
+    "choices": [
+     {
+      "text": "(Dez) We'll file for the deferment. One year. Then you decide, not Morrow.",
+      "next": "defer",
+      "effects": {
+       "flags": {
+        "MO_DEFERRED": true
+       },
+       "meters": {
+        "MO_HOPE": 4,
+        "CREW_TRUST": 2
+       }
+      }
+     },
+     {
+      "text": "(Dez) Forget the army. You've got a future with us.",
+      "next": "stay",
+      "effects": {
+       "flags": {
+        "MO_DEFERRED": true
+       },
+       "meters": {
+        "MO_HOPE": -6
+       }
+      }
+     },
+     {
+      "text": "(Dez) Your mother's right, kid. Stay with her.",
+      "next": "ma",
+      "effects": {
+       "flags": {
+        "MO_DEFERRED": true
+       },
+       "meters": {
+        "MO_HOPE": 1
+       }
+      }
+     }
+    ]
+   },
+   "defer": {
+    "speaker": "MO",
+    "text": "One year. And then I decide. ...Okay. Okay, Dez.",
+    "next": "end"
+   },
+   "stay": {
+    "speaker": "MO",
+    "text": "...Sure. A future. With Gus Morrow. Sure.",
+    "next": "end"
+   },
+   "ma": {
+    "speaker": "MO",
+    "text": "Yeah. Yeah, Ma. I'm staying.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "NARRATOR",
+    "text": "November 1940: the Port Ashby board grants Marco Rossi a one-year hardship deferment."
+   }
+  }
+ }
+}

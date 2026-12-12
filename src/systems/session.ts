@@ -1,0 +1,128 @@
+import Phaser from 'phaser';
+import type { Difficulty, Effects, GameState } from '../core/types';
+import { cloneState, createNewState } from '../core/gameState';
+import { applyEffects } from '../core/meters';
+import { SaveSystem, type SlotId } from '../core/saveSystem';
+import { getChapter, nextPlayableChapter, type StepType } from '../core/flow';
+import { checkCondition } from '../core/meters';
+
+const OVERLAYS = ['Hud', 'Dialogue', 'Pause', 'Minigame', 'Shop'];
+const COMPLETED_KEY = 'thuglife1.completedGame';
+const STEP_SCENES: Record<StepType, string> = { mission: 'Mission', drive: 'Drive', corkboard: 'Corkboard', minigame: 'Minigame', ending: 'Ending' };
+export const TOP_SCENES = Object.values(STEP_SCENES);
+
+class Session {
+  state: GameState = createNewState();
+  /** Snapshot taken at the start of the current step; manual saves and retries use it. */
+  checkpoint: GameState = cloneState(this.state);
+  readonly saves = new SaveSystem();
+
+  newGame(difficulty: Difficulty): void {
+    this.state = createNewState(difficulty);
+    this.checkpoint = cloneState(this.state);
+  }
+
+  apply(fx: Effects | undefined): void {
+    applyEffects(this.state, fx);
+  }
+
+  setFlag(name: string, v = true): void {
+    this.state.flags[name] = v;
+  }
+
+  flag(name: string): boolean {
+    return !!this.state.flags[name];
+  }
+
+  damageTakenMul(): number {
+    return { story: 0.5, standard: 1, noir: 999 }[this.state.difficulty];
+  }
+
+  damageDealtMul(): number {
+    return this.state.difficulty === 'noir' ? 999 : 1;
+  }
+
+  label(): string {
+    const c = getChapter(this.state.chapter);
+    return `${c.id === 'P' ? 'Prologue' : c.id === 'E' ? 'Epilogue' : 'Ch.' + c.id} - ${c.title}`;
+  }
+
+  saveTo(slot: SlotId): void {
+    this.saves.save(slot, this.checkpoint, this.label());
+  }
+
+  loadFrom(scene: Phaser.Scene, slot: SlotId): boolean {
+    const s = this.saves.load(slot);
+    if (!s) return false;
+    this.state = s;
+    if (s.step === 0) this.goto(scene, 'ChapterCard', { chapter: s.chapter });
+    else this.runStep(scene);
+    return true;
+  }
+
+  get completedGame(): boolean {
+    try { return localStorage.getItem(COMPLETED_KEY) === '1'; } catch { return false; }
+  }
+
+  markGameComplete(): void {
+    try { localStorage.setItem(COMPLETED_KEY, '1'); } catch { /* ignore */ }
+  }
+
+  /** Begin a chapter: autosave, then the newspaper/calendar card. */
+  startChapter(scene: Phaser.Scene, id: string): void {
+    this.state.chapter = id;
+    this.state.step = 0;
+    this.checkpoint = cloneState(this.state);
+    this.saves.save('auto', this.state, this.label());
+    this.goto(scene, 'ChapterCard', { chapter: id });
+  }
+
+  runStep(scene: Phaser.Scene): void {
+    const ch = getChapter(this.state.chapter);
+    let step = ch.steps?.[this.state.step];
+    // Skip steps whose condition doesn't hold on this playthrough.
+    while (step && !checkCondition(this.state, step.if)) {
+      this.state.step++;
+      step = ch.steps?.[this.state.step];
+    }
+    if (!step) return this.finishChapter(scene);
+    this.checkpoint = cloneState(this.state);
+    this.goto(scene, STEP_SCENES[step.type], { id: step.id, mode: 'step' });
+  }
+
+  retryStep(scene: Phaser.Scene): void {
+    this.state = cloneState(this.checkpoint);
+    this.runStep(scene);
+  }
+
+  completeStep(scene: Phaser.Scene): void {
+    this.state.step++;
+    this.runStep(scene);
+  }
+
+  private finishChapter(scene: Phaser.Scene): void {
+    const next = nextPlayableChapter(this.state.chapter, this.state);
+    if (!next) {
+      this.markGameComplete();
+      this.goto(scene, 'Title', {});
+      return;
+    }
+    this.startChapter(scene, next.chapter.id);
+  }
+
+  /** Stop overlay scenes and switch to a top-level scene. */
+  goto(scene: Phaser.Scene, key: string, data: object): void {
+    const mgr = scene.scene.manager;
+    for (const k of OVERLAYS) if (mgr.isActive(k) || mgr.isPaused(k) || mgr.isSleeping(k)) mgr.stop(k);
+    for (const s of mgr.getScenes(true)) {
+      const k = s.scene.key;
+      if (k !== 'Debug' && k !== key && !OVERLAYS.includes(k)) mgr.stop(k);
+    }
+    // Paused scenes are not returned by getScenes(true).
+    for (const k of TOP_SCENES) if (k !== key && mgr.isPaused(k)) mgr.stop(k);
+    if (mgr.isActive(key) || mgr.isPaused(key)) mgr.stop(key);
+    mgr.start(key, data);
+  }
+}
+
+export const session = new Session();

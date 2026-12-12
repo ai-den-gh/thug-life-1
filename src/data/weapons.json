@@ -1,0 +1,13 @@
+{
+  "fists":          { "name": "Fists", "melee": true, "damage": 22, "fireRate": 420, "range": 30, "knockback": 120 },
+  "blackjack":      { "name": "Blackjack", "melee": true, "damage": 35, "fireRate": 600, "range": 30, "knockback": 80, "takedown": true },
+  "blackjackEnemy": { "name": "Blackjack", "melee": true, "damage": 28, "fireRate": 900, "range": 30, "knockback": 120 },
+  "brassKnuckles":  { "name": "Brass Knuckles", "melee": true, "damage": 34, "fireRate": 450, "range": 30, "knockback": 150 },
+  "m1911":          { "name": "Colt M1911", "damage": 38, "fireRate": 330, "magazine": 7, "reserve": 21, "spread": 0.06, "speed": 420, "range": 320, "reload": 1200 },
+  "revolver":       { "name": "S&W .38", "damage": 34, "fireRate": 520, "magazine": 6, "reserve": 18, "spread": 0.07, "speed": 400, "range": 300, "reload": 1700 },
+  "thompson":       { "name": "Thompson M1928", "damage": 30, "fireRate": 95, "magazine": 30, "reserve": 60, "spread": 0.12, "speed": 440, "range": 300, "reload": 1900, "auto": true },
+  "shotgun":        { "name": "Winchester 1897", "damage": 16, "pellets": 7, "fireRate": 750, "magazine": 5, "reserve": 15, "spread": 0.32, "speed": 380, "range": 170, "reload": 2400 },
+  "springfield":    { "name": "Springfield", "damage": 95, "fireRate": 1100, "magazine": 5, "reserve": 10, "spread": 0.0, "speed": 700, "range": 600, "reload": 2200 },
+  "silencedPistol": { "name": "Silenced .22", "damage": 40, "fireRate": 380, "magazine": 10, "reserve": 30, "spread": 0.04, "speed": 420, "range": 300, "reload": 1300, "silenced": true },
+  "dualPistols":    { "name": "Dual M1911s", "damage": 34, "fireRate": 150, "magazine": 14, "reserve": 42, "spread": 0.09, "speed": 430, "range": 300, "reload": 1800, "dual": true }
+}

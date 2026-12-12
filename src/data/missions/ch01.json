@@ -1,0 +1,527 @@
+{
+ "ch1_flashback": {
+  "title": "The Olive Branch - back room, 1931",
+  "district": "Little Calabria",
+  "ambient": 0.15,
+  "music": "blues",
+  "flashback": true,
+  "map": [
+   "##############",
+   "#::::::::::::#",
+   "#::::::::::::#",
+   "#::::::::::::#",
+   "#::::::::::::#",
+   "#::::::::::::#",
+   "#::::::::::::#",
+   "#::::::::::::#",
+   "##############"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 6,
+    "y": 6,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "morrow",
+    "speaker": "MORROW",
+    "cast": "morrow",
+    "x": 6,
+    "y": 2,
+    "face": 90
+   }
+  ],
+  "props": [
+   {
+    "key": "desk",
+    "x": 5,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "safe",
+    "x": 11,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 1,
+    "y": 1
+   }
+  ],
+  "onStart": {
+   "dialogue": "ch1_flashback"
+  },
+  "completeOn": "FLASHBACK_DONE"
+ },
+ "ch1_olive": {
+  "title": "The Olive Branch, Little Calabria",
+  "district": "Little Calabria",
+  "radioDate": "1939-06-12",
+  "ambient": 0.25,
+  "music": "swing",
+  "map": [
+   "##########################",
+   "#,,,,,,,,,,,,,,,,::::::::#",
+   "#,,,,,,,,,,,,,,,,::::::::#",
+   "#,,,,,,,,,,,,,,,,::::::::#",
+   "#,,,,,,,,,,,,,,,,::::::::#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,L,,,,,,,L,,,,,L,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,R,#",
+   "#,,,,,,,,,,,,,,,,,,,,,,,,#",
+   "##########################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 12,
+    "y": 13,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "morrow",
+    "speaker": "MORROW",
+    "cast": "morrow",
+    "x": 16,
+    "y": 4,
+    "dialogue": "ch1_morrow",
+    "once": true,
+    "face": 90
+   },
+   {
+    "id": "julian",
+    "speaker": "JULIAN",
+    "character": "julian",
+    "x": 4,
+    "y": 3,
+    "dialogue": "ch1_julian"
+   },
+   {
+    "id": "brennan",
+    "speaker": "BRENNAN",
+    "cast": "brennan",
+    "x": 10,
+    "y": 11,
+    "dialogue": "ch1_brennan",
+    "once": true
+   },
+   {
+    "id": "singer",
+    "speaker": "SINGER",
+    "cast": "singer",
+    "x": 20,
+    "y": 3,
+    "dialogue": "ch1_singer"
+   },
+   {
+    "id": "guard1",
+    "speaker": "MORROW",
+    "cast": "patron",
+    "x": 22,
+    "y": 8,
+    "face": 180
+   },
+   {
+    "id": "guard2",
+    "speaker": "MORROW",
+    "cast": "patron",
+    "x": 14,
+    "y": 4,
+    "face": 90
+   }
+  ],
+  "props": [
+   {
+    "key": "bar",
+    "x": 2,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 5,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 15,
+    "y": 5,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 4,
+    "y": 6,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 9,
+    "y": 6,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 4,
+    "y": 10,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 9,
+    "y": 10,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 15,
+    "y": 10,
+    "solid": true
+   },
+   {
+    "key": "piano",
+    "x": 22,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 1,
+    "y": 13
+   },
+   {
+    "key": "plant",
+    "x": 24,
+    "y": 1
+   }
+  ],
+  "triggers": [
+   {
+    "x": 10,
+    "y": 14,
+    "w": 5,
+    "h": 1,
+    "if": {
+     "flag": "MET_JULIAN"
+    },
+    "effects": {
+     "flags": {
+      "LEFT_OLIVE": true
+     }
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "The Olive Branch. Same carpet. Same smell. Same Gus.",
+    "delay": 1200
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Talk to Gus Morrow",
+    "until": "MET_MORROW"
+   },
+   {
+    "text": "Meet Morrow's bookkeeper at the bar",
+    "until": "MET_JULIAN"
+   },
+   {
+    "text": "Head out the front door",
+    "until": "LEFT_OLIVE"
+   }
+  ],
+  "completeOn": "LEFT_OLIVE"
+ },
+ "ch1_collect": {
+  "title": "Bell's Barbershop, Brick Row",
+  "district": "Brick Row",
+  "radioDate": "1939-06-12",
+  "ambient": 0.2,
+  "music": "blues",
+  "map": [
+   "########################",
+   "#############..........#",
+   "##:::::::::R#..........#",
+   "##::::::::::#..........#",
+   "##::::::::::#..........#",
+   "##::::::::::#..........#",
+   "##::::::::::#..........#",
+   "##::::::::::#..........#",
+   "##::::::::::#..........#",
+   "######:######..........#",
+   "#..............L.....L.#",
+   "#======================#",
+   "#======================#",
+   "########################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 16,
+    "y": 10,
+    "weapons": [
+     "m1911"
+    ],
+    "melee": "fists"
+   },
+   {
+    "id": "mo",
+    "x": 18,
+    "y": 10
+   }
+  ],
+  "npcs": [
+   {
+    "id": "artie",
+    "speaker": "ARTIE",
+    "cast": "artie",
+    "x": 6,
+    "y": 4,
+    "dialogue": "ch1_artie",
+    "once": true
+   }
+  ],
+  "props": [
+   {
+    "key": "bench",
+    "x": 2,
+    "y": 7
+   },
+   {
+    "key": "plant",
+    "x": 2,
+    "y": 2
+   },
+   {
+    "key": "poster",
+    "x": 8,
+    "y": 2
+   },
+   {
+    "key": "barrel",
+    "x": 14,
+    "y": 9,
+    "solid": true
+   },
+   {
+    "key": "barrel",
+    "x": 20,
+    "y": 9,
+    "solid": true
+   }
+  ],
+  "enemies": [
+   {
+    "type": "thug",
+    "group": "ferros",
+    "x": 22,
+    "y": 12,
+    "when": {
+     "flag": "ARTIE_DONE"
+    },
+    "delay": 1500
+   },
+   {
+    "type": "thug",
+    "group": "ferros",
+    "x": 22,
+    "y": 10,
+    "when": {
+     "flag": "ARTIE_DONE"
+    },
+    "delay": 1500,
+    "role": "flanker"
+   },
+   {
+    "type": "ferro",
+    "group": "ferros",
+    "x": 21,
+    "y": 12,
+    "when": {
+     "flag": "ARTIE_DONE"
+    },
+    "delay": 2500
+   },
+   {
+    "type": "thugBlackjack",
+    "group": "ferros",
+    "x": 2,
+    "y": 12,
+    "when": {
+     "flag": "ARTIE_DONE"
+    },
+    "delay": 3000
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "MO",
+    "text": "TAB swaps us, Dez. I got the twins.",
+    "delay": 1500
+   },
+   {
+    "when": {
+     "flag": "ARTIE_DONE"
+    },
+    "speaker": "THUG",
+    "text": "Artie! Nicky says the rent's due! ...Who're these mugs?",
+    "delay": 1200
+   },
+   {
+    "when": {
+     "flag": "ARTIE_DONE"
+    },
+    "speaker": "MO",
+    "text": "Ferro collectors! On OUR street!",
+    "delay": 3800
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Collect $300 from Artie Bell",
+    "until": "ARTIE_DONE"
+   },
+   {
+    "text": "Deal with the Ferro collectors",
+    "until": "CLEARED_ferros"
+   }
+  ],
+  "surrender": {
+   "spare": {
+    "meters": {
+     "MO_HOPE": 3,
+     "CREW_TRUST": 1
+    }
+   },
+   "execute": {
+    "meters": {
+     "MO_HOPE": -5
+    }
+   }
+  },
+  "completeOn": "CLEARED_ferros",
+  "onComplete": {
+   "dialogue": "ch1_after_collect"
+  }
+ },
+ "ch1_ada": {
+  "title": "Brick Row, evening",
+  "district": "Brick Row",
+  "radioDate": "1939-06-12",
+  "ambient": 0.35,
+  "rain": true,
+  "music": "blues",
+  "map": [
+   "##########################",
+   "##########################",
+   "##########################",
+   "##########################",
+   "##########################",
+   "#........................#",
+   "#........................#",
+   "#...L.......L.......L....#",
+   "#........................#",
+   "#========================#",
+   "#========================#",
+   "#========================#",
+   "#........................#",
+   "##########################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 3,
+    "y": 7,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "ada",
+    "speaker": "ADA",
+    "cast": "ada",
+    "x": 7,
+    "y": 5,
+    "dialogue": "ch1_ada",
+    "once": true,
+    "face": 90
+   }
+  ],
+  "interactables": [
+   {
+    "id": "lucywindow",
+    "x": 9,
+    "y": 5,
+    "prop": "poster",
+    "label": "Call up to Lucy's window",
+    "dialogue": "ch1_lucy",
+    "if": {
+     "flag": "ADA_TALKED"
+    }
+   },
+   {
+    "id": "izzy",
+    "x": 17,
+    "y": 5,
+    "prop": "newsstand",
+    "label": "Izzy Klein's Pawn & Sundries",
+    "shop": true,
+    "once": false
+   }
+  ],
+  "props": [
+   {
+    "key": "bench",
+    "x": 13,
+    "y": 5
+   },
+   {
+    "key": "barrel",
+    "x": 22,
+    "y": 5,
+    "solid": true
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "Third floor. Light's on.",
+    "delay": 1000
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Talk to Ada on the stoop",
+    "until": "ADA_TALKED"
+   },
+   {
+    "text": "(Optional) Izzy's pawnshop is open late",
+    "until": "LUCY_REFUSED"
+   },
+   {
+    "text": "Call up to Lucy",
+    "until": "LUCY_REFUSED"
+   }
+  ],
+  "completeOn": "LUCY_REFUSED"
+ }
+}

@@ -1,0 +1,259 @@
+{
+ "ch7_rosa": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "ROSA",
+    "text": "Eighteen years. Your father's machines. The Pellegrino wedding linens. All of it.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "It was the Ferros, Ma. Because of the pier. Because of me.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "ROSA",
+    "text": "Marco. Look at me. Whatever you're about to do - your father would not want it.",
+    "choices": [
+     {
+      "text": "They burned your shop, Ma. Somebody has to answer for it.",
+      "next": "angry",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -2
+       }
+      }
+     },
+     {
+      "text": "I'm not gonna do anything stupid. I promise.",
+      "next": "promise",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 1
+       }
+      }
+     },
+     {
+      "text": "(Hold her.)",
+      "next": "hold",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 2
+       }
+      }
+     }
+    ]
+   },
+   "angry": {
+    "speaker": "ROSA",
+    "text": "And then they burn the house. And then they bury my son. That is how this goes.",
+    "next": "end"
+   },
+   "promise": {
+    "speaker": "ROSA",
+    "text": "You promised your father you'd take care of me. This is how. Remember.",
+    "next": "end"
+   },
+   "hold": {
+    "speaker": "ROSA",
+    "text": "...My boy. My stupid, good boy.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "ROSA",
+    "text": "Desmond is outside. Go. Go before I change my mind about him.",
+    "effects": {
+     "flags": {
+      "CH7_ROSA": true
+     }
+    }
+   }
+  }
+ },
+ "ch7_dez": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "DEZ",
+    "text": "Ferro warehouse in the rail yards. Nicky keeps the kerosene there. The men who did this drink there after.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "Your mother asked me not to take you. I'm asking you what you want.",
+    "choices": [
+     {
+      "text": "I want them to pay. All of them.",
+      "next": "all",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -3
+       }
+      }
+     },
+     {
+      "text": "I want the ones who did it. Nobody else.",
+      "next": "some",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 2,
+        "CREW_TRUST": 1
+       }
+      }
+     },
+     {
+      "text": "I want Ma to have a shop again.",
+      "next": "shop",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 3
+       }
+      }
+     }
+    ]
+   },
+   "all": {
+    "speaker": "DEZ",
+    "text": "Revenge doesn't fill up, kid. It just gets hungrier. ...But I'm driving.",
+    "next": "end"
+   },
+   "some": {
+    "speaker": "DEZ",
+    "text": "That's a man's answer. Okay.",
+    "next": "end"
+   },
+   "shop": {
+    "speaker": "DEZ",
+    "text": "Then we take Nicky's cash box too. Insurance money the Ferros owe her.",
+    "effects": {
+     "flags": {
+      "CH7_CASHBOX": true
+     }
+    },
+    "next": "end"
+   },
+   "end": {
+    "speaker": "DEZ",
+    "text": "Get in the truck.",
+    "effects": {
+     "flags": {
+      "CH7_GO": true
+     }
+    }
+   }
+  }
+ },
+ "ch7_joey": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "Behind the last boxcar, a Ferro gunman is trying to reload with shaking hands. He can't be older than seventeen.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "JOEY",
+    "text": "D-don't! I didn't light it! I just held the can! Nicky made me - he's my cousin, he MAKES me-",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "Your call, Mo. It was your mother's shop.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "MO",
+    "text": "(He held the can.)",
+    "timeout": {
+     "seconds": 6,
+     "next": "run",
+     "effects": {
+      "flags": {
+       "SPARED_JOEY": true
+      },
+      "meters": {
+       "MO_HOPE": 2
+      }
+     }
+    },
+    "choices": [
+     {
+      "text": "Go home, kid. Find another cousin.",
+      "next": "spare",
+      "effects": {
+       "flags": {
+        "SPARED_JOEY": true
+       },
+       "meters": {
+        "MO_HOPE": 8,
+        "CREW_TRUST": 2
+       }
+      }
+     },
+     {
+      "text": "(Shoot him.)",
+      "next": "kill",
+      "effects": {
+       "flags": {
+        "KILLED_JOEY": true
+       },
+       "meters": {
+        "MO_HOPE": -10
+       }
+      }
+     }
+    ]
+   },
+   "spare": {
+    "speaker": "JOEY",
+    "text": "...Thank you. Thank you, Mr. Rossi.",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "DEZ",
+    "text": "That's harder than pulling the trigger. Remember that you can do it.",
+    "next": "end"
+   },
+   "kill": {
+    "speaker": "NARRATOR",
+    "text": "The gun is very loud in the empty yard.",
+    "next": "n7"
+   },
+   "n7": {
+    "speaker": "DEZ",
+    "text": "...",
+    "next": "kc"
+   },
+   "kc": {
+    "speaker": "MO",
+    "text": "He held the can, Dez. He held the can.",
+    "next": "n9"
+   },
+   "n9": {
+    "speaker": "DEZ",
+    "text": "Yeah. Now you carry it.",
+    "next": "end"
+   },
+   "run": {
+    "speaker": "NARRATOR",
+    "text": "Mo can't make himself move. The kid scrambles over the boxcar and is gone.",
+    "next": "n11"
+   },
+   "n11": {
+    "speaker": "DEZ",
+    "text": "Sometimes not deciding is deciding.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "DEZ",
+    "text": "Sirens. Ferro cars on Tannery. Get to the truck - MOVE.",
+    "effects": {
+     "flags": {
+      "CH7_RAID_DONE": true
+     }
+    }
+   }
+  }
+ }
+}

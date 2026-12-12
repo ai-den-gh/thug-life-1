@@ -1,0 +1,102 @@
+import Phaser from 'phaser';
+import { HEIGHT, WIDTH } from '../config';
+import { Menu, txt, type MenuItem } from '../systems/ui';
+import { session } from '../systems/session';
+import { audio } from '../systems/audio';
+import { MANUAL_SLOTS, type SlotId } from '../core/saveSystem';
+import { playableChapters } from '../core/flow';
+import type { Difficulty } from '../core/types';
+
+export class TitleScene extends Phaser.Scene {
+  private menu?: Menu;
+  private sub: Phaser.GameObjects.GameObject[] = [];
+
+  constructor() { super('Title'); }
+
+  create(): void {
+    this.cameras.main.fadeIn(600);
+    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x0b0a0c).setOrigin(0);
+    // Skyline silhouette with lit windows
+    for (let i = 0; i < 26; i++) {
+      const w = 14 + Math.floor(Math.random() * 22);
+      const h = 40 + Math.floor(Math.random() * 90);
+      const x = i * 19 - 6;
+      this.add.rectangle(x, HEIGHT - h, w, h, 0x15131a).setOrigin(0);
+      for (let k = 0; k < 6; k++) {
+        if (Math.random() < 0.35) this.add.rectangle(x + 3 + Math.floor(Math.random() * (w - 6)), HEIGHT - h + 6 + Math.floor(Math.random() * (h - 12)), 2, 3, 0xffb347, 0.7).setOrigin(0);
+      }
+    }
+    this.add.rectangle(0, HEIGHT - 12, WIDTH, 12, 0x0b0a0c).setOrigin(0);
+    this.add.particles(0, -10, 'rain', { x: { min: 0, max: WIDTH + 80 }, speedY: { min: 260, max: 340 }, speedX: -60, lifespan: 1100, quantity: 3, frequency: 16, rotate: 12 });
+
+    txt(this, 40, 40, 'THUG LIFE', 0xe8dcc0, 4);
+    txt(this, 40 + 9 * 6 * 4 + 8, 40, '1', 0xd8343a, 4);
+    txt(this, 42, 80, 'PORT ASHBY  -  1939', 0xffb347);
+    txt(this, 42, 92, 'A crime drama in three men', 0x8a8070);
+
+    const saves = session.saves;
+    const items: MenuItem[] = [
+      { label: 'New Game', action: () => this.difficultyMenu() },
+      { label: 'Continue (autosave)', action: () => this.loadSlot('auto'), disabled: !saves.peek('auto') },
+      { label: 'Load Game', action: () => this.loadMenu(), disabled: !MANUAL_SLOTS.some((s) => saves.peek(s)) },
+      { label: 'Chapter Select', action: () => this.chapterMenu(), disabled: !session.completedGame },
+    ];
+    this.menu = new Menu(this, 52, 130, items);
+    txt(this, 8, HEIGHT - 11, 'WASD move - mouse aim - click shoot - E use - Esc pause - F1 debug - M mute', 0x5a5448);
+
+    const unlock = (): void => { audio.unlock(); audio.playTheme('title'); };
+    this.input.once('pointerdown', unlock);
+    this.input.keyboard!.once('keydown', unlock);
+    if (audio.ctx) audio.playTheme('title');
+  }
+
+  private clearSub(): void {
+    this.menu?.destroy();
+    this.sub.forEach((o) => o.destroy());
+    this.sub = [];
+  }
+
+  private back(): void {
+    this.scene.restart();
+  }
+
+  private difficultyMenu(): void {
+    this.clearSub();
+    this.sub.push(txt(this, 52, 116, 'DIFFICULTY', 0x8a8070));
+    const pick = (d: Difficulty) => () => { audio.unlock(); session.newGame(d); session.startChapter(this, 'P'); };
+    this.menu = new Menu(this, 52, 130, [
+      { label: 'Story    - half damage taken', action: pick('story') },
+      { label: 'Standard - lethal both ways', action: pick('standard') },
+      { label: 'Noir     - one hit kills, both ways', action: pick('noir') },
+      { label: 'Back', action: () => this.back() },
+    ]);
+  }
+
+  private loadMenu(): void {
+    this.clearSub();
+    this.sub.push(txt(this, 52, 116, 'LOAD', 0x8a8070));
+    const items: MenuItem[] = (['auto', ...MANUAL_SLOTS] as SlotId[]).map((slot) => {
+      const d = session.saves.peek(slot);
+      const name = slot === 'auto' ? 'Auto  ' : `Slot ${slot}`;
+      return { label: d ? `${name} - ${d.label}` : `${name} - empty`, action: () => this.loadSlot(slot), disabled: !d };
+    });
+    items.push({ label: 'Back', action: () => this.back() });
+    this.menu = new Menu(this, 52, 130, items);
+  }
+
+  private chapterMenu(): void {
+    this.clearSub();
+    this.sub.push(txt(this, 52, 116, 'CHAPTER SELECT', 0x8a8070));
+    const items: MenuItem[] = playableChapters().map((c) => ({
+      label: `${c.id === 'P' ? 'Prologue' : 'Chapter ' + c.id} - ${c.title}`,
+      action: () => { audio.unlock(); session.newGame('standard'); session.startChapter(this, c.id); },
+    }));
+    items.push({ label: 'Back', action: () => this.back() });
+    this.menu = new Menu(this, 52, 130, items);
+  }
+
+  private loadSlot(slot: SlotId): void {
+    audio.unlock();
+    session.loadFrom(this, slot);
+  }
+}

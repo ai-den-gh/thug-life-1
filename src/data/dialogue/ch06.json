@@ -1,0 +1,195 @@
+{
+ "ch6_haines": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "HAINES",
+    "text": "Washington is tired of carbon copies, Mr. Price. They want the master ledger. Morrow's own book. The one in his safe.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "JULIAN",
+    "text": "That book has every cop, alderman and judge he owns. It also has the crew's names. Dez. Mo. Mine.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "HAINES",
+    "text": "Then it's a very valuable book.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "JULIAN",
+    "text": "If that ledger goes into evidence, men I... work with go to prison for the rest of their lives.",
+    "choices": [
+     {
+      "text": "They're not part of the deal, Haines.",
+      "next": "deal",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 2
+       }
+      }
+     },
+     {
+      "text": "Fine. I'll get it.",
+      "next": "fine"
+     },
+     {
+      "text": "What if the book I bring you is... incomplete?",
+      "next": "forge",
+      "effects": {
+       "flags": {
+        "CH6_HINTED_FORGE": true
+       }
+      }
+     }
+    ]
+   },
+   "deal": {
+    "speaker": "HAINES",
+    "text": "There is no deal except the one where you don't do twenty years. Remember that.",
+    "next": "end"
+   },
+   "fine": {
+    "speaker": "HAINES",
+    "text": "Good man.",
+    "next": "end"
+   },
+   "forge": {
+    "speaker": "HAINES",
+    "text": "Then I'd find out, Mr. Price. Eventually. I'd find out.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "HAINES",
+    "text": "Morrow hosts the aldermen Friday night. The office will be empty. The safe will not.",
+    "effects": {
+     "flags": {
+      "CH6_ORDERS": true
+     }
+    }
+   }
+  }
+ },
+ "ch6_choice": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "Two hundred pages. Every payoff, every alderman. And on page 141: 'D. Carter - $4,000. M. Rossi - runner. J. Price - books.'",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "JULIAN",
+    "text": "Haines wants the real thing. Haines can tell the real thing. Probably.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "JULIAN",
+    "text": "Or I copy every page by hand until sunrise and leave three names out. Forge Gus Morrow's handwriting. For a con, it's a beautiful one.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "JULIAN",
+    "text": "(This is the choice. There's no taking it back.)",
+    "choices": [
+     {
+      "text": "Give Haines the REAL ledger. Every name. Save yourself.",
+      "next": "real",
+      "effects": {
+       "flags": {
+        "CH6_CHOSEN": true
+       },
+       "meters": {
+        "CREW_TRUST": -10
+       },
+       "choices": {
+        "C1": "REAL"
+       }
+      }
+     },
+     {
+      "text": "FORGE it. Leave out Dez, Mo and yourself.",
+      "next": "forged",
+      "effects": {
+       "flags": {
+        "CH6_CHOSEN": true
+       },
+       "meters": {
+        "CREW_TRUST": 10
+       },
+       "choices": {
+        "C1": "FORGED"
+       }
+      }
+     }
+    ]
+   },
+   "real": {
+    "speaker": "JULIAN",
+    "text": "Twenty years is a long time. They'd understand. They'd do the same. ...Wouldn't they?"
+   },
+   "forged": {
+    "speaker": "NARRATOR",
+    "text": "He writes until his hand cramps. Gus Morrow's loops. Gus Morrow's slant. Three names that were never there.",
+    "next": "n6"
+   },
+   "n6": {
+    "speaker": "JULIAN",
+    "text": "Huh. I made a choice for someone other than myself. How strange."
+   }
+  }
+ },
+ "ch6_handoff": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "HAINES",
+    "text": "Mr. Price. On time, for once.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "NARRATOR",
+    "text": "Julian hands over the ledger.",
+    "branch": [
+     {
+      "if": {
+       "choice": "C1",
+       "eq": "FORGED"
+      },
+      "next": "forged"
+     }
+    ]
+   },
+   "n2": {
+    "speaker": "HAINES",
+    "text": "...Every name. Good. You've done your country a service, whatever else you've done.",
+    "next": "end"
+   },
+   "forged": {
+    "speaker": "HAINES",
+    "text": "Hm. Morrow's hand is shakier than I remembered.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "JULIAN",
+    "text": "He's sixty-four. Ledgers don't age well either.",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "HAINES",
+    "text": "Mm. Washington will be pleased.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "HAINES",
+    "text": "One more year, Price. Then you're free.",
+    "effects": {
+     "flags": {
+      "CH6_DONE": true
+     }
+    }
+   }
+  }
+ }
+}

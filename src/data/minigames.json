@@ -1,0 +1,40 @@
+{
+  "chess": {
+    "title": "Chess with Lucy",
+    "intro": { "speaker": "LUCY", "text": "Aunt Ada says you used to play. Prove it. White to move, checkmate in one. Click a piece, then a square." },
+    "puzzles": [
+      { "pieces": { "g1": "K", "a1": "R", "g8": "k", "f7": "p", "g7": "p", "h7": "p" }, "solutions": ["a1a8"], "hint": "His king is stuck behind his own pawns.", "win": "Back rank. Mr. Haskell at school says that's the oldest trick there is." },
+      { "pieces": { "g6": "K", "a1": "Q", "h8": "k" }, "solutions": ["a1a8", "a1g7"], "hint": "Your king is already doing half the work.", "win": "...Okay. That was a good one." },
+      { "pieces": { "a1": "K", "e5": "N", "h8": "k", "g8": "r", "g7": "p", "h7": "p" }, "solutions": ["e5f7"], "hint": "Horses jump. He's got nowhere to go.", "win": "Smothered mate. You DO know how to play." }
+    ],
+    "perSolve": { "meters": { "CREW_TRUST": 1 } },
+    "done": { "flags": { "LUCY_CHESS": true } },
+    "outro": [
+      { "speaker": "LUCY", "text": "You're not bad. For a jailbird." },
+      { "speaker": "DEZ", "text": "Same time tomorrow?" },
+      { "speaker": "LUCY", "text": "...Maybe. Don't get a big head." }
+    ]
+  },
+  "poker": {
+    "title": "Five-card draw with Mo",
+    "hands": 3,
+    "intro": { "speaker": "MO", "text": "Nickel ante, Dez. Click cards to hold 'em, then DRAW. Don't cheat, I'm watching." },
+    "banter": [
+      { "speaker": "MO", "text": "Number 158. Out of a fishbowl. Stimson in a blindfold. Ain't that somethin'?" },
+      { "speaker": "MO", "text": "Ma says the army'd make a man outta me. I said what am I now? She said: a dock rat." },
+      { "speaker": "MO", "text": "You think Lena'd write? Like in the pictures? 'Dearest Marco'..." }
+    ],
+    "done": { "meters": { "MO_HOPE": 3, "CREW_TRUST": 2 }, "flags": { "POKER_MO": true } },
+    "outroWin": { "speaker": "MO", "text": "Cleaned me out. You're buyin' the hot dogs." },
+    "outroLose": { "speaker": "MO", "text": "HA! The kid takes the pot! Write it in the papers!" }
+  },
+  "dance": {
+    "title": "The Lakeshore Ballroom",
+    "intro": { "speaker": "LENA", "text": "Just follow the band, Marco. Arrow keys or WASD when the steps reach the line. Don't step on my feet." },
+    "bpm": 150,
+    "notes": 40,
+    "done": { "flags": { "DANCED_LENA": true } },
+    "good": { "effects": { "meters": { "MO_HOPE": 7 } }, "speaker": "LENA", "text": "Marco Rossi. Where'd you learn to move like that?" },
+    "ok": { "effects": { "meters": { "MO_HOPE": 4 } }, "speaker": "LENA", "text": "You stepped on me twice. I'm keeping count. ...Dance with me again." }
+  }
+}

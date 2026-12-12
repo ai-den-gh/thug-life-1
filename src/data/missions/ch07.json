@@ -1,0 +1,435 @@
+{
+ "ch7_ashes": {
+  "title": "Rossi Hand Laundry - the morning after",
+  "district": "The Docks",
+  "radioDate": "1940-05-10",
+  "ambient": 0.35,
+  "fog": true,
+  "music": "swing",
+  "map": [
+   "####################",
+   "#::::::::::::::::::#",
+   "#::::::::::::::::::#",
+   "#;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;#",
+   "####################"
+  ],
+  "party": [
+   {
+    "id": "mo",
+    "x": 10,
+    "y": 9,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "rosa",
+    "speaker": "ROSA",
+    "x": 5,
+    "y": 4,
+    "cast": "rosa",
+    "dialogue": "ch7_rosa",
+    "once": true,
+    "face": 0
+   },
+   {
+    "id": "dez",
+    "speaker": "DEZ",
+    "x": 15,
+    "y": 8,
+    "character": "dez",
+    "dialogue": "ch7_dez",
+    "once": true,
+    "face": 180,
+    "if": {
+     "flag": "CH7_ROSA"
+    }
+   }
+  ],
+  "props": [
+   {
+    "key": "barrel",
+    "x": 3,
+    "y": 2,
+    "solid": true
+   },
+   {
+    "key": "barrel",
+    "x": 16,
+    "y": 2,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 8,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "lockers",
+    "x": 1,
+    "y": 1,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "can",
+    "x": 12,
+    "y": 3,
+    "prop": "clue",
+    "label": "Kerosene can",
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH7_CAN": true
+     }
+    },
+    "bark": {
+     "speaker": "MO",
+     "text": "\"FERRO BROS. TRUCKING\" stenciled on the side. They didn't even try to hide it."
+    }
+   },
+   {
+    "id": "sign",
+    "x": 2,
+    "y": 9,
+    "prop": "poster",
+    "label": "The shop sign",
+    "once": true,
+    "bark": {
+     "speaker": "MO",
+     "text": "\"ROSSI HAND LAUNDRY - EST. 1922.\" Pop painted it. It's half ash now."
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "MO",
+    "text": "Everything smells like smoke. The whole street.",
+    "delay": 900
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Find Ma",
+    "until": "CH7_ROSA"
+   },
+   {
+    "text": "Talk to Dez",
+    "until": "CH7_GO"
+   }
+  ],
+  "completeOn": "CH7_GO"
+ },
+ "ch7_yard": {
+  "title": "Ferro rail yard, The Flats",
+  "district": "The Flats",
+  "radioDate": "1940-05-10",
+  "ambient": 0.55,
+  "music": "swing",
+  "medkits": 2,
+  "map": [
+   "########################################",
+   "#______________________________#########",
+   "#______________________________#,,,,,,##",
+   "#==============================#,,,,,,##",
+   "#______________________________#,,,,,,##",
+   "#_____cc______________cc_______#,,,,,,##",
+   "#______________________________###,#####",
+   "#======================================#",
+   "#___________L_________________L________#",
+   "#___L_________################_________#",
+   "#_________c___#::::::::::::::#____c____#",
+   "#_________c___#::c::::::::::::_________#",
+   "#_____________::::::::::::::::_________#",
+   "#_____________#:::::::::c:::::_________#",
+   "#_____c_______#::::::::::::::#_____c___#",
+   "#_____________################_________#",
+   "#___________L________________________L_#",
+   "#======================================#",
+   "#______________________________________#",
+   "#_________________c______c_____________#",
+   "#______________________________________#",
+   "########################################"
+  ],
+  "party": [
+   {
+    "id": "mo",
+    "x": 2,
+    "y": 12,
+    "weapons": [
+     "dualPistols"
+    ],
+    "melee": "fists"
+   },
+   {
+    "id": "dez",
+    "x": 2,
+    "y": 14,
+    "weapons": [
+     "shotgun",
+     "thompson"
+    ],
+    "melee": "fists"
+   }
+  ],
+  "vehicles": [
+   {
+    "id": "boxcar1",
+    "x": 5,
+    "y": 2,
+    "w": 6,
+    "h": 1,
+    "color": "#6a3a22",
+    "label": "FERRO truck"
+   },
+   {
+    "id": "boxcar2",
+    "x": 20,
+    "y": 16,
+    "w": 6,
+    "h": 1,
+    "color": "#6a3a22",
+    "label": "delivery"
+   }
+  ],
+  "interactables": [
+   {
+    "id": "cash",
+    "x": 36,
+    "y": 2,
+    "prop": "safe",
+    "label": "Take Nicky's cash box",
+    "hold": 2.0,
+    "if": {
+     "flag": "CH7_CASHBOX",
+     "notFlag": "CH7_GOT_CASH"
+    },
+    "effects": {
+     "flags": {
+      "CH7_GOT_CASH": true
+     },
+     "meters": {
+      "CREW_TRUST": 2
+     },
+     "money": 400
+    }
+   },
+   {
+    "id": "kero",
+    "x": 20,
+    "y": 10,
+    "prop": "barrel",
+    "label": "Kerosene drums (take a Molotov)",
+    "once": true,
+    "effects": {
+     "items": {
+      "molotov": 2
+     }
+    },
+    "bark": {
+     "speaker": "MO",
+     "text": "Two bottles. G to throw. Let's see how they like it."
+    }
+   },
+   {
+    "id": "mk1",
+    "x": 3,
+    "y": 19,
+    "pickup": "medkit"
+   },
+   {
+    "id": "mk2",
+    "x": 33,
+    "y": 19,
+    "pickup": "medkit"
+   },
+   {
+    "id": "am1",
+    "x": 15,
+    "y": 5,
+    "pickup": "ammo"
+   },
+   {
+    "id": "am2",
+    "x": 27,
+    "y": 14,
+    "pickup": "ammo"
+   },
+   {
+    "id": "am3",
+    "x": 36,
+    "y": 12,
+    "pickup": "ammo"
+   }
+  ],
+  "enemies": [
+   {
+    "type": "ferro",
+    "x": 9,
+    "y": 5,
+    "group": "yard",
+    "patrol": [
+     [
+      9,
+      5
+     ],
+     [
+      12,
+      12
+     ]
+    ]
+   },
+   {
+    "type": "thug",
+    "x": 12,
+    "y": 14,
+    "group": "yard"
+   },
+   {
+    "type": "ferro",
+    "x": 17,
+    "y": 5,
+    "group": "yard",
+    "role": "flanker"
+   },
+   {
+    "type": "thugBlackjack",
+    "x": 19,
+    "y": 12,
+    "group": "yard"
+   },
+   {
+    "type": "ferro",
+    "x": 22,
+    "y": 11,
+    "group": "yard"
+   },
+   {
+    "type": "ferroTommy",
+    "x": 26,
+    "y": 13,
+    "group": "yard"
+   },
+   {
+    "type": "ferro",
+    "x": 27,
+    "y": 10,
+    "group": "yard",
+    "role": "flanker"
+   },
+   {
+    "type": "ferro",
+    "x": 34,
+    "y": 9,
+    "group": "yard"
+   },
+   {
+    "type": "ferroTommy",
+    "x": 33,
+    "y": 15,
+    "group": "yard"
+   },
+   {
+    "type": "ferro",
+    "x": 35,
+    "y": 4,
+    "group": "office"
+   },
+   {
+    "type": "ferro",
+    "x": 38,
+    "y": 19,
+    "group": "late",
+    "when": {
+     "flag": "CLEARED_yard"
+    },
+    "delay": 1500,
+    "role": "flanker"
+   },
+   {
+    "type": "ferroTommy",
+    "x": 38,
+    "y": 9,
+    "group": "late",
+    "when": {
+     "flag": "CLEARED_yard"
+    },
+    "delay": 2500
+   },
+   {
+    "type": "thug",
+    "x": 1,
+    "y": 4,
+    "group": "late",
+    "when": {
+     "flag": "CLEARED_yard"
+    },
+    "delay": 2500
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "Warehouse is the middle building. Crates are your friends. Kerosene inside if you want to be poetic.",
+    "delay": 700
+   },
+   {
+    "when": {
+     "flag": "CLEARED_yard"
+    },
+    "speaker": "THUG",
+    "text": "Carter and the Rossi kid! Nicky said they'd come!",
+    "delay": 300
+   },
+   {
+    "when": {
+     "flag": "CH7_GOT_CASH"
+    },
+    "speaker": "MO",
+    "text": "Four hundred bucks. New machines for Ma. Thank you, Nicky.",
+    "delay": 0
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Raid the Ferro rail yard",
+    "until": "CLEARED_yard"
+   },
+   {
+    "text": "(Optional) Take Nicky's cash box from the office",
+    "until": "CH7_GOT_CASH"
+   },
+   {
+    "text": "Finish off the Ferro reinforcements",
+    "until": "CLEARED_late"
+   }
+  ],
+  "surrender": {
+   "spare": {
+    "meters": {
+     "MO_HOPE": 3
+    }
+   },
+   "execute": {
+    "meters": {
+     "MO_HOPE": -6,
+     "CREW_TRUST": -1
+    }
+   }
+  },
+  "completeOn": "CLEARED_late",
+  "onComplete": {
+   "dialogue": "ch7_joey"
+  }
+ }
+}

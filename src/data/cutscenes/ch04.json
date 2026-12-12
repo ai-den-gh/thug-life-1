@@ -1,0 +1,29 @@
+{
+  "nicky_kills_cop": {
+    "actors": {
+      "cop": { "x": 24, "y": 16, "color": "#2a4ab0", "hat": "#18286a" },
+      "nicky": { "x": 38, "y": 16, "color": "#c8302a", "hat": "#2a1410" }
+    },
+    "steps": [
+      { "type": "letterbox", "on": true },
+      { "type": "freezeParty" },
+      { "type": "pan", "actor": "cop", "duration": 1400 },
+      { "type": "say", "speaker": "COP", "text": "...okay. Okay. I'm down. I got two kids on Delancey. Take it. Take the money." },
+      { "type": "move", "actor": "nicky", "x": 27, "y": 16, "duration": 1600 },
+      { "type": "say", "speaker": "NICKY", "text": "Carter's crew. The papers are gonna love you." },
+      { "type": "say", "speaker": "MO", "text": "Nicky — NO! He's down, he's DOWN—" },
+      { "type": "zoom", "zoom": 1.5, "duration": 500 },
+      { "type": "shoot", "from": "nicky", "to": "cop" },
+      { "type": "kill", "actor": "cop" },
+      { "type": "flash" },
+      { "type": "wait", "ms": 900 },
+      { "type": "say", "speaker": "NICKY", "text": "Whoops. Better run, boys. You hear them sirens? Those are for you." },
+      { "type": "move", "actor": "nicky", "x": 39, "y": 12, "duration": 1200, "remove": true },
+      { "type": "zoom", "zoom": 1, "duration": 500 },
+      { "type": "siren" },
+      { "type": "say", "speaker": "DEZ", "text": "Everybody in the car. NOW." },
+      { "type": "headline", "text": "PATROLMAN SLAIN IN PAYROLL HOLDUP", "sub": "Police name Morrow gunmen; Carter, released in June, sought" },
+      { "type": "letterbox", "on": false }
+    ]
+  }
+}

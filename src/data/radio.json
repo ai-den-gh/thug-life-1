@@ -1,0 +1,13 @@
+{
+  "1939-06-12": [
+    { "speaker": "RADIO", "text": "WPAS, Port Ashby. Their Majesties King George and Queen Elizabeth leave Hyde Park after a picnic with the President. Hot dogs, we're told." },
+    { "speaker": "RADIO", "text": "And now, from the Lakeshore Ballroom... a little swing to cool you off." }
+  ],
+  "1939-09-01": [
+    { "speaker": "RADIO", "text": "We interrupt this program. German troops crossed the Polish frontier at dawn this morning." },
+    { "speaker": "RADIO", "text": "Warsaw reports German aircraft bombing the city. Danzig has been declared part of the Reich." },
+    { "speaker": "RADIO", "text": "President Roosevelt was woken at ten minutes to three by Ambassador Bullitt calling from Paris." },
+    { "speaker": "RADIO", "text": "Britain and France have ordered general mobilization. Stay tuned to WPAS for further bulletins." },
+    { "speaker": "RADIO", "text": "...and in Port Ashby, a fine Friday. Seventy-four degrees on the Lakeshore." }
+  ]
+}

@@ -1,0 +1,449 @@
+{
+ "ch5_dragnet": {
+  "title": "Brick Row - the dragnet",
+  "district": "Brick Row",
+  "radioDate": "1939-09-03",
+  "radioTicker": true,
+  "ambient": 0.62,
+  "rain": true,
+  "music": "blues",
+  "stealth": {
+   "loudFlag": "CH5_LOUD",
+   "alarmFlag": "CH5_SPOTTED"
+  },
+  "medkits": 1,
+  "map": [
+   "######################################",
+   "#_#######__#######__#######__#######_#",
+   "#_#######__#######__#######_c#######_#",
+   "#_#######_c#######__#######__#######_#",
+   "#_#######__#######__#######__######c_#",
+   "#_#######__#######_c#######__#######_#",
+   "#_#######__#######__#######__#######_#",
+   "#____________________________________#",
+   "#....L........L........L........L....#",
+   "#====================================#",
+   "#====================================#",
+   "#====================================#",
+   "#........L.................L.........#",
+   "#____________________________________#",
+   "#_#######__#######__#######__###D###_#",
+   "#_#######__#######__#######c_#######_#",
+   "#_#######_c#######__#######__#######_#",
+   "#_#######__#######__#######__#######_#",
+   "#_#######__#######_c#######__#######_#",
+   "#_#######__#######__#######__#######_#",
+   "#____________________________________#",
+   "######################################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 2,
+    "y": 13,
+    "weapons": [
+     "m1911"
+    ],
+    "melee": "fists"
+   }
+  ],
+  "vehicles": [
+   {
+    "id": "cruiser1",
+    "x": 14,
+    "y": 9,
+    "w": 3,
+    "h": 2,
+    "color": "#20306a",
+    "label": "POLICE"
+   },
+   {
+    "id": "cruiser2",
+    "x": 26,
+    "y": 10,
+    "w": 3,
+    "h": 2,
+    "color": "#20306a",
+    "label": "POLICE"
+   }
+  ],
+  "doors": [
+   {
+    "x": 32,
+    "y": 14,
+    "requiresFlag": "CH5_KNOCKED",
+    "openFlag": "CH5_AT_ADA",
+    "lockedText": "Ada's back door. Knock first."
+   }
+  ],
+  "interactables": [
+   {
+    "id": "knock",
+    "x": 33,
+    "y": 13,
+    "label": "Knock on Ada's back door",
+    "if": {
+     "notFlag": "CH5_KNOCKED"
+    },
+    "effects": {
+     "flags": {
+      "CH5_KNOCKED": true
+     }
+    },
+    "bark": {
+     "speaker": "ADA",
+     "text": "(through the door) ...Get in. GET IN."
+    }
+   },
+   {
+    "id": "paper",
+    "x": 7,
+    "y": 13,
+    "prop": "newsstand",
+    "label": "Read the evening paper",
+    "once": true,
+    "bark": {
+     "speaker": "DEZ",
+     "text": "\"PATROLMAN SLAIN.\" My face on the front page. Again."
+    }
+   },
+   {
+    "id": "mk",
+    "x": 18,
+    "y": 7,
+    "pickup": "medkit"
+   },
+   {
+    "id": "am",
+    "x": 10,
+    "y": 19,
+    "pickup": "ammo"
+   }
+  ],
+  "enemies": [
+   {
+    "type": "cop",
+    "x": 8,
+    "y": 10,
+    "patrol": [
+     [
+      3,
+      10
+     ],
+     [
+      35,
+      10
+     ]
+    ]
+   },
+   {
+    "type": "cop",
+    "x": 19,
+    "y": 7,
+    "patrol": [
+     [
+      19,
+      7
+     ],
+     [
+      10,
+      7
+     ]
+    ]
+   },
+   {
+    "type": "cop",
+    "x": 16,
+    "y": 13,
+    "patrol": [
+     [
+      16,
+      13
+     ],
+     [
+      16,
+      20
+     ],
+     [
+      10,
+      20
+     ],
+     [
+      10,
+      13
+     ]
+    ]
+   },
+   {
+    "type": "sergeant",
+    "x": 27,
+    "y": 13,
+    "facing": 180
+   },
+   {
+    "type": "cop",
+    "x": 33,
+    "y": 18,
+    "patrol": [
+     [
+      33,
+      18
+     ],
+     [
+      33,
+      14
+     ],
+     [
+      28,
+      14
+     ]
+    ]
+   },
+   {
+    "type": "cop",
+    "x": 30,
+    "y": 7,
+    "patrol": [
+     [
+      30,
+      7
+     ],
+     [
+      36,
+      7
+     ],
+     [
+      36,
+      2
+     ]
+    ]
+   },
+   {
+    "type": "cop",
+    "x": 36,
+    "y": 11,
+    "group": "dragnet",
+    "when": {
+     "flag": "CH5_SPOTTED"
+    },
+    "delay": 4000,
+    "role": "flanker"
+   },
+   {
+    "type": "sergeant",
+    "x": 1,
+    "y": 10,
+    "group": "dragnet",
+    "when": {
+     "flag": "CH5_SPOTTED"
+    },
+    "delay": 5000
+   },
+   {
+    "type": "cop",
+    "x": 36,
+    "y": 20,
+    "group": "dragnet",
+    "when": {
+     "flag": "CH5_SPOTTED"
+    },
+    "delay": 6000
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "Ada's is the green door off the back alley, east end. Stay in the dark. Q to bull rush if it goes bad.",
+    "delay": 900
+   },
+   {
+    "when": {
+     "flag": "CH5_SPOTTED"
+    },
+    "speaker": "COP",
+    "text": "That's CARTER! All units, Brick Row!",
+    "delay": 0
+   },
+   {
+    "when": {
+     "flag": "CH5_SPOTTED"
+    },
+    "speaker": "DEZ",
+    "text": "Every cop I shoot is one more reason Lucy reads about me in the paper.",
+    "delay": 3000
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Reach Ada's back door at the east end",
+    "until": "CH5_KNOCKED"
+   },
+   {
+    "text": "Get inside",
+    "until": "CH5_AT_ADA"
+   }
+  ],
+  "surrender": {
+   "spare": {
+    "meters": {
+     "CREW_TRUST": 1,
+     "MO_HOPE": 1
+    }
+   },
+   "execute": {
+    "meters": {
+     "MO_HOPE": -5
+    }
+   }
+  },
+  "completeOn": "CH5_AT_ADA"
+ },
+ "ch5_ada": {
+  "title": "Ada's apartment, third floor",
+  "district": "Brick Row",
+  "radioDate": "1939-09-03",
+  "ambient": 0.3,
+  "rain": true,
+  "music": "blues",
+  "map": [
+   "##################",
+   "#:::::::::,,,,,,,#",
+   "#:::::::::,,,,,,,#",
+   "#:::::::::,,,,,,,#",
+   "#:::::::::,,,,,,,#",
+   "#::::::::::::::::#",
+   "#::::::::::::::::#",
+   "#::::::::::::::::#",
+   "#::::::::::::::::#",
+   "#::::::::::::::::#",
+   "##################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 2,
+    "y": 8,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "ada",
+    "speaker": "ADA",
+    "x": 5,
+    "y": 3,
+    "cast": "ada",
+    "dialogue": "ch5_ada",
+    "once": true,
+    "face": 90
+   },
+   {
+    "id": "lucy",
+    "speaker": "LUCY",
+    "x": 13,
+    "y": 3,
+    "cast": "lucy",
+    "dialogue": "ch5_lucy",
+    "once": true,
+    "if": {
+     "flag": "CH5_ADA_TALK"
+    }
+   }
+  ],
+  "props": [
+   {
+    "key": "table",
+    "x": 4,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "bed",
+    "x": 14,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 1,
+    "y": 1
+   },
+   {
+    "key": "poster",
+    "x": 8,
+    "y": 1
+   }
+  ],
+  "interactables": [
+   {
+    "id": "chess",
+    "x": 11,
+    "y": 5,
+    "prop": "chess",
+    "label": "Play chess with Lucy",
+    "minigame": "chess",
+    "if": {
+     "flag": "CH5_LUCY_TALK",
+     "notFlag": "LUCY_CHESS"
+    }
+   },
+   {
+    "id": "radio",
+    "x": 16,
+    "y": 8,
+    "prop": "record",
+    "label": "Radio",
+    "once": true,
+    "bark": {
+     "speaker": "RADIO",
+     "text": "...Prime Minister Chamberlain: \"This country is at war with Germany.\""
+    }
+   },
+   {
+    "id": "couch",
+    "x": 2,
+    "y": 2,
+    "prop": "bench",
+    "label": "Sleep on the couch",
+    "if": {
+     "flag": "CH5_LUCY_TALK"
+    },
+    "effects": {
+     "flags": {
+      "CH5_SLEPT": true
+     }
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "Ada kept the chessboard. Eight years.",
+    "delay": 1000
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Talk to Ada",
+    "until": "CH5_ADA_TALK"
+   },
+   {
+    "text": "Lucy is still awake",
+    "until": "CH5_LUCY_TALK"
+   },
+   {
+    "text": "(Optional) Play chess with Lucy",
+    "until": "LUCY_CHESS"
+   },
+   {
+    "text": "Get some sleep on the couch",
+    "until": "CH5_SLEPT"
+   }
+  ],
+  "completeOn": "CH5_SLEPT",
+  "onComplete": {
+   "dialogue": "ch5_morning"
+  }
+ }
+}

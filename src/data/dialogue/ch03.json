@@ -1,0 +1,292 @@
+{
+ "ch3_rosa": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "ROSA",
+    "text": "Marco. You eat? You didn't eat.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "I ate, Ma. I'll eat. Dez is takin' me down the piers today. Morrow says the Ferros are leanin' on the union boys.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "ROSA",
+    "text": "Desmond Carter. Eight years in prison and you follow him like a duckling.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "MO",
+    "text": "He's a good guy, Ma. He's just had bad luck. Like Pop.",
+    "choices": [
+     {
+      "text": "I'm gonna make enough to get us out of here.",
+      "next": "money",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -1
+       }
+      }
+     },
+     {
+      "text": "Maybe I'll sign up for the Navy someday. See the world.",
+      "next": "navy",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 3
+       }
+      }
+     },
+     {
+      "text": "(Kiss her on the cheek.) Don't worry so much.",
+      "next": "kiss",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 1
+       }
+      }
+     }
+    ]
+   },
+   "money": {
+    "speaker": "ROSA",
+    "text": "Money from Gus Morrow is the kind that costs more than it pays. Your father knew that.",
+    "next": "end"
+   },
+   "navy": {
+    "speaker": "ROSA",
+    "text": "The Navy. Ha. You get seasick on the ferry. ...But it's a nice dream. Keep it.",
+    "next": "end"
+   },
+   "kiss": {
+    "speaker": "ROSA",
+    "text": "Somebody has to worry. Your father didn't, and look.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "ROSA",
+    "text": "Go. Be home for supper. And Marco - the girl at the shipping office asked about you.",
+    "next": "n8"
+   },
+   "n8": {
+    "speaker": "MO",
+    "text": "Lena? Lena Kowalski asked about ME?",
+    "effects": {
+     "flags": {
+      "CH3_ROSA": true
+     }
+    }
+   }
+  }
+ },
+ "ch3_dockhand": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "DOCKHAND",
+    "text": "Rossi! Ferro's boys came by again. Said Pier 9 pays them now, not the union, not Morrow.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "Pier 9 is where my pop worked. Nobody's payin' nobody.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DOCKHAND",
+    "text": "Tell it to the guys with the blackjacks. They come back at noon. Go say hi to the Kowalski girl before then, huh? She keeps askin'.",
+    "effects": {
+     "flags": {
+      "CH3_UNION": true
+     }
+    }
+   }
+  }
+ },
+ "ch3_lena": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "LENA",
+    "text": "Manifests, manifests... oh. You're Rosa's boy. The one who fell off Pier 4 last summer.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "I was pushed. By physics. Marco Rossi. Mo. Hi.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "LENA",
+    "text": "Lena. I do the books for the shipping line. Somebody's gotta keep the Ferros from stealing the ships, too.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "LENA",
+    "text": "So what's a nice dock rat like you doing running around with Gus Morrow's people?",
+    "timeout": {
+     "seconds": 6,
+     "next": "sil",
+     "effects": {
+      "meters": {
+       "MO_HOPE": -1
+      }
+     }
+    },
+    "choices": [
+     {
+      "text": "Helping out a friend. He just got out. He needs somebody.",
+      "next": "friend",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 2
+       }
+      }
+     },
+     {
+      "text": "Making money. Real money. You'll see.",
+      "next": "money",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -2
+       }
+      }
+     },
+     {
+      "text": "Honestly? I don't know. I'm figuring it out.",
+      "next": "honest",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 4
+       }
+      }
+     }
+    ]
+   },
+   "friend": {
+    "speaker": "LENA",
+    "text": "Loyal. Huh. That's rarer than money around here.",
+    "next": "end"
+   },
+   "money": {
+    "speaker": "LENA",
+    "text": "Everybody down here says that. Then they're in the lake.",
+    "next": "end"
+   },
+   "honest": {
+    "speaker": "LENA",
+    "text": "...That's the first honest thing a man's said in this office all year.",
+    "next": "end"
+   },
+   "sil": {
+    "speaker": "LENA",
+    "text": "Cat got your tongue? Cute.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "LENA",
+    "text": "The Lakeshore Ballroom has swing on Saturdays. If you can dance as well as you fall off piers-",
+    "next": "n9"
+   },
+   "n9": {
+    "speaker": "NARRATOR",
+    "text": "Engines outside. Car doors. A lot of car doors.",
+    "effects": {
+     "flags": {
+      "CH3_LENA": true,
+      "MET_LENA": true,
+      "CH3_RIOT": true
+     }
+    }
+   }
+  }
+ },
+ "ch3_after": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "DEZ",
+    "text": "That's the last of 'em. You okay?",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "I'm great. I'm GREAT. Dez, did you see the slide? The slide!",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "I saw it. I also saw you run at a Thompson with two pistols.",
+    "choices": [
+     {
+      "text": "Good instincts, kid. Next time, use the crates.",
+      "next": "mentor",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 3,
+        "CREW_TRUST": 2
+       }
+      }
+     },
+     {
+      "text": "You keep that up, you'll be the toughest guy on the docks.",
+      "next": "hype",
+      "effects": {
+       "meters": {
+        "MO_HOPE": -3
+       }
+      }
+     },
+     {
+      "text": "You could've died. Your mother would've had to bury you.",
+      "next": "mom",
+      "effects": {
+       "meters": {
+        "MO_HOPE": 2
+       }
+      }
+     }
+    ]
+   },
+   "mentor": {
+    "speaker": "MO",
+    "text": "Use the crates. Got it. I'm writin' it down. Mentally.",
+    "next": "lena"
+   },
+   "hype": {
+    "speaker": "MO",
+    "text": "Toughest guy on the docks... yeah. Yeah!",
+    "next": "lena"
+   },
+   "mom": {
+    "speaker": "MO",
+    "text": "...Yeah. Ma'd kill me. Then she'd cry. Then she'd kill me again.",
+    "next": "lena"
+   },
+   "lena": {
+    "speaker": "LENA",
+    "text": "Marco Rossi! Are you out of your MIND?",
+    "next": "n7"
+   },
+   "n7": {
+    "speaker": "MO",
+    "text": "Hi. Yes. Saturday? The ballroom?",
+    "next": "n8"
+   },
+   "n8": {
+    "speaker": "LENA",
+    "text": "...Wash the blood off first.",
+    "effects": {
+     "flags": {
+      "LENA_SATURDAY": true
+     },
+     "meters": {
+      "MO_HOPE": 2
+     }
+    }
+   }
+  }
+ }
+}

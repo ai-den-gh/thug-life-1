@@ -1,0 +1,46 @@
+{
+  "BROTHERS": {
+    "title": "BROTHERS",
+    "theme": "brothers",
+    "panels": [
+      { "art": "train", "lines": ["7:00 PM. The Great Lakes Limited pulls out of Union Station.", "Mo hangs out the window until he can't see them anymore."] },
+      { "art": "casino_fbi", "lines": ["Dez and Julian walk through the front door of the Lakeshore Casino. Agent Haines and twelve G-men walk in behind them.", "Gus Morrow and Sal Ferro leave in the same paddy wagon."] },
+      { "art": "roof", "year": "1946", "lines": ["Marco Rossi came home from Europe with a Purple Heart and married Lena Kowalski at St. Stanislaus.", "CARTER & PRICE MOTORS opened on Brick Row. Lucy keeps the books. Julian taught her.", "Some nights the three of them sit on the garage roof and watch the sun go down over the lake.", "Lucy calls him Dad now."] }
+    ]
+  },
+  "PRICE_OF_SILENCE": {
+    "title": "THE PRICE OF SILENCE",
+    "theme": "piano",
+    "panels": [
+      { "art": "stairwell", "lines": ["Mo held the casino stairwell alone so Julian could get out.", "He didn't come down."] },
+      { "art": "freighter", "lines": ["Julian Price left Port Ashby on a grain freighter before dawn. Nobody saw him go.", "Dez walked home to Brick Row. He didn't say a word for a month."] },
+      { "art": "letter", "year": "1946", "lines": ["A letter, no return address. Inside, a photograph: Mo, laughing, on Pier 9, 1939.", "On the back, in a bookkeeper's tidy hand: \"I'm sorry. I am.\""] }
+    ]
+  },
+  "KINGPIN": {
+    "title": "KINGPIN",
+    "theme": "blues",
+    "panels": [
+      { "art": "nicky", "lines": ["Nicky Ferro shot Mo Rossi in the back in the Lakeshore Casino.", "On Monday, Desmond Carter shot Gus Morrow at his own table."] },
+      { "art": "table_full", "lines": ["By spring, Port Ashby belonged to Dez Carter: the docks, the Flats, the Lakeshore.", "Ada packed two suitcases. Lucy didn't look back from the bus."] },
+      { "art": "table", "year": "1946", "lines": ["Every Sunday he has dinner at the Olive Branch, at the head of a long table.", "Nobody else sits there."] }
+    ]
+  },
+  "RAT": {
+    "title": "THE RAT",
+    "theme": "piano",
+    "panels": [
+      { "art": "raid", "lines": ["The FBI, the Ferros and the crew, all in one room. Nobody knew who was shooting at whom.", "Mo was the first to fall."] },
+      { "art": "courtroom", "lines": ["Julian Price testified for three days. Gus Morrow got thirty years.", "Desmond Carter got life."] },
+      { "art": "arizona", "year": "1946", "lines": ["A man named John Fairbanks keeps the books for a cattle outfit outside Tucson.", "The hands play poker every Friday. They always ask him. He never sits down."] }
+    ]
+  },
+  "LAST_SUMMER": {
+    "title": "THE LAST SUMMER",
+    "theme": "piano",
+    "panels": [
+      { "art": "shotgun", "lines": ["The shotgun was meant for Dez. Mo stepped into it.", "Over the bar radio: \"...the Japanese have attacked Pearl Harbor...\"", "\"Hey Dez,\" Mo said. \"You think... they'd have taken me? The army?\"", "\"They'd have been lucky to have you, kid.\""] },
+      { "art": "beach", "year": "1946", "lines": ["The summer after the war, Dez took Lucy to the beach at Lakeshore. She beat him at chess on a towel.", "A postcard came from Sergeant Julian Price, somewhere in France: \"Still can't count past Mo. Look after each other.\""] }
+    ]
+  }
+}

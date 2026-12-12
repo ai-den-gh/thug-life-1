@@ -1,0 +1,480 @@
+import Phaser from 'phaser';
+import { SPRITES, type PixelSprite } from './spriteData';
+
+/** Pixel art from the sheets: characters, weapons, pickups and vehicles. */
+
+const FW = 48;
+const FH = 48;
+const LEG_ROWS = 3;
+const OUTLINE = '#100d13';
+
+export function hasSprite(name: string): boolean {
+  return name in SPRITES;
+}
+
+function paint(ctx: CanvasRenderingContext2D, s: PixelSprite, ox: number, oy: number, px: number, rows = s.rows): void {
+  const CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~';
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      const ch = row[i];
+      if (ch === '.') continue;
+      const col = s.pal[CH.indexOf(ch)] ?? s.pal[0];
+      ctx.fillStyle = col;
+      ctx.fillRect(ox + i * px, oy + j * px, px, px);
+    }
+  });
+}
+
+/** Frame 0 stands still; frames 1 and 2 lift the left or the right foot by one pixel. */
+function stepRows(rows: string[], frame: number): string[] {
+  if (frame === 0) return rows;
+  const g = rows.map((r) => r.split(''));
+  const w = g[0].length;
+  const mid = Math.floor(w / 2);
+  const start = g.length - LEG_ROWS;
+  const [from, to] = frame === 1 ? [0, mid] : [mid, w];
+  for (let j = start; j < g.length; j++) for (let i = from; i < to; i++) g[j - 1][i] = g[j][i];
+  for (let i = from; i < to; i++) g[g.length - 1][i] = '.';
+  return g.map((r) => r.join(''));
+}
+
+function lum(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255);
+}
+
+/**
+ * Profile view facing right (flipped in game for left): the far eye disappears into the face and
+ * the near eye sits close to the front of the head. Eyes are found as dark pixels with face
+ * pixels of one color on both sides.
+ */
+function sideRows(s: PixelSprite, rows: string[]): string[] {
+  const CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~';
+  const col = (ch: string): string => s.pal[CH.indexOf(ch)] ?? '#000000';
+  const g = rows.map((r) => r.split(''));
+  for (let j = 0; j < rows.length; j++) {
+    const row = rows[j];
+    const eyes: number[] = [];
+    for (let i = 1; i < row.length - 1; i++) {
+      const c = row[i];
+      const l = row[i - 1];
+      if (c === '.' || l === '.' || l !== row[i + 1] || l === c) continue;
+      // an eye is a very dark pixel clearly darker than the face around it (works for every skin tone)
+      if (lum(col(c)) > 45 || lum(col(l)) - lum(col(c)) < 40) continue;
+      eyes.push(i);
+    }
+    if (eyes.length < 2) continue;
+    const skin = row[eyes[0] - 1];
+    for (const e of eyes) g[j][e] = skin;
+    // the near eye goes two pixels in from the front edge of the face
+    let edge = eyes[eyes.length - 1];
+    while (edge + 1 < row.length && row[edge + 1] === skin) edge++;
+    g[j][Math.max(eyes[eyes.length - 1], edge - 1)] = row[eyes[0]];
+  }
+  return g.map((r) => r.join(''));
+}
+
+/**
+ * Side-on body facing right, built from the front sprite: the head keeps its shape (with the profile
+ * eye from sideRows), the torso narrows with the shirt and tie at the front edge, one arm hangs in the
+ * middle and swings, and the legs scissor. `pose`: 0 legs together, 1 stride, 2 stride with the arm
+ * swung the other way. Falls back to the plain profile head when the sprite has no readable face.
+ */
+function profileRows(s: PixelSprite, rows: string[], pose: number): string[] {
+  const side = sideRows(s, rows);
+  const H = rows.length;
+  const W = rows[0].length;
+  const CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~';
+  const col = (c: string): string => s.pal[CH.indexOf(c)] ?? '#000000';
+  // eye rows and skin, found the same way sideRows does
+  let lastEye = -1;
+  let skin = '';
+  rows.forEach((row, j) => {
+    for (let i = 1; i < row.length - 1; i++) {
+      const c = row[i];
+      const l = row[i - 1];
+      if (c === '.' || l === '.' || l !== row[i + 1] || l === c) continue;
+      if (lum(col(c)) > 45 || lum(col(l)) - lum(col(c)) < 40) continue;
+      lastEye = j;
+      skin = l;
+    }
+  });
+  if (lastEye < 0 || H < 14) return stepRows(side, pose);
+  const outline = rows[H - 1].split('').find((c) => c !== '.') ?? 'a';
+  const dom = (row: string): string => {
+    const n: Record<string, number> = {};
+    for (const c of row) if (c !== '.' && c !== outline) n[c] = (n[c] ?? 0) + 1;
+    return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? outline;
+  };
+  const coat = dom(rows.slice(H - 9, H - 4).join(''));
+  let torsoStart = lastEye + 1;
+  while (torsoStart < H - 4 && (dom(rows[torsoStart]) === skin || dom(rows[torsoStart]) !== coat && torsoStart < lastEye + 3)) torsoStart++;
+  const torsoEnd = H - 4;
+  const legRows = 3;
+  const out = side.map((r) => r.split(''));
+  const hc = Math.floor((W - 1) / 2);
+  let armX = hc;
+  let frontX = hc + 3;
+  let backX = hc - 3;
+  for (let j = torsoStart; j <= torsoEnd; j++) {
+    const row = rows[j];
+    const a = row.search(/[^.]/);
+    const b = row.length - 1 - [...row].reverse().join('').search(/[^.]/);
+    const inner = row.slice(a + 1, b);
+    const n = inner.length;
+    const w = Math.max(4, Math.round(n * 0.62));
+    const c0 = Math.max(0, Math.min(n - w, Math.floor(n / 2) + 2 - w));
+    const seg = inner.slice(c0, c0 + w);
+    const start = hc - Math.floor(w / 2);
+    for (let i = 0; i < W; i++) out[j][i] = '.';
+    out[j][start] = outline;
+    for (let i = 0; i < w; i++) out[j][start + 1 + i] = seg[i];
+    if (start + w + 1 < W) out[j][start + w + 1] = outline;
+    armX = start + Math.floor(w / 2) - 1;
+    if (j === torsoStart + 2) { frontX = start + w + 1; backX = start; }
+  }
+  const ay = Math.min(torsoEnd - 1, torsoStart + 2);
+  const set = (x: number, y: number, c: string): void => { if (x >= 0 && x < W && y >= 0 && y < H) out[y][x] = c; };
+  if (pose === 3) {
+    // wind-up: fist pulled back behind the body at shoulder height
+    for (let x = backX - 2; x <= armX; x++) { set(x, ay - 1, outline); set(x, ay + 1, outline); set(x, ay, coat); }
+    set(backX - 3, ay - 1, outline); set(backX - 3, ay + 1, outline);
+    set(backX - 3, ay, outline); set(backX - 2, ay, skin); set(backX - 1, ay, skin);
+  } else if (pose === 4) {
+    // punch: the arm shoots straight out in front, fist at the end
+    const reach = frontX + 4;
+    for (let x = armX; x <= reach; x++) { set(x, ay - 1, outline); set(x, ay + 1, outline); set(x, ay, coat); }
+    set(reach - 1, ay, skin); set(reach, ay, skin); set(reach - 1, ay - 1, skin); set(reach, ay - 1, skin);
+    set(reach + 1, ay - 1, outline); set(reach + 1, ay, outline); set(reach - 1, ay - 2, outline); set(reach, ay - 2, outline);
+  } else {
+    // the near arm: a dark sleeve seam down the middle of the torso with a hand at the bottom
+    const swing = pose === 1 ? 1 : pose === 2 ? -1 : 0;
+    for (let j = torsoStart + 1; j < torsoEnd; j++) out[j][armX] = outline;
+    const hy = torsoEnd;
+    const hx = armX + swing;
+    if (out[hy][hx] !== undefined) out[hy][hx] = skin;
+    if (out[hy - 1][hx] !== undefined && swing) out[hy - 1][hx] = outline;
+  }
+  // legs: rebuilt in profile from the trouser and shoe colors
+  const leg = dom(rows[H - 3]) || coat;
+  const shoe = dom(rows[H - 1]) === outline ? outline : dom(rows[H - 1]);
+  for (let j = H - legRows; j < H; j++) for (let i = 0; i < W; i++) out[j][i] = '.';
+  const drawLeg = (x: number): void => {
+    for (let j = H - legRows; j < H - 1; j++) {
+      out[j][x - 1] = outline;
+      out[j][x] = leg;
+      out[j][x + 1] = leg;
+      out[j][x + 2] = outline;
+    }
+    out[H - 1][x - 1] = outline;
+    for (let i = x; i <= x + 2; i++) out[H - 1][i] = shoe;
+    out[H - 1][x + 3] = outline;
+  };
+  if (pose === 0 || pose === 3) { drawLeg(hc - 1); drawLeg(hc); }
+  else if (pose === 4) { drawLeg(hc - 2); drawLeg(hc + 1); }
+  else { drawLeg(hc - 3); drawLeg(hc + 1); }
+  return out.map((r) => r.join(''));
+}
+
+/**
+ * Back view (walking away from the camera): the face is covered by hair, anything sticking out of
+ * the face (a cigarette) goes, and the shirt, tie and badge on the torso become plain coat.
+ * Adds a hair color to the palette when the character has none of their own.
+ */
+function backSprite(s: PixelSprite): PixelSprite {
+  const CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~';
+  const col = (c: string): string => s.pal[CH.indexOf(c)] ?? '#000000';
+  const rows = s.rows;
+  const H = rows.length;
+  let firstEye = -1;
+  let lastEye = -1;
+  let skin = '';
+  rows.forEach((row, j) => {
+    for (let i = 1; i < row.length - 1; i++) {
+      const c = row[i];
+      const l = row[i - 1];
+      if (c === '.' || l === '.' || l !== row[i + 1] || l === c) continue;
+      if (lum(col(c)) > 45 || lum(col(l)) - lum(col(c)) < 40) continue;
+      if (firstEye < 0) firstEye = j;
+      lastEye = j;
+      skin = l;
+    }
+  });
+  if (firstEye < 0) return s;
+  const outline = rows[H - 1].split('').find((c) => c !== '.') ?? 'a';
+  const pal = [...s.pal];
+  // hair: hair at the temples, or the fringe above the eyes; a hat brim (wider than the face) means
+  // the hair is hidden, so use a plain dark brown
+  const span = (r: string): number => r.replace(/^\.+|\.+$/g, '').length;
+  let hair = '';
+  for (let j = Math.max(0, firstEye - 2); j <= firstEye && !hair; j++) {
+    const r = rows[j];
+    const l = r.search(/[^.]/);
+    if (l >= 0 && r[l + 1] && r[l + 1] !== skin && r[l + 1] !== outline) hair = r[l + 1];
+  }
+  if (!hair) {
+    const above = rows[Math.max(0, firstEye - 2)];
+    const n: Record<string, number> = {};
+    for (const c of above) if (c !== '.' && c !== outline && c !== skin) n[c] = (n[c] ?? 0) + 1;
+    const cand = Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const brim = rows.slice(0, firstEye).some((r) => span(r) > span(rows[firstEye]) + 1);
+    if (cand && !brim) hair = cand;
+  }
+  if (!hair) { pal.push('#3a2818'); hair = CH[pal.length - 1]; }
+  const dom = (row: string): string => {
+    const n: Record<string, number> = {};
+    for (const c of row) if (c !== '.' && c !== outline) n[c] = (n[c] ?? 0) + 1;
+    return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? outline;
+  };
+  const coat = dom(rows.slice(H - 9, H - 4).join(''));
+  let torsoStart = lastEye + 1;
+  while (torsoStart < H - 4 && dom(rows[torsoStart]) !== coat) torsoStart++;
+  const out = rows.map((r) => r.split(''));
+  for (let j = 0; j < torsoStart; j++) {
+    const row = out[j];
+    const left = row.findIndex((c) => c !== '.');
+    if (left < 0) continue;
+    const right = row.length - 1 - left;
+    for (let i = 0; i < row.length; i++) {
+      if (i > right) row[i] = '.';
+      else if (i === right && j >= firstEye - 1) row[i] = outline;
+      else if (i === left) continue;
+      else if (row[i] === outline && j >= firstEye && j <= lastEye) row[i] = hair; // the eyes
+      else if (row[i] !== '.' && row[i] !== outline && (j >= firstEye - 1 || row[i] === skin)) row[i] = hair;
+    }
+  }
+  for (let j = torsoStart; j < H - 3; j++) {
+    const row = out[j];
+    const left = row.findIndex((c) => c !== '.');
+    const right = row.length - 1 - [...row].reverse().findIndex((c) => c !== '.');
+    for (let i = left + 1; i < right; i++) {
+      const c = row[i];
+      const hand = c === skin && (i <= left + 2 || i >= right - 2);
+      if (c !== outline && c !== coat && !hand) row[i] = coat;
+    }
+  }
+  return { pal, rows: out.map((r) => r.join('')) };
+}
+
+/** Walk cycle poses: 0 stand, 1 left foot up, 2 both feet together with a hop, 3 right foot up. */
+const POSES = [0, 1, 0, 2];
+const HOP = [0, 0, 1, 0];
+/** Side walk: stand, stride, legs together (hop), stride with the arm swung back. */
+const SIDE_POSES = [0, 1, 0, 2];
+
+/**
+ * A walking character drawn at 2x into 48x48 frames, feet on the bottom edge.
+ * Frames 0-3: profile facing right (stand, step, hop, step); 4-7: facing the camera; 8-9: punch (wind-up, hit); 10-13: from behind.
+ */
+export function makeSpriteCharacter(scene: Phaser.Scene, key: string, src: PixelSprite): void {
+  if (scene.textures.exists(key)) return;
+  // pad the art to the full frame width so punches and strides have room
+  const padW = FW / 2;
+  const s: PixelSprite = { pal: src.pal, rows: src.rows.map((r) => {
+    const extra = Math.max(0, padW - r.length);
+    return '.'.repeat(Math.floor(extra / 2)) + r + '.'.repeat(Math.ceil(extra / 2));
+  }) };
+  const c = document.createElement('canvas');
+  c.width = FW * 14;
+  const back = backSprite(s);
+  c.height = FH;
+  const ctx = c.getContext('2d')!;
+  for (let f = 0; f < 14; f++) {
+    const k = f % 4;
+    if (f >= 10) {
+      const rows = stepRows(back.rows, POSES[(f - 10) % 4]);
+      const hop = HOP[(f - 10) % 4] * 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(f * FW + FW / 2, FH - 2, hop ? 10 : 12, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      paint(ctx, back, f * FW + Math.floor((FW - rows[0].length * 2) / 2), FH - 1 - rows.length * 2 - hop, 2, rows);
+      continue;
+    }
+    const rows = f >= 8 ? profileRows(s, s.rows, f === 8 ? 3 : 4) : f < 4 ? profileRows(s, s.rows, SIDE_POSES[k]) : stepRows(s.rows, POSES[k]);
+    const hop = f >= 8 ? 0 : HOP[k] * 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(f * FW + FW / 2, FH - 2, hop ? 10 : 12, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    paint(ctx, s, f * FW + Math.floor((FW - rows[0].length * 2) / 2), FH - 1 - rows.length * 2 - hop, 2, rows);
+  }
+  const tex = scene.textures.addCanvas(key, c)!;
+  for (let f = 0; f < 14; f++) tex.add(f, 0, f * FW, 0, FW, FH);
+  scene.anims.create({ key: key + '_walk', frames: [1, 2, 3, 2].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
+  scene.anims.create({ key: key + '_walkf', frames: [5, 6, 7, 6].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
+  scene.anims.create({ key: key + '_walkb', frames: [11, 12, 13, 12].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
+}
+
+/** A single still image of a sprite at an integer scale. */
+export function makeSpriteImage(scene: Phaser.Scene, key: string, name: string, px = 1): string {
+  if (scene.textures.exists(key)) return key;
+  const s = SPRITES[name];
+  const c = document.createElement('canvas');
+  c.width = s.rows[0].length * px;
+  c.height = s.rows.length * px;
+  paint(c.getContext('2d')!, s, 0, 0, px);
+  scene.textures.addCanvas(key, c);
+  return key;
+}
+
+/** Halve a sprite (2x2 blocks keep their most common color) so held guns match the characters' pixel size. */
+function halve(s: PixelSprite): PixelSprite {
+  const rows: string[] = [];
+  for (let j = 0; j < s.rows.length; j += 2) {
+    let r = '';
+    for (let i = 0; i < s.rows[0].length; i += 2) {
+      const cells = [s.rows[j]?.[i], s.rows[j]?.[i + 1], s.rows[j + 1]?.[i], s.rows[j + 1]?.[i + 1]].filter((v): v is string => !!v && v !== '.');
+      if (cells.length < 2) { r += '.'; continue; }
+      const count: Record<string, number> = {};
+      for (const v of cells) count[v] = (count[v] ?? 0) + 1;
+      r += Object.entries(count).sort((a, b) => b[1] - a[1])[0][0];
+    }
+    rows.push(r);
+  }
+  return { pal: s.pal, rows };
+}
+
+/** Weapon id -> sheet sprite. */
+export const WEAPON_ART: Record<string, string> = {
+  m1911: 'wpn_m1911', dualPistols: 'wpn_m1911', revolver: 'wpn_revolver', silencedPistol: 'wpn_silenced',
+  thompson: 'wpn_thompson', shotgun: 'wpn_shotgun', springfield: 'wpn_springfield', sawedoff: 'wpn_sawedoff',
+  brassKnuckles: 'wpn_knuckles', blackjack: 'wpn_blackjack', blackjackEnemy: 'wpn_blackjack', nightstick: 'wpn_nightstick', switchblade: 'wpn_switchblade',
+};
+
+/** Texture for the gun an actor holds ('held_<weaponId>'), or null if the weapon has no art. */
+export function heldWeaponKey(scene: Phaser.Scene, weaponId: string): string | null {
+  const name = WEAPON_ART[weaponId];
+  if (!name) return null;
+  const key = 'held_' + weaponId;
+  if (scene.textures.exists(key)) return key;
+  const s = halve(SPRITES[name]);
+  const c = document.createElement('canvas');
+  c.width = s.rows[0].length;
+  c.height = s.rows.length;
+  paint(c.getContext('2d')!, s, 0, 0, 1);
+  scene.textures.addCanvas(key, c);
+  return key;
+}
+
+/** Full-size weapon icon for HUD and shop ('icon_<weaponId>'). */
+export function weaponIconKey(scene: Phaser.Scene, weaponId: string): string | null {
+  const name = WEAPON_ART[weaponId];
+  return name ? makeSpriteImage(scene, 'icon_' + weaponId, name) : null;
+}
+
+/** Replace the procedural pickups with the sheet art. */
+export function makeSpritePickups(scene: Phaser.Scene): void {
+  for (const [key, name] of [['medkit', 'wpn_medkit'], ['ammo', 'wpn_ammo'], ['drum', 'wpn_drum'], ['shells', 'wpn_shells']] as const) {
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+    makeSpriteImage(scene, key, name);
+  }
+}
+
+const CARS = ['veh_packard', 'veh_ford', 'veh_fbi', 'veh_taxi'];
+
+/** Pick a vehicle sprite from a key/label/color hint. */
+export function vehicleSpriteFor(hint: string): string {
+  const h = hint.toLowerCase();
+  const rules: [RegExp, string][] = [
+    [/police|cop|cruiser|chaser_ford/, 'veh_police'], [/taxi|cab/, 'veh_taxi'], [/fbi|fed/, 'veh_fbi'],
+    [/limo|morrow|cadillac/, 'veh_limo'], [/armor|payroll/, 'veh_armored'], [/army|military/, 'veh_army'],
+    [/pickup|ferro|chaser_truck/, 'veh_pickup'], [/truck|bus|delivery|van/, 'veh_delivery'],
+    [/packard/, 'veh_packard'], [/ford|coupe/, 'veh_ford'],
+  ];
+  for (const [re, name] of rules) if (re.test(h)) return name;
+  let n = 0;
+  for (const ch of h) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+  return CARS[n % CARS.length];
+}
+
+/**
+ * Top-down vehicle from the sheet, scaled by an integer to roughly fill w x h,
+ * turned sideways when the footprint is wider than tall. Returns false if it fell back.
+ */
+export function makeSpriteVehicle(scene: Phaser.Scene, key: string, w: number, h: number, hint: string): void {
+  if (scene.textures.exists(key)) return;
+  const s = SPRITES[vehicleSpriteFor(hint)];
+  const sw = s.rows[0].length;
+  const sh = s.rows.length;
+  const sideways = w > h;
+  const [fw, fh] = sideways ? [h, w] : [w, h];
+  const px = Math.max(1, Math.round(Math.min(fw / sw, fh / sh)));
+  const iw = sw * px + 2;
+  const ih = sh * px + 2;
+  const c = document.createElement('canvas');
+  c.width = sideways ? ih : iw;
+  c.height = sideways ? iw : ih;
+  const ctx = c.getContext('2d')!;
+  if (sideways) {
+    ctx.translate(ih, 0);
+    ctx.rotate(Math.PI / 2);
+  }
+  // outline first (the sheet trucks lost theirs), then the body
+  const rows = s.rows;
+  ctx.fillStyle = OUTLINE;
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) if (row[i] !== '.') ctx.fillRect(i * px, j * px, px + 2, px + 2);
+  });
+  paint(ctx, s, 1, 1, px);
+  scene.textures.addCanvas(key, c);
+}
+
+const BLOOD = ['#8a1018', '#a8141c', '#6a0c10'];
+
+/**
+ * A bloodied copy of a character texture ('<key>_b<level>', level 1-3): dark red spatter on the
+ * face, clothes and hands, at the same spots in every frame so it doesn't flicker while walking.
+ */
+export function bloodVariant(scene: Phaser.Scene, key: string, level: number): string {
+  const vkey = `${key}_b${level}`;
+  if (scene.textures.exists(vkey)) return vkey;
+  const srcTex = scene.textures.get(key);
+  const src = srcTex.getSourceImage() as HTMLCanvasElement;
+  const frames = srcTex.getFrameNames().map(Number).filter((n) => !Number.isNaN(n));
+  const fw = srcTex.get(0).width;
+  const fh = srcTex.get(0).height;
+  const c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  // seeded spots, the same for every frame
+  let seed = 0;
+  for (const ch of key) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = (): number => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 8) / 16777216; };
+  const spots: { x: number; y: number; c: number[] }[] = [];
+  for (let i = 0; i < level * 5; i++) {
+    const cx = 12 + Math.floor(rnd() * 12) * 2;
+    const cy = 10 + Math.floor(rnd() * 17) * 2;
+    const hex = BLOOD[Math.floor(rnd() * BLOOD.length)];
+    const col = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+    const n = 1 + Math.floor(rnd() * 3);
+    for (let k = 0; k < n; k++) spots.push({ x: cx + (k === 1 ? 2 : 0), y: cy + (k === 2 ? 2 : 0), c: col });
+  }
+  for (const f of frames) {
+    for (const sp of spots) {
+      for (let dy = 0; dy < 2; dy++) {
+        for (let dx = 0; dx < 2; dx++) {
+          const x = f * fw + sp.x + dx;
+          const y = sp.y + dy;
+          if (x >= c.width || y >= fh) continue;
+          const o = (y * c.width + x) * 4;
+          if (d[o + 3] < 250) continue; // only on the character, not the shadow or the air
+          if (0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2] < 35) continue; // keep outlines crisp
+          d[o] = sp.c[0]; d[o + 1] = sp.c[1]; d[o + 2] = sp.c[2];
+        }
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = scene.textures.addCanvas(vkey, c)!;
+  for (const f of frames) tex.add(f, 0, f * fw, 0, fw, fh);
+  for (const [suffix, seq] of [['_walk', [1, 2, 3, 2]], ['_walkf', [5, 6, 7, 6]], ['_walkb', [11, 12, 13, 12]]] as const) {
+    if (seq.every((fr) => frames.includes(fr))) scene.anims.create({ key: vkey + suffix, frames: seq.map((frame) => ({ key: vkey, frame })), frameRate: 9, repeat: -1 });
+  }
+  return vkey;
+}
+

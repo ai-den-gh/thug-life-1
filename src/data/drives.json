@@ -1,0 +1,146 @@
+{
+  "packard": {
+    "title": "1937 Packard (stolen)",
+    "length": 5200,
+    "maxSpeed": 260,
+    "trafficEvery": 900,
+    "district": "Brick Row",
+    "roadColor": "#2b2a2e",
+    "curbColor": "#5a4a3a",
+    "lines": [
+      {
+        "at": 0,
+        "speaker": "MO",
+        "text": "W to gas, S to brake, A and D to steer. Don't scratch her, she ain't ours."
+      },
+      {
+        "at": 900,
+        "speaker": "DEZ",
+        "text": "Whose is it?"
+      },
+      {
+        "at": 1500,
+        "speaker": "MO",
+        "text": "Alderman Pruitt's. He won't miss it 'til Tuesday."
+      },
+      {
+        "at": 2400,
+        "speaker": "MO",
+        "text": "Morrow wants to see you. Says you two got business."
+      },
+      {
+        "at": 3300,
+        "speaker": "DEZ",
+        "text": "Me and Morrow got eight years of business."
+      },
+      {
+        "at": 4200,
+        "speaker": "MO",
+        "text": "Brick Row, comin' up. Your sister's place is two blocks over."
+      }
+    ],
+    "car": {
+      "color": "#b02a32",
+      "w": 26,
+      "h": 46
+    }
+  },
+  "ford_escape": {
+    "title": "1937 Ford V8 - police dragnet",
+    "length": 6400,
+    "maxSpeed": 280,
+    "trafficEvery": 800,
+    "district": "Little Calabria",
+    "roadColor": "#2b2a2e",
+    "curbColor": "#5a2a22",
+    "car": {
+      "color": "#2a5aa0",
+      "w": 24,
+      "h": 44
+    },
+    "chase": {
+      "every": 4200,
+      "max": 2,
+      "speed": 250,
+      "catch": 1.4,
+      "color": "#20306a",
+      "label": "POLICE",
+      "siren": true,
+      "busted": "BUSTED"
+    },
+    "lines": [
+      {
+        "at": 0,
+        "speaker": "MO",
+        "text": "Cops! Three cars on Mulberry! Dez, step on it!"
+      },
+      {
+        "at": 700,
+        "speaker": "JULIAN",
+        "text": "Lose them in traffic. They ram, we're done."
+      },
+      {
+        "at": 2200,
+        "speaker": "MO",
+        "text": "Make 'em crash into the bus! Do it!"
+      },
+      {
+        "at": 3600,
+        "speaker": "DEZ",
+        "text": "Ada's. Brick Row. Nobody looks for me at my sister's."
+      },
+      {
+        "at": 5200,
+        "speaker": "JULIAN",
+        "text": "I'll take the books to ground. Mo, go home to your mother."
+      }
+    ]
+  },
+  "truck_escape": {
+    "title": "Stake truck - out of the Flats",
+    "length": 5200,
+    "maxSpeed": 220,
+    "trafficEvery": 1000,
+    "district": "The Flats",
+    "roadColor": "#33302c",
+    "curbColor": "#7a4a2a",
+    "car": {
+      "color": "#7a6a3a",
+      "w": 28,
+      "h": 54,
+      "label": "FRESH FISH"
+    },
+    "chase": {
+      "every": 5000,
+      "max": 2,
+      "speed": 205,
+      "catch": 1.6,
+      "color": "#6a2a6a",
+      "label": "FERRO",
+      "siren": false,
+      "busted": "RUN OFF THE ROAD"
+    },
+    "lines": [
+      {
+        "at": 0,
+        "speaker": "MO",
+        "text": "Ferro cars behind us! This crate does fifty downhill with a tailwind!"
+      },
+      {
+        "at": 1600,
+        "speaker": "DEZ",
+        "text": "Then use the traffic. Make them pay for it."
+      },
+      {
+        "at": 3400,
+        "speaker": "MO",
+        "text": "Ma's laundry, Dez. They burned Ma's laundry."
+      },
+      {
+        "at": 4400,
+        "speaker": "DEZ",
+        "text": "I know, kid. I know."
+      }
+    ]
+  }
+}

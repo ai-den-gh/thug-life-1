@@ -1,0 +1,200 @@
+{
+  "prologue_prison": {
+    "title": "Ashby State Penitentiary",
+    "district": "Brick Row",
+    "radioDate": "1939-06-12",
+    "ambient": 0.12,
+    "rain": true,
+    "music": "blues",
+    "map": [
+      "##############################",
+      "#::::::::#____________#..====#",
+      "#::R:::::#__c_________#..====#",
+      "#::::::::#_______L____#..====#",
+      "#::::::::#____________#.L====#",
+      "#::::::::#______c_____...====#",
+      "#::::::::D____________...====#",
+      "#::::::::#____________...====#",
+      "#::::::::#__c_____L___#..====#",
+      "#::::::::#____________#..====#",
+      "#::::::::#____________#.L====#",
+      "#::::::::#____________#..====#",
+      "##############################"
+    ],
+    "party": [ { "id": "dez", "x": 4, "y": 9, "weapons": [], "melee": "fists" } ],
+    "npcs": [
+      { "id": "clerk", "speaker": "CLERK", "x": 6, "y": 2, "color": "#7a7a8a", "hat": "#3a3a44", "dialogue": "prologue_clerk", "once": true },
+      { "id": "hollis", "speaker": "GUARD", "x": 8, "y": 7, "color": "#4a6a9a", "hat": "#2a3a6a", "dialogue": "prologue_guard" },
+      { "id": "mo", "speaker": "MO", "x": 24, "y": 7, "character": "mo", "dialogue": "prologue_mo", "once": true }
+    ],
+    "vehicles": [ { "id": "packard", "x": 26, "y": 5, "w": 2, "h": 3, "color": "#b02a32", "label": "PACKARD" } ],
+    "doors": [ { "x": 9, "y": 6, "requiresFlag": "GOT_BELONGINGS", "lockedText": "Hollis: \"Belongings first, Carter. Then you're the city's problem.\"" } ],
+    "triggers": [
+      { "x": 22, "y": 5, "w": 1, "h": 3, "once": true, "effects": { "flags": { "LEFT_PRISON": true } }, "bark": { "speaker": "DEZ", "text": "Eight years. Air still smells like the lake." } }
+    ],
+    "barks": [
+      { "when": { "notFlag": "GOT_BELONGINGS" }, "speaker": "DEZ", "text": "Last day. Get your things and get gone.", "delay": 600 }
+    ],
+    "objectives": [
+      { "text": "Collect your belongings from the clerk", "until": "GOT_BELONGINGS" },
+      { "text": "Walk out the gate", "until": "LEFT_PRISON" },
+      { "text": "Talk to the kid leaning on the Packard", "until": "MET_MO" }
+    ],
+    "completeOn": "MET_MO"
+  },
+
+  "prologue_brawl": {
+    "title": "Brick Row — the alley behind Kessler's",
+    "district": "Brick Row",
+    "radioDate": "1939-06-12",
+    "ambient": 0.38,
+    "rain": true,
+    "music": "blues",
+    "map": [
+      "####################",
+      "#__________________#",
+      "#__c_______________#",
+      "#________L_____c___#",
+      "#__________________#",
+      "#___c______________#",
+      "#__________________#",
+      "#________c____L____#",
+      "#__________________#",
+      "####################"
+    ],
+    "party": [ { "id": "dez", "x": 3, "y": 4, "weapons": [], "melee": "fists" } ],
+    "npcs": [ { "id": "mo", "speaker": "MO", "x": 2, "y": 7, "character": "mo" } ],
+    "enemies": [
+      { "type": "thug", "x": 15, "y": 2, "alert": true },
+      { "type": "thug", "x": 16, "y": 5, "alert": true, "role": "flanker" },
+      { "type": "thugBlackjack", "x": 14, "y": 7, "alert": true }
+    ],
+    "barks": [
+      { "speaker": "THUG", "text": "Carter! Nicky Ferro says welcome home.", "delay": 300 },
+      { "speaker": "MO", "text": "Fists only, Dez — you're on parole! LMB to swing!", "delay": 3200 },
+      { "when": { "flag": "SOMEONE_SURRENDERED" }, "speaker": "MO", "text": "He's done, Dez. Walk up and press E to let him run.", "delay": 0 }
+    ],
+    "objectives": [ { "text": "Take down the Ferro thugs", "until": "CLEARED_start" } ],
+    "surrender": {
+      "spare": { "meters": { "MO_HOPE": 4, "CREW_TRUST": 1 } },
+      "execute": { "meters": { "MO_HOPE": -6 } }
+    },
+    "completeOn": "CLEARED_start",
+    "onComplete": { "dialogue": "prologue_after_brawl" }
+  },
+
+  "payroll": {
+    "title": "Ashby Trust & Savings — Payroll Depot",
+    "district": "Little Calabria",
+    "radioDate": "1939-09-01",
+    "radioTicker": true,
+    "ambient": 0.5,
+    "rain": false,
+    "fog": true,
+    "music": "piano",
+    "stealth": { "loudFlag": "LOUD", "alarmFlag": "ALARM_TRIPPED" },
+    "medkits": 2,
+    "map": [
+      "########################################",
+      "#__________#:::::#::::::::::#..........#",
+      "#__c_______#:::::#:::::R::::#...L......#",
+      "#__________#:::::D::::::::::#..........#",
+      "#______c___#######:::c::::::#.....c....#",
+      "#__________D::::::::::c:::::#..........#",
+      "#___L______#::::::::::::::::#...L......#",
+      "#__________#::c:::::::::::::#..........#",
+      "#______c___#::::::::::::c:::#..........#",
+      "#__________#::::::::::::::::#.....c....#",
+      "#__________########::########..........#",
+      "#..........................L...........#",
+      "#......c........................c......#",
+      "#======================================#",
+      "#======================================#",
+      "#======================================#",
+      "#======================================#",
+      "#======================================#",
+      "#..........L..................L........#",
+      "#....c.................c.........c.....#",
+      "########################################"
+    ],
+    "party": [
+      { "id": "julian", "x": 3, "y": 8 },
+      { "id": "dez", "x": 6, "y": 12, "joinFlag": "LOUD" },
+      { "id": "mo", "x": 8, "y": 12, "joinFlag": "LOUD" }
+    ],
+    "vehicles": [
+      { "id": "truck", "x": 16, "y": 14, "w": 4, "h": 2, "color": "#5a7a3a", "label": "ASHBY TRUST" },
+      { "id": "ford", "x": 3, "y": 14, "w": 3, "h": 2, "color": "#2a5aa0", "label": "FORD V8", "showFlag": "LOUD" },
+      { "id": "cruiser", "x": 30, "y": 15, "w": 3, "h": 2, "color": "#20306a", "label": "POLICE", "showFlag": "CLEARED_truck" }
+    ],
+    "doors": [
+      { "x": 11, "y": 5, "lockpick": 2.5, "openFlag": "BACKDOOR_OPEN", "lockedText": "Locked. Julian can pick it (hold E)." },
+      { "x": 17, "y": 3, "lockpick": 2.0, "lockedText": "Vault office. Julian can pick it (hold E)." }
+    ],
+    "interactables": [
+      { "id": "alarm", "x": 13, "y": 1, "label": "Cut the alarm wires", "hold": 2.0, "only": "julian", "if": { "notFlag": "LOUD" }, "color": "#b03a2e",
+        "effects": { "flags": { "ALARM_CUT": true, "LOUD": true }, "meters": { "CREW_TRUST": 3 } } },
+      { "id": "payroll", "x": 15, "y": 15, "label": "Grab the payroll bags", "hold": 1.5, "if": { "flag": "CLEARED_ferros", "notFlag": "GOT_PAYROLL" }, "color": "#c9a050",
+        "effects": { "flags": { "GOT_PAYROLL": true }, "money": 0 } },
+      { "id": "medkit1", "x": 24, "y": 2, "pickup": "medkit" },
+      { "id": "medkit2", "x": 2, "y": 18, "pickup": "medkit" },
+      { "id": "ammo1", "x": 13, "y": 9, "pickup": "ammo" },
+      { "id": "ammo2", "x": 34, "y": 11, "pickup": "ammo" },
+      { "id": "ammo3", "x": 9, "y": 19, "pickup": "ammo" },
+      { "id": "medkit3", "x": 37, "y": 1, "pickup": "medkit" }
+    ],
+    "enemies": [
+      { "type": "guard", "x": 5, "y": 2, "patrol": [[5, 2], [8, 9]] },
+      { "type": "guard", "x": 20, "y": 6, "patrol": [[20, 6], [26, 6], [26, 9], [20, 9]] },
+      { "type": "guard", "x": 23, "y": 3, "facing": 90 },
+      { "type": "guard", "x": 15, "y": 7, "patrol": [[15, 7], [15, 9], [19, 9]] },
+
+      { "type": "cop", "group": "truck", "x": 15, "y": 12, "when": { "flag": "LOUD" }, "callFlag": "CALLED_BACKUP" },
+      { "type": "cop", "group": "truck", "x": 21, "y": 12, "when": { "flag": "LOUD" }, "role": "flanker" },
+      { "type": "sergeant", "group": "truck", "x": 21, "y": 17, "when": { "flag": "LOUD" } },
+      { "type": "guard", "group": "truck", "x": 14, "y": 17, "when": { "flag": "LOUD" } },
+
+      { "type": "cop", "group": "backup", "x": 31, "y": 13, "when": { "flag": "CALLED_BACKUP" }, "delay": 4000 },
+      { "type": "cop", "group": "backup", "x": 33, "y": 17, "when": { "flag": "CALLED_BACKUP" }, "delay": 4000, "role": "flanker" },
+      { "type": "sergeant", "group": "alarm", "x": 36, "y": 14, "when": { "flag": "ALARM_TRIPPED" }, "delay": 8000 },
+      { "type": "cop", "group": "alarm", "x": 37, "y": 16, "when": { "flag": "ALARM_TRIPPED" }, "delay": 8000 },
+
+      { "type": "ferro", "group": "ferros", "x": 36, "y": 3, "when": { "flag": "CLEARED_truck" }, "delay": 2500, "role": "flanker" },
+      { "type": "ferroTommy", "group": "ferros", "x": 37, "y": 12, "when": { "flag": "CLEARED_truck" }, "delay": 2500 },
+      { "type": "ferro", "group": "ferros", "x": 37, "y": 18, "when": { "flag": "CLEARED_truck" }, "delay": 2500 },
+      { "type": "ferro", "group": "ferros", "x": 35, "y": 7, "when": { "flag": "CLEARED_truck" }, "delay": 4500, "role": "flanker" },
+      { "type": "ferroTommy", "group": "ferros", "x": 37, "y": 15, "when": { "flag": "CLEARED_truck" }, "delay": 6500 }
+    ],
+    "triggers": [
+      { "x": 2, "y": 13, "w": 5, "h": 4, "if": { "flag": "GOT_PAYROLL" }, "once": true, "effects": { "flags": { "AT_CAR": true } } }
+    ],
+    "barks": [
+      { "speaker": "JULIAN", "text": "Back door, vault office, alarm. Quietly. Q to read the room.", "delay": 500 },
+      { "when": { "flag": "BACKDOOR_OPEN" }, "speaker": "JULIAN", "text": "In. Mind the flashlights.", "delay": 0 },
+      { "when": { "flag": "ALARM_CUT" }, "speaker": "JULIAN", "text": "Wires cut. Dez, Mo — it's yours.", "delay": 0 },
+      { "when": { "flag": "ALARM_CUT" }, "speaker": "MO", "text": "TAB to switch between us. Let's get paid!", "delay": 2600 },
+      { "when": { "flag": "ALARM_TRIPPED" }, "speaker": "MO", "text": "That's the alarm! Plan B, Dez — GO GO GO!", "delay": 0 },
+      { "when": { "flag": "ALARM_TRIPPED" }, "speaker": "DEZ", "text": "Julian, get out of there. TAB to switch.", "delay": 2600 },
+      { "when": { "flag": "CALLED_BACKUP" }, "speaker": "COP", "text": "Car 12, shots fired at the Trust! Send everybody!", "delay": 0 },
+      { "when": { "flag": "CLEARED_truck" }, "speaker": "MO", "text": "Uh, Dez? Whose Buick is that?", "delay": 1200 },
+      { "when": { "flag": "CLEARED_truck" }, "speaker": "NICKY", "text": "Thanks for softening it up, Carter! That money's Ferro money!", "delay": 3200 },
+      { "when": { "flag": "CLEARED_ferros" }, "speaker": "DEZ", "text": "Bags. Truck. Now.", "delay": 600 },
+      { "when": { "flag": "GOT_PAYROLL" }, "speaker": "JULIAN", "text": "To the Ford. Don't run — walk like you belong.", "delay": 0 },
+      { "when": [{ "flag": "LOUD" }, { "meter": "MO_HOPE", "gte": 40 }], "speaker": "MO", "text": "Nobody dies today, right Dez? That's the deal.", "delay": 9000 }
+    ],
+    "objectives": [
+      { "text": "Pick the depot's back door (hold E)", "until": "BACKDOOR_OPEN", "if": { "notFlag": "LOUD" } },
+      { "text": "Reach the vault office and cut the alarm", "until": "LOUD" },
+      { "text": "Take down the truck guards", "until": "CLEARED_truck" },
+      { "text": "The Ferros are hitting the truck — hold them off", "until": "CLEARED_ferros" },
+      { "text": "Grab the payroll bags from the truck", "until": "GOT_PAYROLL" },
+      { "text": "Get back to the Ford", "until": "AT_CAR" }
+    ],
+    "surrender": {
+      "spare": { "meters": { "MO_HOPE": 3, "CREW_TRUST": 2 } },
+      "execute": { "meters": { "MO_HOPE": -5, "CREW_TRUST": -2 } }
+    },
+    "completeOn": "AT_CAR",
+    "onComplete": { "cutscene": "nicky_kills_cop", "dialogue": "payroll_aftermath" }
+  }
+}

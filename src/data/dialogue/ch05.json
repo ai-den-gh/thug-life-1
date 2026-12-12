@@ -1,0 +1,181 @@
+{
+ "ch5_ada": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "ADA",
+    "text": "Every policeman in Port Ashby is looking for you, and you come HERE. Where your daughter sleeps.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "I didn't kill that cop, Ada.",
+    "timeout": {
+     "seconds": 7,
+     "next": "sil"
+    },
+    "choices": [
+     {
+      "text": "It was Nicky Ferro. I watched him do it.",
+      "next": "truth",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 2
+       }
+      }
+     },
+     {
+      "text": "I'll be gone before she wakes up.",
+      "next": "gone"
+     },
+     {
+      "text": "I had nowhere else to go.",
+      "next": "nowhere",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 1
+       }
+      }
+     }
+    ]
+   },
+   "truth": {
+    "speaker": "ADA",
+    "text": "Ferro. And who believes a Carter over a Ferro in this city?",
+    "next": "end"
+   },
+   "gone": {
+    "speaker": "ADA",
+    "text": "You've been gone before she woke up for eight years.",
+    "next": "end"
+   },
+   "nowhere": {
+    "speaker": "ADA",
+    "text": "...No. I suppose you didn't.",
+    "next": "end"
+   },
+   "sil": {
+    "speaker": "ADA",
+    "text": "Silence. That's your answer to everything, Desmond.",
+    "next": "end"
+   },
+   "end": {
+    "speaker": "ADA",
+    "text": "One night. Couch. And Desmond - she heard the sirens. She's sitting up waiting to see if it's you.",
+    "effects": {
+     "flags": {
+      "CH5_ADA_TALK": true
+     }
+    }
+   }
+  }
+ },
+ "ch5_lucy": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "LUCY",
+    "text": "The radio said you killed a policeman.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "...",
+    "choices": [
+     {
+      "text": "I didn't, Lucy. I swear it on your mother.",
+      "next": "swear",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 2
+       }
+      }
+     },
+     {
+      "text": "The radio says a lot of things.",
+      "next": "radio"
+     },
+     {
+      "text": "What do you think?",
+      "next": "think",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 1
+       }
+      }
+     }
+    ]
+   },
+   "swear": {
+    "speaker": "LUCY",
+    "text": "Aunt Ada says you used to swear on things a lot.",
+    "next": "board"
+   },
+   "radio": {
+    "speaker": "LUCY",
+    "text": "The radio also said England is at war. Is that a lie too?",
+    "next": "board"
+   },
+   "think": {
+    "speaker": "LUCY",
+    "text": "...I think you look tired. And old.",
+    "next": "board"
+   },
+   "board": {
+    "speaker": "LUCY",
+    "text": "You can't sleep anyway with the rain. Aunt Ada kept your chessboard. I've been practicing.",
+    "effects": {
+     "flags": {
+      "CH5_LUCY_TALK": true
+     }
+    }
+   }
+  }
+ },
+ "ch5_morning": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "Morning. The rain stopped. Somebody put a blanket over him in the night.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "ADA",
+    "text": "Your friend Mo telephoned the store downstairs. Julian has a car at the river. The police got a 'tip' the Carter gang left for Chicago.",
+    "branch": [
+     {
+      "if": {
+       "flag": "LUCY_CHESS"
+      },
+      "next": "chess"
+     }
+    ]
+   },
+   "n2": {
+    "speaker": "ADA",
+    "text": "Go out the back. Don't wake her.",
+    "next": "end"
+   },
+   "chess": {
+    "speaker": "LUCY",
+    "text": "(from the hallway) Dad- ...Dez. Same time tomorrow?",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "DEZ",
+    "text": "...Same time tomorrow.",
+    "effects": {
+     "meters": {
+      "CREW_TRUST": 2
+     }
+    },
+    "next": "end"
+   },
+   "end": {
+    "speaker": "NARRATOR",
+    "text": "He doesn't come back tomorrow. He comes back four months later."
+   }
+  }
+ }
+}

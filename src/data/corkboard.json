@@ -1,0 +1,22 @@
+{
+  "ch10": {
+    "title": "WHO'S TALKING TO THE FEDS?",
+    "intro": "Click one clue, then another, to tie them together with string.",
+    "clues": [
+      { "id": "CLUE_RAID_DATES", "title": "Raid dates", "text": "Every federal raid this year hit a place Morrow's books passed through." },
+      { "id": "CLUE_HOTEL", "title": "Hotel Wexler ledger", "text": "Room 512 booked Tuesdays, 'J. Fairbanks'. Paid cash." },
+      { "id": "CLUE_TICKET", "title": "Streetcar transfer", "text": "Lakeshore line, punched Tuesday 9 PM. Found in the office coat closet." },
+      { "id": "CLUE_HAINES", "title": "Photo of a G-man", "text": "Walter Haines, FBI. Lisk's photo, taken outside the Wexler." },
+      { "id": "CLUE_PEN", "title": "Fountain pen", "text": "Monogrammed J.P. Found in the Wexler's room 512." },
+      { "id": "CLUE_BOOKS", "title": "Copied ledger pages", "text": "Carbon copies. Only the bookkeeper handles the masters." }
+    ],
+    "links": [
+      { "a": "CLUE_HOTEL", "b": "CLUE_HAINES", "text": "Haines meets someone at the Wexler, room 512, on Tuesdays." },
+      { "a": "CLUE_HOTEL", "b": "CLUE_TICKET", "text": "Somebody from the office rides the Lakeshore line to the Wexler on Tuesday nights." },
+      { "a": "CLUE_PEN", "b": "CLUE_HOTEL", "text": "'J. Fairbanks' writes with a pen engraved J.P." },
+      { "a": "CLUE_BOOKS", "b": "CLUE_RAID_DATES", "text": "The raids follow the master ledger. Somebody's copying it." }
+    ],
+    "conclusion": "J.P. Julian Price. The bookkeeper. Every Tuesday, room 512, with an FBI man.",
+    "doneFlag": "PROVED_JULIAN"
+  }
+}

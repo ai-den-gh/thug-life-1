@@ -1,0 +1,29 @@
+{
+  "payroll_aftermath": {
+    "start": "a",
+    "nodes": {
+      "a": { "speaker": "NARRATOR", "text": "A Ford V8, westbound on Lakeshore Drive. Twelve thousand dollars on the back seat. A dead patrolman in the rear-view.", "next": "r" },
+      "r": { "speaker": "RADIO", "text": "...Prime Minister Chamberlain has warned Berlin. In Poland, the city of Wieluń is burning...", "next": "b" },
+      "b": { "speaker": "JULIAN", "text": "That was Nicky Ferro. By tonight every cop in Ashby will swear it was us.", "next": "c" },
+      "c": { "speaker": "MO", "text": "He was down. He was DOWN, Dez. He said he had kids.", "timeout": { "seconds": 8, "next": "d3", "effects": { "meters": { "MO_HOPE": -3 } } }, "choices": [
+        { "text": "Look at me, Mo. That's on Nicky. Not you. Never you.", "next": "d1", "effects": { "meters": { "MO_HOPE": 6, "CREW_TRUST": 3 } } },
+        { "text": "Cops die. Get used to it.", "next": "d2", "effects": { "meters": { "MO_HOPE": -8 } } }
+      ] },
+      "d1": { "speaker": "MO", "text": "...Yeah. Okay. Okay.", "next": "e" },
+      "d2": { "speaker": "MO", "text": "...", "next": "e" },
+      "d3": { "speaker": "MO", "text": "(Mo stares out the window and doesn't say anything else for a mile.)", "next": "e" },
+      "e": { "speaker": "JULIAN", "text": "Morrow expects nine thousand. That leaves three. How do we cut it?", "choices": [
+        { "text": "Three ways, even. We bled for it together.", "next": "f", "effects": { "meters": { "CREW_TRUST": 8 }, "money": 1000, "flags": { "SHARED_LOOT": true } } },
+        { "text": "My debt comes first. I'm keeping it.", "next": "f", "effects": { "meters": { "CREW_TRUST": -8 }, "money": 3000, "flags": { "GREEDY": true } } },
+        { "text": "Mo's cut goes to his mother. Rosa needs it more.", "next": "f", "effects": { "meters": { "CREW_TRUST": 4, "MO_HOPE": 4 }, "money": 1000, "flags": { "GAVE_TO_ROSA": true } } }
+      ] },
+      "f": { "branch": [ { "if": { "meter": "CREW_TRUST", "gte": 50 }, "next": "g1" } ], "next": "g2" },
+      "g1": { "speaker": "JULIAN", "text": "...Desmond. For what it's worth, I'm glad it was you driving.", "next": "h" },
+      "g2": { "speaker": "JULIAN", "text": "Fine. Carter.", "next": "h" },
+      "h": { "branch": [ { "if": { "meter": "MO_HOPE", "gte": 45 }, "next": "i1" } ], "next": "i2" },
+      "i1": { "speaker": "MO", "text": "Hey Dez... I'm leaving the piece home on Sundays. Ma's orders. Lena's too.", "next": "end" },
+      "i2": { "speaker": "MO", "text": "I need a drink. A big one.", "next": "end" },
+      "end": { "speaker": "NARRATOR", "text": "By morning the war in Europe had the front page. The dead patrolman had page two. Desmond Carter's face had page three.", "effects": { "flags": { "CH4_DONE": true } } }
+    }
+  }
+}

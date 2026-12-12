@@ -1,0 +1,258 @@
+{
+ "ch8_board": {
+  "title": "Registration Day - P.S. 31 gymnasium, Oct 16 1940",
+  "district": "Brick Row",
+  "radioDate": "1940-10-16",
+  "ambient": 0.15,
+  "music": "swing",
+  "map": [
+   "##########################",
+   "#::::::::::::::::::::::::#",
+   "#::::::::::::::::::::::::#",
+   "#::::::::::::::::::::::::#",
+   "#::::::::::::::::::::::::#",
+   "#::::::::::::::::::::::::#",
+   "#::::::::::::::::::::::::#",
+   "#::::::::::::::::::::::::#",
+   "#::::::::::::::::::::::::#",
+   "###########::::###########",
+   "#........................#",
+   "#........................#",
+   "#........................#",
+   "##########################"
+  ],
+  "party": [
+   {
+    "id": "mo",
+    "x": 12,
+    "y": 11,
+    "weapons": [],
+    "melee": "none"
+   },
+   {
+    "id": "dez",
+    "x": 14,
+    "y": 11,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "clerk",
+    "speaker": "DRAFT",
+    "x": 12,
+    "y": 2,
+    "cast": "draftclerk",
+    "dialogue": "ch8_register",
+    "once": true,
+    "face": 90
+   },
+   {
+    "id": "lena",
+    "speaker": "LENA",
+    "x": 22,
+    "y": 11,
+    "cast": "lena",
+    "dialogue": "ch8_lena",
+    "once": true,
+    "face": 180,
+    "if": {
+     "flag": "CH8_REGISTERED"
+    }
+   },
+   {
+    "id": "man1",
+    "speaker": "DOCKHAND",
+    "x": 6,
+    "y": 5,
+    "cast": "dockhand"
+   },
+   {
+    "id": "man2",
+    "speaker": "DOCKHAND",
+    "x": 18,
+    "y": 5
+   },
+   {
+    "id": "kid",
+    "speaker": "KID",
+    "x": 3,
+    "y": 11
+   }
+  ],
+  "props": [
+   {
+    "key": "desk",
+    "x": 11,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 5,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 17,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "poster",
+    "x": 8,
+    "y": 1
+   },
+   {
+    "key": "poster",
+    "x": 16,
+    "y": 1
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "MO",
+    "text": "Every man twenty-one to thirty-five. Sixteen million guys signing up today, Dez. Sixteen MILLION.",
+    "delay": 900
+   },
+   {
+    "speaker": "DEZ",
+    "text": "TAB if you want me to do the talking. You won't.",
+    "delay": 4200
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Register at the desk (as Mo)",
+    "until": "CH8_REGISTERED"
+   },
+   {
+    "text": "Lena is waiting outside",
+    "until": "CH8_DONE"
+   }
+  ],
+  "completeOn": "CH8_DONE"
+ },
+ "ch8_lottery": {
+  "title": "Rosa's kitchen - Tuesday, Oct 29 1940",
+  "district": "The Docks",
+  "radioDate": "1940-10-29",
+  "radioTicker": true,
+  "ambient": 0.25,
+  "music": "swing",
+  "map": [
+   "##################",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "##################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 4,
+    "y": 8,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "mo",
+    "speaker": "MO",
+    "x": 9,
+    "y": 4,
+    "character": "mo",
+    "dialogue": "ch8_mo",
+    "face": 90
+   },
+   {
+    "id": "rosa",
+    "speaker": "ROSA",
+    "x": 14,
+    "y": 3,
+    "cast": "rosa",
+    "dialogue": "ch8_rosa",
+    "once": true,
+    "face": 180
+   }
+  ],
+  "props": [
+   {
+    "key": "table",
+    "x": 8,
+    "y": 5,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 1,
+    "y": 1
+   },
+   {
+    "key": "barrel",
+    "x": 16,
+    "y": 8,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "cards",
+    "x": 10,
+    "y": 6,
+    "prop": "cards",
+    "label": "Play five-card draw with Mo",
+    "minigame": "poker",
+    "if": {
+     "notFlag": "POKER_MO"
+    }
+   },
+   {
+    "id": "radio",
+    "x": 16,
+    "y": 2,
+    "prop": "record",
+    "label": "Turn up the lottery broadcast",
+    "dialogue": "ch8_lottery",
+    "if": {
+     "flag": "CH8_ROSA",
+     "notFlag": "CH8_DRAWN"
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "MO",
+    "text": "They're drawing numbers out of a fishbowl in Washington. A FISHBOWL, Dez.",
+    "delay": 900
+   }
+  ],
+  "objectives": [
+   {
+    "text": "(Optional) Poker with Mo while you wait",
+    "until": "POKER_MO"
+   },
+   {
+    "text": "Say hello to Rosa",
+    "until": "CH8_ROSA"
+   },
+   {
+    "text": "Turn up the radio for the drawing",
+    "until": "CH8_DRAWN"
+   }
+  ],
+  "completeOn": "CH8_DRAWN",
+  "onComplete": {
+   "dialogue": "ch8_after"
+  }
+ }
+}

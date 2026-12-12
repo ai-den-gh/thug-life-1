@@ -1,0 +1,411 @@
+{
+ "ch1_flashback": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "Port Ashby. November, 1931.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MORROW",
+    "text": "Eddie Kraus talked to a grand jury, Desmond. Eddie Kraus doesn't talk to anybody anymore. You understand me?",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "Eddie's got a wife, Gus.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "MORROW",
+    "text": "Then she'll get a nice wreath. Take care of it. And Desmond - I take care of my people. Whatever happens.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "NARRATOR",
+    "text": "Eddie Kraus was found in the lake on Thursday. Desmond Carter was arrested on Friday. Gus Morrow was not.",
+    "effects": {
+     "flags": {
+      "FLASHBACK_DONE": true
+     }
+    }
+   }
+  }
+ },
+ "ch1_morrow": {
+  "start": "a",
+  "nodes": {
+   "a": {
+    "speaker": "MORROW",
+    "text": "Desmond. Eight years. You look like hell. Sit.",
+    "choices": [
+     {
+      "text": "You look old, Gus.",
+      "next": "b"
+     },
+     {
+      "text": "I'm not here to sit.",
+      "next": "b"
+     },
+     {
+      "text": "(Sit.)",
+      "next": "b"
+     }
+    ]
+   },
+   "b": {
+    "speaker": "MORROW",
+    "text": "Eight years you did for me. I don't forget it. I also don't forget the four thousand dollars of my money your lawyers ate.",
+    "next": "c"
+   },
+   "c": {
+    "speaker": "DEZ",
+    "text": "Your lawyers. Your trial. Your killing.",
+    "next": "d"
+   },
+   "d": {
+    "speaker": "MORROW",
+    "text": "My money. Four thousand. You'll work it off. I got you a crew: the Rossi kid, who worships you for some reason, and my bookkeeper, who doesn't.",
+    "choices": [
+     {
+      "text": "Fine. I'll work it off.",
+      "next": "e"
+     },
+     {
+      "text": "And when it's paid, I'm out. For good.",
+      "next": "e",
+      "effects": {
+       "flags": {
+        "WANTS_OUT": true
+       }
+      }
+     },
+     {
+      "text": "And if I say no?",
+      "next": "no"
+     }
+    ]
+   },
+   "no": {
+    "speaker": "MORROW",
+    "text": "Then your sister's lease on Brick Row gets very expensive. That building's mine, Desmond. Most of them are.",
+    "next": "e"
+   },
+   "e": {
+    "speaker": "MORROW",
+    "text": "First job's easy. Artie Bell, the barber on Brick Row, owes me three hundred. Bring it back. Talk to Julian on your way out.",
+    "effects": {
+     "flags": {
+      "MET_MORROW": true
+     }
+    }
+   }
+  }
+ },
+ "ch1_julian": {
+  "start": "a",
+  "nodes": {
+   "a": {
+    "branch": [
+     {
+      "if": {
+       "flag": "MET_JULIAN"
+      },
+      "next": "done"
+     },
+     {
+      "if": {
+       "notFlag": "MET_MORROW"
+      },
+      "next": "first"
+     }
+    ],
+    "next": "b"
+   },
+   "first": {
+    "speaker": "JULIAN",
+    "text": "Mr. Morrow first. Everyone sees Mr. Morrow first."
+   },
+   "done": {
+    "speaker": "JULIAN",
+    "text": "Artie Bell. Brick Row. Try not to bleed on the money."
+   },
+   "b": {
+    "speaker": "JULIAN",
+    "text": "Julian Price. I keep the books. You're the four thousand dollars.",
+    "choices": [
+     {
+      "text": "That a joke?",
+      "next": "c1"
+     },
+     {
+      "text": "Nice to meet you, Julian.",
+      "next": "c2",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 3
+       }
+      }
+     },
+     {
+      "text": "Stay out of my way, accountant.",
+      "next": "c3",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": -3
+       }
+      }
+     }
+    ]
+   },
+   "c1": {
+    "speaker": "JULIAN",
+    "text": "Bookkeepers don't joke, Mr. Carter. We reconcile.",
+    "next": "d"
+   },
+   "c2": {
+    "speaker": "JULIAN",
+    "text": "...Likewise. I suppose.",
+    "next": "d"
+   },
+   "c3": {
+    "speaker": "JULIAN",
+    "text": "I'm never in anyone's way. That's the whole trick.",
+    "next": "d"
+   },
+   "d": {
+    "speaker": "JULIAN",
+    "text": "Mo's outside with the car. He's been waiting since noon. He polished it twice.",
+    "effects": {
+     "flags": {
+      "MET_JULIAN": true
+     }
+    }
+   }
+  }
+ },
+ "ch1_brennan": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "BRENNAN",
+    "text": "Carter. Lieutenant Cal Brennan, Ashby PD. Your parole officer is a close personal friend of Gus Morrow. So am I.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "BRENNAN",
+    "text": "Behave, and we all stay friends."
+   }
+  }
+ },
+ "ch1_singer": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "SINGER",
+    "text": "This one's for the boys who came home, honey. Don't make that face. It's a love song."
+   }
+  }
+ },
+ "ch1_artie": {
+  "start": "a",
+  "nodes": {
+   "a": {
+    "speaker": "ARTIE",
+    "text": "Dez Carter. Jesus. I heard you were out. Look - I ain't got Gus's three hundred. The Ferros took my week. They take everybody's week.",
+    "choices": [
+     {
+      "text": "(Grab his collar.) Find it.",
+      "next": "rough"
+     },
+     {
+      "text": "Then I'll take the register and your watch.",
+      "next": "part"
+     },
+     {
+      "text": "Keep it. I'll tell Morrow you paid.",
+      "next": "cover"
+     }
+    ]
+   },
+   "rough": {
+    "speaker": "ARTIE",
+    "text": "OKAY! Okay. Coffee can. Behind the tonic. It's my daughter's school money, Dez...",
+    "effects": {
+     "debt": -300,
+     "meters": {
+      "MO_HOPE": -4
+     },
+     "flags": {
+      "ARTIE_BEATEN": true,
+      "ARTIE_DONE": true
+     }
+    },
+    "next": "mo1"
+   },
+   "mo1": {
+    "speaker": "MO",
+    "text": "(quietly) ...Jeez, Dez."
+   },
+   "part": {
+    "speaker": "ARTIE",
+    "text": "Two hundred, and my father's watch. Tell Gus that's all of it. Tell him that's all there is.",
+    "effects": {
+     "debt": -200,
+     "flags": {
+      "ARTIE_PARTIAL": true,
+      "ARTIE_DONE": true
+     }
+    }
+   },
+   "cover": {
+    "speaker": "ARTIE",
+    "text": "You'd do that? ...Why would you do that?",
+    "next": "cover2"
+   },
+   "cover2": {
+    "speaker": "DEZ",
+    "text": "Because eight years ago you cut my hair for free the day before my trial.",
+    "effects": {
+     "meters": {
+      "CREW_TRUST": 3,
+      "MO_HOPE": 4
+     },
+     "flags": {
+      "COVERED_ARTIE": true,
+      "ARTIE_DONE": true
+     }
+    }
+   }
+  }
+ },
+ "ch1_after_collect": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MO",
+    "text": "The Ferros are leanin' on everybody on Brick Row now, Dez. Everybody.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "Then Brick Row's going to need somebody to lean back.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "MO",
+    "text": "...Your sister's place is around the corner, y'know. Third floor. Light's on."
+   }
+  }
+ },
+ "ch1_ada": {
+  "start": "a",
+  "nodes": {
+   "a": {
+    "speaker": "ADA",
+    "text": "Desmond.",
+    "next": "b"
+   },
+   "b": {
+    "speaker": "DEZ",
+    "text": "Ada.",
+    "next": "c"
+   },
+   "c": {
+    "speaker": "ADA",
+    "text": "You're thinner. Lucy's upstairs. She knows you're here. She won't come down.",
+    "next": "d"
+   },
+   "d": {
+    "speaker": "ADA",
+    "text": "Are you going straight, Desmond? Look at me and say it.",
+    "timeout": {
+     "seconds": 7,
+     "next": "sil",
+     "effects": {
+      "meters": {
+       "CREW_TRUST": -1
+      }
+     }
+    },
+    "choices": [
+     {
+      "text": "Yes.",
+      "next": "yes"
+     },
+     {
+      "text": "...I'm trying. Morrow says I owe him four thousand.",
+      "next": "honest",
+      "effects": {
+       "meters": {
+        "CREW_TRUST": 2
+       },
+       "flags": {
+        "TOLD_ADA_DEBT": true
+       }
+      }
+     }
+    ]
+   },
+   "yes": {
+    "speaker": "ADA",
+    "text": "You said that in 1931 too.",
+    "next": "e"
+   },
+   "honest": {
+    "speaker": "ADA",
+    "text": "...At least that's the truth. That's new.",
+    "next": "e"
+   },
+   "sil": {
+    "speaker": "ADA",
+    "text": "That's what I thought.",
+    "next": "e"
+   },
+   "e": {
+    "speaker": "ADA",
+    "text": "Try her window. Don't expect much.",
+    "effects": {
+     "flags": {
+      "ADA_TALKED": true
+     }
+    }
+   }
+  }
+ },
+ "ch1_lucy": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "DEZ",
+    "text": "Lucy? It's... it's your father.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "LUCY",
+    "text": "I know who you are. Aunt Ada kept the newspapers.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "I'd like to see you. Just for a minute.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "LUCY",
+    "text": "I'm twelve. You missed eight of them. Go away.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "NARRATOR",
+    "text": "The window closes. The light stays on.",
+    "effects": {
+     "flags": {
+      "LUCY_REFUSED": true
+     }
+    }
+   }
+  }
+ }
+}

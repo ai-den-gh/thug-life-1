@@ -1,0 +1,449 @@
+{
+ "ch3_laundry": {
+  "title": "Rossi Hand Laundry, The Docks",
+  "district": "The Docks",
+  "radioDate": "1939-08-15",
+  "ambient": 0.15,
+  "music": "swing",
+  "map": [
+   "##################",
+   "#::::::::::::::::#",
+   "#::::::::::::::::#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;#",
+   "##################"
+  ],
+  "party": [
+   {
+    "id": "mo",
+    "x": 8,
+    "y": 8,
+    "weapons": [],
+    "melee": "none"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "rosa",
+    "speaker": "ROSA",
+    "x": 5,
+    "y": 3,
+    "cast": "rosa",
+    "dialogue": "ch3_rosa",
+    "once": true,
+    "face": 90
+   }
+  ],
+  "props": [
+   {
+    "key": "table",
+    "x": 3,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 11,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "barrel",
+    "x": 15,
+    "y": 2,
+    "solid": true
+   },
+   {
+    "key": "lockers",
+    "x": 1,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "plant",
+    "x": 16,
+    "y": 9
+   }
+  ],
+  "interactables": [
+   {
+    "id": "radio",
+    "x": 14,
+    "y": 8,
+    "prop": "record",
+    "label": "Turn up the radio",
+    "once": true,
+    "bark": {
+     "speaker": "MO",
+     "text": "\"Over the Rainbow.\" Ma cries every time. Don't tell her I told you."
+    }
+   },
+   {
+    "id": "photo",
+    "x": 2,
+    "y": 8,
+    "prop": "poster",
+    "label": "Pop's photo",
+    "once": true,
+    "bark": {
+     "speaker": "MO",
+     "text": "Pop. Crane cable snapped in '33. Ferro Shipping never paid a dime."
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "MO",
+    "text": "Smells like starch and Ma's coffee. Best smell in the Docks.",
+    "delay": 900
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Say goodbye to Ma before work",
+    "until": "CH3_ROSA"
+   }
+  ],
+  "completeOn": "CH3_ROSA"
+ },
+ "ch3_docks": {
+  "title": "Pier 9, The Docks",
+  "district": "The Docks",
+  "radioDate": "1939-08-15",
+  "ambient": 0.3,
+  "fog": true,
+  "music": "swing",
+  "medkits": 1,
+  "map": [
+   "####################################",
+   "#__________________________________#",
+   "#_##########__=====================#",
+   "#_#,,,,,,,,#__=====================#",
+   "#_#,,,,,,,,#_______________________#",
+   "#_#,,,,,,,,#_______________________#",
+   "#_#,,,,,,,,#_L________L________L___#",
+   "#_#,,,,,,,,#_______________cc______#",
+   "#_#####_####__cc___________________#",
+   "#_____________c____________________#",
+   "#__________________________________#",
+   "#___________________cc_____________#",
+   "#____c_________________________c___#",
+   "#__________cc______________________#",
+   "#_______________________c__________#",
+   "#________L_________________________#",
+   "#_______________________L__________#",
+   "#~~~~~:::~~~~~~~:::~~~~~~~:::~~~~~~#",
+   "#~~~~~:::~~~~~~~:::~~~~~~~:::~~~~~~#",
+   "#~~~~~:::~~~~~~~:::~~~~~~~:::~~~~~~#",
+   "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#",
+   "####################################"
+  ],
+  "party": [
+   {
+    "id": "mo",
+    "x": 18,
+    "y": 6,
+    "weapons": [
+     "dualPistols"
+    ],
+    "melee": "fists"
+   },
+   {
+    "id": "dez",
+    "x": 34,
+    "y": 3,
+    "joinFlag": "CH3_DEZ_ARRIVES",
+    "weapons": [
+     "shotgun"
+    ],
+    "melee": "fists"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "lena",
+    "speaker": "LENA",
+    "x": 5,
+    "y": 4,
+    "cast": "lena",
+    "dialogue": "ch3_lena",
+    "once": true,
+    "face": 90
+   },
+   {
+    "id": "dock1",
+    "speaker": "DOCKHAND",
+    "x": 17,
+    "y": 12,
+    "cast": "dockhand",
+    "dialogue": "ch3_dockhand",
+    "once": true
+   },
+   {
+    "id": "dock2",
+    "speaker": "DOCKHAND",
+    "x": 9,
+    "y": 11,
+    "cast": "dockhand"
+   }
+  ],
+  "props": [
+   {
+    "key": "crane",
+    "x": 17,
+    "y": 14,
+    "solid": true
+   },
+   {
+    "key": "crane",
+    "x": 27,
+    "y": 14,
+    "solid": true
+   },
+   {
+    "key": "barrel",
+    "x": 33,
+    "y": 10,
+    "solid": true
+   },
+   {
+    "key": "barrel",
+    "x": 3,
+    "y": 14,
+    "solid": true
+   },
+   {
+    "key": "desk",
+    "x": 4,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "lockers",
+    "x": 10,
+    "y": 3,
+    "solid": true
+   }
+  ],
+  "vehicles": [
+   {
+    "id": "ferro_truck",
+    "x": 30,
+    "y": 2,
+    "w": 3,
+    "h": 2,
+    "color": "#6a2a6a",
+    "label": "FERRO pickup",
+    "showFlag": "CH3_RIOT"
+   }
+  ],
+  "interactables": [
+   {
+    "id": "mk",
+    "x": 4,
+    "y": 7,
+    "pickup": "medkit",
+    "if": {
+     "flag": "CH3_RIOT"
+    }
+   },
+   {
+    "id": "am1",
+    "x": 22,
+    "y": 9,
+    "pickup": "ammo"
+   },
+   {
+    "id": "am2",
+    "x": 30,
+    "y": 15,
+    "pickup": "ammo"
+   }
+  ],
+  "enemies": [
+   {
+    "type": "thug",
+    "x": 33,
+    "y": 3,
+    "group": "wave1",
+    "when": {
+     "flag": "CH3_RIOT"
+    },
+    "delay": 1200
+   },
+   {
+    "type": "thug",
+    "x": 34,
+    "y": 5,
+    "group": "wave1",
+    "when": {
+     "flag": "CH3_RIOT"
+    },
+    "delay": 1600,
+    "role": "flanker"
+   },
+   {
+    "type": "thugBlackjack",
+    "x": 32,
+    "y": 4,
+    "group": "wave1",
+    "when": {
+     "flag": "CH3_RIOT"
+    },
+    "delay": 2000
+   },
+   {
+    "type": "ferro",
+    "x": 34,
+    "y": 8,
+    "group": "wave1",
+    "when": {
+     "flag": "CH3_RIOT"
+    },
+    "delay": 2600
+   },
+   {
+    "type": "ferro",
+    "x": 33,
+    "y": 13,
+    "group": "wave2",
+    "when": {
+     "flag": "CLEARED_wave1"
+    },
+    "delay": 1500,
+    "role": "flanker"
+   },
+   {
+    "type": "ferroTommy",
+    "x": 34,
+    "y": 4,
+    "group": "wave2",
+    "when": {
+     "flag": "CLEARED_wave1"
+    },
+    "delay": 2500
+   },
+   {
+    "type": "thug",
+    "x": 2,
+    "y": 15,
+    "group": "wave2",
+    "when": {
+     "flag": "CLEARED_wave1"
+    },
+    "delay": 1800
+   },
+   {
+    "type": "ferro",
+    "x": 15,
+    "y": 3,
+    "group": "wave2",
+    "when": {
+     "flag": "CLEARED_wave1"
+    },
+    "delay": 3500
+   },
+   {
+    "type": "thugBlackjack",
+    "x": 34,
+    "y": 11,
+    "group": "wave2",
+    "when": {
+     "flag": "CLEARED_wave1"
+    },
+    "delay": 4200
+   }
+  ],
+  "triggers": [
+   {
+    "x": 1,
+    "y": 1,
+    "w": 34,
+    "h": 20,
+    "if": {
+     "flag": "CLEARED_wave1"
+    },
+    "once": true,
+    "effects": {
+     "flags": {
+      "CH3_DEZ_ARRIVES": true
+     }
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "MO",
+    "text": "Shipping office is on the left. Be cool, Marco. Be cool.",
+    "delay": 1000
+   },
+   {
+    "when": {
+     "flag": "CH3_RIOT"
+    },
+    "speaker": "THUG",
+    "text": "Union's done on Pier 9! Sal says everybody pays or everybody swims!",
+    "delay": 400
+   },
+   {
+    "when": {
+     "flag": "CH3_RIOT"
+    },
+    "speaker": "MO",
+    "text": "Not on my pier, pal. SPACE to slide, Q for quick draw!",
+    "delay": 2600
+   },
+   {
+    "when": {
+     "flag": "CH3_DEZ_ARRIVES"
+    },
+    "speaker": "DEZ",
+    "text": "Heard the shooting from Water Street. You started a war without me, kid?",
+    "delay": 0
+   },
+   {
+    "when": {
+     "flag": "CH3_DEZ_ARRIVES"
+    },
+    "speaker": "MO",
+    "text": "They started it! TAB to switch, big man!",
+    "delay": 2600
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Talk to the dockhand by the crane",
+    "until": "CH3_UNION"
+   },
+   {
+    "text": "Find the shipping clerk (Lena)",
+    "until": "CH3_LENA"
+   },
+   {
+    "text": "Hold Pier 9 against the Ferros",
+    "until": "CLEARED_wave2"
+   }
+  ],
+  "surrender": {
+   "spare": {
+    "meters": {
+     "MO_HOPE": 3
+    }
+   },
+   "execute": {
+    "meters": {
+     "MO_HOPE": -6
+    }
+   }
+  },
+  "completeOn": "CLEARED_wave2",
+  "onComplete": {
+   "dialogue": "ch3_after"
+  }
+ }
+}
