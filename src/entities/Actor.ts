@@ -157,7 +157,7 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     }
     else if (moving && this.alive && this.state !== 'surrender') this.anims.play(this.texture.key + (back ? '_walkb' : front ? '_walkf' : '_walk'), true);
     else { this.anims.stop(); this.setFrame(back ? 10 : front ? 4 : 0); }
-    const hasGun = !punching && this.weapons.length > 0 && this.alive && !['surrender', 'down'].includes(this.state) && this.faction !== 'npc';
+    const hasGun = this.visible && !punching && this.weapons.length > 0 && this.alive && !['surrender', 'down'].includes(this.state) && this.faction !== 'npc';
     const w = this.weapons[this.weaponIndex];
     this.gun.setVisible(hasGun).setPosition(this.x + (left ? -5 : 5), this.y + 9).setRotation(this.aim).setDepth(this.feetY + (back ? -1 : 1)).setFlipY(left);
     this.gun2.setVisible(hasGun && !!w?.def.dual).setPosition(this.x + (left ? 4 : -4), this.y + 11).setRotation(this.aim).setDepth(this.feetY - 1).setFlipY(left);

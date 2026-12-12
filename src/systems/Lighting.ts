@@ -12,18 +12,23 @@ export class Lighting {
   private brush: Phaser.GameObjects.Image;
   private coneBrush: Phaser.GameObjects.Image;
   private coneGlows: Phaser.GameObjects.Image[] = [];
+  /** Lamp glows and lamp posts, hidden while off camera (a city has hundreds). */
+  private lampImages: { img: Phaser.GameObjects.Image; x: number; y: number; r: number }[] = [];
 
   constructor(private scene: Phaser.Scene, private ambient: number, lamps: Light[]) {
     this.rt = scene.add.renderTexture(0, 0, WIDTH, HEIGHT).setOrigin(0).setScrollFactor(0).setDepth(DARK_DEPTH);
     this.brush = scene.make.image({ key: 'light', add: false });
     this.coneBrush = scene.make.image({ key: 'cone', add: false }).setOrigin(0, 0.5);
     for (const l of lamps) {
-      scene.add.image(l.x, l.y, 'light').setScale((l.r * 2) / 256).setTint(0xffa040).setAlpha(0.22).setBlendMode(Phaser.BlendModes.ADD).setDepth(DARK_DEPTH + 1);
-      scene.add.image(l.x, l.y - 2, 'lamp').setDepth(DARK_DEPTH + 2);
+      const glow = scene.add.image(l.x, l.y, 'light').setScale((l.r * 2) / 256).setTint(0xffa040).setAlpha(0.22).setBlendMode(Phaser.BlendModes.ADD).setDepth(DARK_DEPTH + 1);
+      const post = scene.add.image(l.x, l.y - 2, 'lamp').setDepth(DARK_DEPTH + 2);
+      this.lampImages.push({ img: glow, x: l.x, y: l.y, r: l.r }, { img: post, x: l.x, y: l.y, r: 16 });
     }
   }
 
   draw(cam: Phaser.Cameras.Scene2D.Camera, lights: Light[], cones: Cone[]): void {
+    const v = cam.worldView;
+    for (const l of this.lampImages) l.img.setVisible(l.x + l.r > v.x && l.x - l.r < v.right && l.y + l.r > v.y && l.y - l.r < v.bottom);
     if (this.ambient <= 0) { this.rt.setVisible(false); return; }
     const rt = this.rt;
     rt.clear();

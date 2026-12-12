@@ -1,0 +1,518 @@
+import Phaser from 'phaser';
+import { TILE, WIDTH, HEIGHT } from '../config';
+import { Actor } from '../entities/Actor';
+import { DARK_DEPTH } from './Lighting';
+import { SPRITES } from './spriteData';
+import { makeVehicle } from './textures';
+import { cityMap, CITY_COLS, CITY_ROWS, markerTile, type Lane } from './cityMap';
+import { txt, type Txt } from './ui';
+import { audio } from './audio';
+import type { MissionScene } from '../scenes/MissionScene';
+
+/**
+ * Free roam between missions: pedestrians who stroll the sidewalks and scatter at gunfire,
+ * traffic you can pull a driver out of and drive yourself, a wanted level that sends the police,
+ * and a marker that starts the next job.
+ */
+
+interface Ped { a: Actor; tx: number; ty: number; waitUntil: number; fleeUntil: number; fx: number; fy: number; speed: number }
+interface Car {
+  img: Phaser.Physics.Arcade.Image;
+  lane: Lane | null; // null once someone has taken it (driven or abandoned)
+  speed: number;
+  cruise: number;
+  heading: number;
+}
+
+const PED_COUNT = 28;
+const CAR_TYPES = ['sedan ford', 'taxi', 'packard', 'delivery truck', 'pickup', 'sedan', 'limo', 'ford'];
+const CAR_W = 26;
+const CAR_H = 50;
+const MAX_SPEED = 230;
+const center = (t: number): number => t * TILE + TILE / 2;
+
+export class CityLife {
+  peds: Ped[] = [];
+  cars: Car[] = [];
+  driving: Car | null = null;
+  wanted = 0;
+  private quietSince = 0;
+  private pedGroup: Phaser.Physics.Arcade.Group;
+  private carGroup: Phaser.Physics.Arcade.Group;
+  private pedKeys: string[];
+  private marker: { x: number; y: number; g: Phaser.GameObjects.Graphics; label: Txt };
+  private hudG: Phaser.GameObjects.Graphics;
+  private hint: Txt;
+  private arriving = false;
+  private eKey: Phaser.Input.Keyboard.Key;
+  private ui: Phaser.GameObjects.GameObject[] = [];
+
+  constructor(private s: MissionScene, private nextId: string, nextTitle: string) {
+    const city = cityMap();
+    this.pedKeys = Object.keys(SPRITES).filter((k) => k.startsWith('ped_') && k !== 'ped_soldier');
+    this.pedGroup = s.physics.add.group();
+    this.carGroup = s.physics.add.group({ immovable: true });
+
+    // pedestrians
+    for (let i = 0; i < PED_COUNT; i++) this.spawnPed(true);
+    // traffic: one car per lane, a second on every other lane
+    city.lanes.forEach((lane, i) => {
+      this.addTraffic(lane, Math.random());
+      if (i % 2 === 0) this.addTraffic(lane, Math.random());
+    });
+    // parked cars, free to take
+    for (const p of city.parked) {
+      const car = this.makeCar(center(p.x), p.y * TILE + CAR_H / 2 + 4, -Math.PI / 2, null);
+      car.speed = 0;
+    }
+
+    // colliders
+    const p = s.physics;
+    p.add.collider(this.pedGroup, s.layer);
+    p.add.collider(this.pedGroup, s.solidGroup);
+    p.add.collider(s.crewGroup, this.pedGroup);
+    p.add.collider(s.crewGroup, this.carGroup);
+    p.add.collider(s.enemyGroup, this.carGroup);
+    p.add.overlap(s.bullets, this.pedGroup, (b, ped) => {
+      const info = s.bulletInfo.get(b as Phaser.GameObjects.GameObject);
+      const a = ped as unknown as Actor;
+      if (!info || !a.alive) return;
+      s.killBullet(b as Phaser.GameObjects.GameObject);
+      this.hitPed(a, info.dmg, info.owner);
+    });
+    p.add.collider(s.bullets, this.carGroup, (b) => s.killBullet(b as Phaser.GameObjects.GameObject));
+
+    // the marker for the next job
+    const [mx, my] = markerTile(nextId);
+    const g = s.add.graphics().setDepth(DARK_DEPTH + 3);
+    const label = txt(s, 0, 0, nextTitle.toUpperCase(), 0xffd860).setDepth(DARK_DEPTH + 3);
+    label.setPosition(center(mx) - label.width / 2, center(my) - 34);
+    this.marker = { x: center(mx), y: center(my), g, label };
+
+    // screen overlay: wanted stars, the arrow to the marker, controls
+    this.hudG = s.add.graphics().setScrollFactor(0).setDepth(DARK_DEPTH + 20);
+    this.hint = txt(s, 0, HEIGHT - 12, '', 0xa89c84).setScrollFactor(0).setDepth(DARK_DEPTH + 20);
+    this.ui.push(this.hudG, this.hint);
+    this.eKey = s.input.keyboard!.addKey('E');
+    this.quietSince = s.time.now;
+  }
+
+  // ================= pedestrians =================
+  private spawnPed(anywhere: boolean): void {
+    const city = cityMap();
+    const me = this.s.active;
+    let tile: [number, number] | undefined;
+    for (let tries = 0; tries < 40 && !tile; tries++) {
+      const t = city.sidewalks[Math.floor(Math.random() * city.sidewalks.length)];
+      const d = me ? Math.hypot(center(t[0]) - me.x, center(t[1]) - me.y) : 9999;
+      if (anywhere ? d > 60 && d < 900 : d > 300 && d < 800) tile = t;
+    }
+    if (!tile) return;
+    const id = this.pedKeys[Math.floor(Math.random() * this.pedKeys.length)];
+    const key = this.s.lookKey(`city_${id}`, undefined, id);
+    const a = new Actor(this.s, center(tile[0]), center(tile[1]) - 10, key, 'npc');
+    a.hp = a.maxHp = 30;
+    this.pedGroup.add(a);
+    (a.body as Phaser.Physics.Arcade.Body).setDrag(400, 400);
+    this.peds.push({ a, tx: a.x, ty: a.y, waitUntil: 0, fleeUntil: 0, fx: 0, fy: 0, speed: 26 + Math.random() * 14 });
+  }
+
+  /** A sidewalk tile a few steps away in a straight line, so people stroll along the pavement. */
+  private nextStroll(p: Ped): void {
+    const g = cityMap().map;
+    const tx = Math.floor(p.a.x / TILE);
+    const ty = Math.floor((p.a.y + 10) / TILE);
+    const dirs = Phaser.Utils.Array.Shuffle([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+    const walk = (x: number, y: number): boolean => g[y]?.[x] === '.' || g[y]?.[x] === 'L';
+    for (const [dx, dy] of dirs) {
+      let n = 0;
+      const max = 3 + Math.floor(Math.random() * 8);
+      while (n < max && walk(tx + dx * (n + 1), ty + dy * (n + 1))) n++;
+      if (n > 0) { p.tx = center(tx + dx * n); p.ty = center(ty + dy * n) - 10; return; }
+    }
+    p.tx = p.a.x; p.ty = p.a.y;
+  }
+
+  /** Gunfire or a fight: everyone nearby runs. */
+  panic(x: number, y: number, radius: number): void {
+    const now = this.s.time.now;
+    for (const p of this.peds) {
+      if (!p.a.alive) continue;
+      if (Phaser.Math.Distance.Between(p.a.x, p.a.y, x, y) > radius) continue;
+      if (p.fleeUntil < now) p.a.setIcon('!', 0xffd860);
+      p.fleeUntil = now + 3500 + Math.random() * 2500;
+      p.fx = x; p.fy = y;
+    }
+  }
+
+  hitPed(a: Actor, dmg: number, src: Actor | null): void {
+    if (!a.alive) return;
+    a.hp -= dmg;
+    a.hurtUntil = this.s.time.now + 90;
+    this.s.blood(a.x, a.y + 10, 4);
+    this.panic(a.x, a.y, 200);
+    if (a.hp > 0) return;
+    a.state = 'dead';
+    a.setIcon(null);
+    (a.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).enable = false;
+    a.anims.stop();
+    a.setFrame(0).setRotation(Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2).setTint(0x6a5a5a).setDepth(a.feetY - 20);
+    this.s.add.image(a.x, a.y + 14, 'blood').setScale(2).setDepth(-50).setAlpha(0.9);
+    if (src?.faction === 'crew') {
+      src.addBlood(1);
+      this.crime(1);
+    }
+  }
+
+  /** Pedestrians in reach of a punch. */
+  meleeTargets(): Actor[] {
+    return this.peds.filter((p) => p.a.alive).map((p) => p.a);
+  }
+
+  isPed(a: Actor): boolean {
+    return this.peds.some((p) => p.a === a);
+  }
+
+  private updatePeds(time: number): void {
+    const me = this.s.active;
+    for (const p of this.peds) {
+      const a = p.a;
+      if (!a.alive) continue;
+      const body = a.body as Phaser.Physics.Arcade.Body;
+      let moving = false;
+      if (p.fleeUntil > time) {
+        const ang = Phaser.Math.Angle.Between(p.fx, p.fy, a.x, a.y);
+        body.setVelocity(Math.cos(ang) * 95, Math.sin(ang) * 95);
+        a.aim = ang;
+        moving = true;
+      } else {
+        if (a.icon) a.setIcon(null);
+        const d = Phaser.Math.Distance.Between(a.x, a.y, p.tx, p.ty);
+        if (d < 4 || body.blocked.none === false) {
+          if (!p.waitUntil) p.waitUntil = time + 400 + Math.random() * 2600;
+          body.setVelocity(0, 0);
+          if (time > p.waitUntil) { p.waitUntil = 0; this.nextStroll(p); }
+        } else {
+          const ang = Phaser.Math.Angle.Between(a.x, a.y, p.tx, p.ty);
+          body.setVelocity(Math.cos(ang) * p.speed, Math.sin(ang) * p.speed);
+          a.aim = ang;
+          moving = true;
+        }
+      }
+      a.face = Math.abs(Math.sin(a.aim)) > 0.8 && moving ? (Math.sin(a.aim) < 0 ? 'back' : 'front') : null;
+      a.syncVisuals(time, moving);
+    }
+    // keep a crowd around the player: recycle anyone (or any body) left far behind
+    for (let i = this.peds.length - 1; i >= 0; i--) {
+      const a = this.peds[i].a;
+      if (Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) > 1100) {
+        a.destroy();
+        this.peds.splice(i, 1);
+      }
+    }
+    while (this.peds.length < PED_COUNT) this.spawnPed(false);
+  }
+
+  // ================= traffic =================
+  private makeCar(x: number, y: number, heading: number, lane: Lane | null): Car {
+    const n = this.cars.length % CAR_TYPES.length;
+    const key = `cityveh_${n}`;
+    makeVehicle(this.s, key, CAR_W, CAR_H, '#555', CAR_TYPES[n]);
+    const img = this.s.physics.add.image(x, y, key);
+    this.carGroup.add(img);
+    const car: Car = { img, lane, speed: 0, cruise: 55 + Math.random() * 40, heading };
+    this.orient(car);
+    this.cars.push(car);
+    return car;
+  }
+
+  /** The sheet cars face up the screen; turn the image to the heading and fit the body to it. */
+  private orient(car: Car): void {
+    const img = car.img;
+    img.setRotation(car.heading + Math.PI / 2);
+    const body = img.body as Phaser.Physics.Arcade.Body;
+    const horizontal = Math.abs(Math.cos(car.heading)) > 0.7;
+    const [bw, bh] = car === this.driving ? [30, 30] : horizontal ? [CAR_H - 4, CAR_W - 4] : [CAR_W - 4, CAR_H - 4];
+    body.setSize(bw, bh).setOffset((img.width - bw) / 2, (img.height - bh) / 2);
+    img.setDepth(img.y + 16);
+  }
+
+  private addTraffic(lane: Lane, at: number): void {
+    const len = (lane.axis === 'h' ? CITY_COLS : CITY_ROWS - 8) * TILE;
+    const along = at * len;
+    const x = lane.axis === 'h' ? along : center(lane.fixed);
+    const y = lane.axis === 'h' ? center(lane.fixed) : along;
+    const heading = lane.axis === 'h' ? (lane.dir > 0 ? 0 : Math.PI) : lane.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    this.makeCar(x, y, heading, lane);
+  }
+
+  private updateTraffic(dt: number): void {
+    const blockers: { x: number; y: number }[] = [
+      ...this.s.crew().map((c) => ({ x: c.x, y: c.y + 8 })),
+      ...this.peds.filter((p) => p.a.alive).map((p) => ({ x: p.a.x, y: p.a.y + 8 })),
+      ...this.s.enemies.filter((e) => e.alive).map((e) => ({ x: e.x, y: e.y + 8 })),
+    ];
+    for (const car of this.cars) {
+      const lane = car.lane;
+      if (!lane || car === this.driving) continue;
+      const img = car.img;
+      const dx = Math.cos(car.heading);
+      const dy = Math.sin(car.heading);
+      // brake for anything in the lane just ahead: people, or the car in front
+      let clear = true;
+      const ahead = (x: number, y: number): boolean => {
+        const fwd = (x - img.x) * dx + (y - img.y) * dy;
+        const side = Math.abs((x - img.x) * -dy + (y - img.y) * dx);
+        return fwd > 0 && fwd < 58 && side < 20;
+      };
+      for (const b of blockers) if (ahead(b.x, b.y)) { clear = false; break; }
+      if (clear) for (const o of this.cars) if (o !== car && ahead(o.img.x, o.img.y)) { clear = false; break; }
+      car.speed = clear ? Math.min(car.cruise, car.speed + 90 * dt) : Math.max(0, car.speed - 260 * dt);
+      (img.body as Phaser.Physics.Arcade.Body).setVelocity(dx * car.speed, dy * car.speed);
+      // through traffic: off one edge of town, back in at the other
+      const w = CITY_COLS * TILE;
+      const h = (CITY_ROWS - 8) * TILE;
+      if (img.x < -30) img.x = w + 20; else if (img.x > w + 30) img.x = -20;
+      if (img.y < -30) img.y = h + 20; else if (img.y > h + 30) img.y = -20;
+      img.setDepth(img.y + 16);
+    }
+    const v = this.s.cameras.main.worldView;
+    for (const car of this.cars) {
+      const { x, y } = car.img;
+      car.img.setVisible(x > v.x - 40 && x < v.right + 40 && y > v.y - 40 && y < v.bottom + 40);
+    }
+  }
+
+  // ================= driving =================
+  /** "Steal the car" when the player stands next to one. */
+  nearCar(): Car | null {
+    const me = this.s.active;
+    let best: Car | null = null;
+    let bd = 44;
+    for (const c of this.cars) {
+      const d = Phaser.Math.Distance.Between(me.x, me.y + 8, c.img.x, c.img.y);
+      if (d < bd) { bd = d; best = c; }
+    }
+    return best;
+  }
+
+  enterCar(car: Car): void {
+    const me = this.s.active;
+    if (car.lane && car.speed > 0) {
+      // the driver bails out and runs
+      this.spawnPedAt(car.img.x + Math.cos(car.heading + Math.PI / 2) * 30, car.img.y + Math.sin(car.heading + Math.PI / 2) * 30, me.x, me.y);
+    }
+    car.lane = null;
+    car.speed = 0;
+    this.driving = car;
+    (car.img.body as Phaser.Physics.Arcade.Body).setImmovable(false);
+    this.carGroup.remove(car.img);
+    this.s.physics.add.collider(car.img, this.s.layer, () => { car.speed *= -0.3; });
+    this.s.physics.add.collider(car.img, this.carGroup, () => { car.speed *= -0.3; audio.punch(); });
+    this.s.physics.add.collider(car.img, this.s.solidGroup, () => { car.speed *= -0.3; });
+    this.s.physics.add.overlap(car.img, this.pedGroup, (_c, ped) => {
+      const a = ped as unknown as Actor;
+      if (this.driving === car && Math.abs(car.speed) > 70 && a.alive) { this.hitPed(a, 999, me); audio.punch(); }
+    });
+    this.orient(car);
+    me.setVisible(false);
+    me.gun.setVisible(false);
+    me.gun2.setVisible(false);
+    (me.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).enable = false;
+    this.s.cameras.main.startFollow(car.img, true, 0.1, 0.1);
+    audio.pickup();
+  }
+
+  private spawnPedAt(x: number, y: number, fromX: number, fromY: number): void {
+    const id = this.pedKeys[Math.floor(Math.random() * this.pedKeys.length)];
+    const a = new Actor(this.s, x, y, this.s.lookKey(`city_${id}`, undefined, id), 'npc');
+    a.hp = a.maxHp = 30;
+    this.pedGroup.add(a);
+    const p: Ped = { a, tx: x, ty: y, waitUntil: 0, fleeUntil: 0, fx: fromX, fy: fromY, speed: 30 };
+    this.peds.push(p);
+    p.fleeUntil = this.s.time.now + 5000;
+    a.setIcon('!', 0xffd860);
+  }
+
+  exitCar(): void {
+    const car = this.driving;
+    if (!car) return;
+    const me = this.s.active;
+    this.driving = null;
+    car.speed = 0;
+    (car.img.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).setImmovable(true);
+    this.carGroup.add(car.img);
+    this.orient(car);
+    // step out on the driver's side, or the other side if that's a wall
+    for (const side of [1, -1]) {
+      const x = car.img.x + Math.cos(car.heading - side * Math.PI / 2) * 30;
+      const y = car.img.y + Math.sin(car.heading - side * Math.PI / 2) * 30 - 10;
+      if (this.s.walkable(x, y + 10) || side === -1) { me.setPosition(x, y); break; }
+    }
+    me.setVisible(true);
+    (me.body as Phaser.Physics.Arcade.Body).enable = true;
+    this.s.cameras.main.startFollow(me, true, 0.12, 0.12);
+  }
+
+  /** Player driving: W/S throttle and brake, A/D steer, E to get out. */
+  private drive(dt: number): void {
+    const car = this.driving!;
+    const k = this.s.input.keyboard!;
+    const down = (c: string): boolean => k.checkDown(k.addKey(c), 0);
+    const up = down('W') || down('UP');
+    const back = down('S') || down('DOWN');
+    const steer = (down('D') || down('RIGHT') ? 1 : 0) - (down('A') || down('LEFT') ? 1 : 0);
+    if (up) car.speed = Math.min(MAX_SPEED, car.speed + (car.speed < 0 ? 400 : 170) * dt);
+    else if (back) car.speed = Math.max(-90, car.speed - (car.speed > 0 ? 380 : 120) * dt);
+    else car.speed *= Math.pow(0.35, dt);
+    if (Math.abs(car.speed) < 2 && !up && !back) car.speed = 0;
+    const grip = Phaser.Math.Clamp(car.speed / 120, -1, 1);
+    car.heading += steer * 2.6 * grip * dt;
+    (car.img.body as Phaser.Physics.Arcade.Body).setVelocity(Math.cos(car.heading) * car.speed, Math.sin(car.heading) * car.speed);
+    (car.img.body as Phaser.Physics.Arcade.Body).setCollideWorldBounds(true);
+    this.orient(car);
+    const me = this.s.active;
+    me.setPosition(car.img.x, car.img.y - 10);
+    if (Phaser.Input.Keyboard.JustDown(this.eKey) && Math.abs(car.speed) < 60) this.exitCar();
+  }
+
+  // ================= the police =================
+  private crime(stars: number): void {
+    const before = this.wanted;
+    this.wanted = Math.min(3, this.wanted + stars);
+    this.quietSince = this.s.time.now;
+    if (this.wanted > before) this.s.hud?.bark('COP', Phaser.Utils.Array.GetRandom(['All cars, shots fired downtown!', "That's him! Stop right there!", 'Call it in, call it in!']));
+  }
+
+  onEnemyKilled(e: Actor, by: Actor | null): void {
+    if (by?.faction === 'crew' && e.faction === 'cop') this.crime(1);
+  }
+
+  private updatePolice(time: number): void {
+    const me = this.s.active;
+    const cops = this.s.enemies.filter((e) => e.alive && e.faction === 'cop');
+    if (this.wanted > 0) {
+      // more stars, more cops; they come from the street, out of sight
+      if (cops.length < this.wanted * 2 && Math.random() < 0.02) this.spawnCop();
+      const seen = cops.some((c) => Phaser.Math.Distance.Between(c.x, c.y, me.x, me.y) < 260 && this.s.los(c.x, c.y, me.x, me.y));
+      if (seen) this.quietSince = time;
+      if (time - this.quietSince > 12000) {
+        this.wanted--;
+        this.quietSince = time;
+        if (!this.wanted) this.s.hud?.bark('RADIO', 'All units, suspect lost. Resume patrol.');
+      }
+    } else {
+      // no longer wanted: the cops drift off once they're out of sight
+      for (const c of cops) {
+        if (Phaser.Math.Distance.Between(c.x, c.y, me.x, me.y) > 360) this.s.removeEnemy(c);
+      }
+    }
+  }
+
+  private spawnCop(): void {
+    const me = this.s.active;
+    const g = cityMap().map;
+    for (let tries = 0; tries < 30; tries++) {
+      const ang = Math.random() * Math.PI * 2;
+      const tx = Math.floor((me.x + Math.cos(ang) * 320) / TILE);
+      const ty = Math.floor((me.y + Math.sin(ang) * 230) / TILE);
+      if (g[ty]?.[tx] === '=' || g[ty]?.[tx] === '.') {
+        this.s.spawnCityEnemy('cop', tx, ty);
+        return;
+      }
+    }
+  }
+
+  /** The player went down: wake up at the start of town, cops called off. */
+  wasted(msg: string): void {
+    const me = this.s.active;
+    if (this.driving) this.exitCar();
+    const banner = txt(this.s, 0, 0, msg.includes('DEAD') ? 'WASTED' : msg, 0xd8343a, 3).setScrollFactor(0).setDepth(DARK_DEPTH + 30);
+    banner.setPosition(WIDTH / 2 - banner.width / 2, HEIGHT / 2 - 20);
+    this.s.inCutscene = true;
+    this.s.cameras.main.fadeOut(1600);
+    this.s.time.delayedCall(1800, () => {
+      banner.destroy();
+      this.wanted = 0;
+      for (const c of this.s.enemies.filter((e) => e.faction === 'cop')) this.s.removeEnemy(c);
+      const [sx, sy] = cityMap().spawn;
+      me.setPosition(center(sx), center(sy) - 10);
+      me.hp = me.maxHp;
+      me.state = 'idle';
+      me.setRotation(0).clearTint().setVisible(true);
+      me.setIcon(null);
+      (me.body as Phaser.Physics.Arcade.Body).enable = true;
+      this.s.cameras.main.startFollow(me, true, 0.12, 0.12);
+      this.s.cameras.main.fadeIn(600);
+      this.s.inCutscene = false;
+    });
+  }
+
+  // ================= frame =================
+  update(time: number, dt: number, canControl: boolean): void {
+    if (this.driving && canControl) this.drive(dt);
+    this.updatePeds(time);
+    this.updateTraffic(dt);
+    this.updatePolice(time);
+    this.drawMarker(time);
+    this.drawHud(time);
+    // the job: walk (or drive) up to the marker
+    const me = this.s.active;
+    const px = this.driving ? this.driving.img.x : me.x;
+    const py = this.driving ? this.driving.img.y : me.y + 10;
+    if (!this.arriving && canControl && Phaser.Math.Distance.Between(px, py, this.marker.x, this.marker.y) < 22) {
+      if (this.wanted > 0) { this.s.hud?.bark('DEZ', 'Not with the cops on us. Lose them first.'); this.quietSince = Math.min(this.quietSince, time); }
+      else {
+        this.arriving = true;
+        if (this.driving) this.exitCar();
+        this.s.startMissionFromCity(this.nextId);
+      }
+    }
+  }
+
+  private drawMarker(time: number): void {
+    const { g, x, y } = this.marker;
+    const pulse = 0.5 + 0.5 * Math.sin(time / 220);
+    g.clear();
+    g.lineStyle(2, 0xffd860, 0.5 + 0.5 * pulse).strokeCircle(x, y, 14 + pulse * 4);
+    g.fillStyle(0xffd860, 0.18).fillCircle(x, y, 14);
+    star(g, x, y - 20 - pulse * 2, 6, 0xffd860, 1);
+  }
+
+  private drawHud(time: number): void {
+    const g = this.hudG;
+    g.clear();
+    // wanted stars, top right
+    for (let i = 0; i < 3; i++) {
+      const lit = i < this.wanted;
+      const flash = lit && Math.floor(time / 300) % 2 === 0;
+      star(g, WIDTH - 46 + i * 14, 46, 5, lit ? (flash ? 0xffffff : 0xd8343a) : 0x3a3440, lit ? 1 : 0.7);
+    }
+    // arrow toward the marker when it's off screen
+    const cam = this.s.cameras.main;
+    const sx = this.marker.x - cam.scrollX;
+    const sy = this.marker.y - cam.scrollY;
+    if (sx < 0 || sy < 0 || sx > WIDTH || sy > HEIGHT) {
+      const ang = Math.atan2(sy - HEIGHT / 2, sx - WIDTH / 2);
+      const ex = Phaser.Math.Clamp(WIDTH / 2 + Math.cos(ang) * 1000, 16, WIDTH - 16);
+      const ey = Phaser.Math.Clamp(HEIGHT / 2 + Math.sin(ang) * 1000, 24, HEIGHT - 24);
+      g.fillStyle(0xffd860, 0.9).fillTriangle(
+        ex + Math.cos(ang) * 8, ey + Math.sin(ang) * 8,
+        ex + Math.cos(ang + 2.5) * 7, ey + Math.sin(ang + 2.5) * 7,
+        ex + Math.cos(ang - 2.5) * 7, ey + Math.sin(ang - 2.5) * 7,
+      );
+    }
+    const msg = this.driving ? 'W/S gas and brake - A/D steer - E get out' : 'Free roam: explore, or head for the star to start the job';
+    if (this.hint.text !== msg) { this.hint.setText(msg); this.hint.setX(WIDTH / 2 - this.hint.width / 2); }
+  }
+}
+
+function star(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, color: number, alpha: number): void {
+  const pts: Phaser.Math.Vector2[] = [];
+  for (let k = 0; k < 10; k++) {
+    const rr = k % 2 ? r * 0.45 : r;
+    const ang = -Math.PI / 2 + (k * Math.PI) / 5;
+    pts.push(new Phaser.Math.Vector2(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr));
+  }
+  g.fillStyle(color, alpha).fillPoints(pts, true);
+}

@@ -5,6 +5,13 @@ import { applyEffects } from '../core/meters';
 import { SaveSystem, type SlotId } from '../core/saveSystem';
 import { getChapter, nextPlayableChapter, type StepType } from '../core/flow';
 import { checkCondition } from '../core/meters';
+import { MISSIONS } from '../data/index';
+
+/** Free roam comes before every mission except the prison (Dez is inside) and flashbacks. */
+function roamsBefore(id: string): boolean {
+  const m = (MISSIONS as Record<string, { flashback?: boolean }>)[id];
+  return !!m && id !== 'prologue_prison' && !m.flashback;
+}
 
 const OVERLAYS = ['Hud', 'Dialogue', 'Pause', 'Minigame', 'Shop'];
 const COMPLETED_KEY = 'thuglife1.completedGame';
@@ -16,6 +23,8 @@ class Session {
   /** Snapshot taken at the start of the current step; manual saves and retries use it. */
   checkpoint: GameState = cloneState(this.state);
   readonly saves = new SaveSystem();
+  /** The step ("chapter:step") free roam last led into, so a retry doesn't send you back to the street. */
+  private roamedAt = '';
 
   newGame(difficulty: Difficulty): void {
     this.state = createNewState(difficulty);
@@ -87,7 +96,21 @@ class Session {
     }
     if (!step) return this.finishChapter(scene);
     this.checkpoint = cloneState(this.state);
+    // Between missions the city is open: roam, then walk up to the job's marker to start it.
+    // (Not on a retry, which goes straight back in.)
+    const at = `${this.state.chapter}:${this.state.step}`;
+    if (step.type === 'mission' && this.roamedAt !== at && roamsBefore(step.id)) {
+      this.roamedAt = at;
+      this.goto(scene, 'Mission', { id: '__city', next: step.id, mode: 'step' });
+      return;
+    }
+    this.roamedAt = at;
     this.goto(scene, STEP_SCENES[step.type], { id: step.id, mode: 'step' });
+  }
+
+  /** From free roam into the mission it was leading up to. */
+  enterMission(scene: Phaser.Scene, id: string): void {
+    this.goto(scene, 'Mission', { id, mode: 'step' });
   }
 
   retryStep(scene: Phaser.Scene): void {

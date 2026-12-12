@@ -13,6 +13,8 @@ import { castLook, charKey, makeCharacter, makeProp, makeTileset, makeVehicle } 
 import { checkCondition } from '../core/meters';
 import type { CharacterId, Condition, Effects } from '../core/types';
 import { line, runDialogue } from './DialogueScene';
+import { CityLife } from '../systems/CityLife';
+import { cityMap } from '../systems/cityMap';
 import type { HudScene } from './HudScene';
 
 // ---------- mission data types ----------
@@ -88,8 +90,10 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   holdProgress = 0;
   holdKey: object | null = null;
   prompt: Candidate | null = null;
+  /** Free roam between missions (mission id '__city'). */
+  city: CityLife | null = null;
 
-  private layer!: Phaser.Tilemaps.TilemapLayer;
+  layer!: Phaser.Tilemaps.TilemapLayer;
   private blocked: boolean[][] = [];
   /** Tiles crates and parked cars sit on, rebuilt a few times a second for pathfinding. */
   private navBlocked = new Set<number>();
@@ -98,12 +102,12 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   private fires: { x: number; y: number; until: number; nextTick: number; src: Actor; fx: Phaser.GameObjects.Particles.ParticleEmitter }[] = [];
   private cols = 0;
   private rows = 0;
-  private bullets!: Phaser.Physics.Arcade.Group;
-  private bulletInfo = new WeakMap<Phaser.GameObjects.GameObject, BulletInfo>();
-  private crewGroup!: Phaser.Physics.Arcade.Group;
-  private enemyGroup!: Phaser.Physics.Arcade.Group;
+  bullets!: Phaser.Physics.Arcade.Group;
+  bulletInfo = new WeakMap<Phaser.GameObjects.GameObject, BulletInfo>();
+  crewGroup!: Phaser.Physics.Arcade.Group;
+  enemyGroup!: Phaser.Physics.Arcade.Group;
   private npcGroup!: Phaser.Physics.Arcade.Group;
-  private solidGroup!: Phaser.Physics.Arcade.StaticGroup;
+  solidGroup!: Phaser.Physics.Arcade.StaticGroup;
   private crateGroup!: Phaser.Physics.Arcade.StaticGroup;
   private doorGroup!: Phaser.Physics.Arcade.StaticGroup;
   private crates: Crate[] = [];
@@ -129,9 +133,10 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   constructor() { super('Mission'); }
 
   // ================= setup =================
-  create(data: { id: string }): void {
+  create(data: { id: string; next?: string }): void {
     this.missionId = data.id;
-    this.m = MISSIONS[data.id];
+    this.city = null;
+    this.m = data.id === '__city' ? cityMission(data.next!) : MISSIONS[data.id];
     if (!this.m) throw new Error(`Unknown mission ${data.id}`);
     Object.assign(this, {
       party: [], enemies: [], npcs: [], medkits: 1, enemyTime: 1, quickDrawUntil: 0, revealUntil: 0, inCutscene: false,
@@ -197,6 +202,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         this.inCutscene = false;
       });
     }
+    if (data.id === '__city') this.city = new CityLife(this, data.next!, MISSIONS[data.next!].title);
     this.scene.launch('Hud', { mission: this });
     this.hud = this.scene.get('Hud') as HudScene;
     this.scene.bringToTop('Hud');
@@ -358,7 +364,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   }
 
   /** Texture key for a character: playable id, named cast member, or ad-hoc colors. */
-  private lookKey(id: string, character?: string, cast?: string, color?: string, hat?: string, cop = false): string {
+  lookKey(id: string, character?: string, cast?: string, color?: string, hat?: string, cop = false): string {
     if (character) return charKey(character);
     if (cast) {
       // named cast look, or any sheet sprite by name (e.g. 'ped_soldier')
@@ -672,6 +678,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   }
 
   private makeNoise(src: Actor, radius: number): void {
+    this.city?.panic(src.x, src.y, radius * 1.4);
     for (const e of this.enemies) {
       if (e.aware || !e.alive || e.state === 'down') continue;
       const d = Phaser.Math.Distance.Between(e.x, e.y, src.x, src.y);
@@ -679,6 +686,28 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       else if (d < radius * 1.7 && !e.investigate) { e.investigate = new Phaser.Math.Vector2(src.x, src.y); e.investigateUntil = 0; }
     }
     if (src.faction === 'crew' && this.isQuiet()) this.raiseAlarm();
+  }
+
+  // ---------- free roam ----------
+  /** A police officer joining the chase in free roam (tile coordinates). */
+  spawnCityEnemy(type: string, tx: number, ty: number): void {
+    this.spawnEnemy({ type, x: tx, y: ty, alert: true, group: 'citycops' });
+  }
+
+  /** Take someone out of the scene entirely (cops giving up the chase). */
+  removeEnemy(e: Actor): void {
+    this.enemies = this.enemies.filter((o) => o !== e);
+    e.gun.destroy();
+    e.gun2.destroy();
+    e.setIcon(null);
+    e.destroy();
+  }
+
+  /** Walked into the job's marker: fade out and start the mission. */
+  startMissionFromCity(id: string): void {
+    this.inCutscene = true;
+    this.cameras.main.fadeOut(600);
+    this.cameras.main.once('camerafadeoutcomplete', () => session.enterMission(this, id));
   }
 
   private nearestCrew(from: Actor): Actor | null {
@@ -702,12 +731,21 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const range = (w.def.range ?? 30) + 14;
     const isCrew = a.faction === 'crew';
     const pool = isCrew ? this.enemies.filter((e) => e.alive && !['down', 'fled', 'dead'].includes(e.state)) : this.crew();
+    if (isCrew && this.city) pool.push(...this.city.meleeTargets());
     let best: Actor | null = null;
     let bd = Infinity;
     for (const t of pool) {
       const d = Phaser.Math.Distance.Between(a.x, a.y, t.x, t.y);
       const diff = Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y) - a.aim));
       if (d < range && diff < 1.2 && d < bd) { bd = d; best = t; }
+    }
+    if (best && this.city?.isPed(best)) {
+      audio.punch();
+      this.impact((a.x + best.x) / 2, (a.y + best.y) / 2 + 6, w.id === 'brassKnuckles');
+      this.city.hitPed(best, w.def.damage, a);
+      const ang = Phaser.Math.Angle.Between(a.x, a.y, best.x, best.y);
+      if (best.alive) (best.body as Phaser.Physics.Arcade.Body).setVelocity(Math.cos(ang) * 160, Math.sin(ang) * 160);
+      return;
     }
     for (const c of this.crates) {
       if (c.img.active && Phaser.Math.Distance.Between(a.x, a.y + 8, c.img.x, c.img.y) < range) this.damageCrate(c, w.def.damage * 0.5);
@@ -797,6 +835,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         const close = Phaser.Math.Distance.Between(src.x, src.y, t.x, t.y) < 70 || !!src.weapon?.melee;
         src.addBlood(close ? 2 : 1);
       }
+      this.city?.onEnemyKilled(t, src);
       this.killEnemy(t, false);
       return;
     }
@@ -878,6 +917,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   }
 
   private fail(msg: string): void {
+    if (this.city) { this.city.wasted(msg); return; }
     if (this.failed) return;
     this.failed = true;
     this.physics.pause();
@@ -885,7 +925,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.hud.showFail(msg);
   }
 
-  private blood(x: number, y: number, n: number): void {
+  blood(x: number, y: number, n: number): void {
     for (let i = 0; i < n; i++) {
       const p = this.add.rectangle(x, y, 2, 2, 0x9a1b1b).setDepth(DARK_DEPTH - 3);
       this.tweens.add({ targets: p, x: x + Phaser.Math.Between(-16, 16), y: y + Phaser.Math.Between(-10, 14), alpha: 0, duration: 400, onComplete: () => p.destroy() });
@@ -908,7 +948,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     audio.punch();
   }
 
-  private killBullet(b: Phaser.GameObjects.GameObject): void {
+  killBullet(b: Phaser.GameObjects.GameObject): void {
     this.bulletInfo.delete(b);
     b.destroy();
   }
@@ -1325,6 +1365,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   private interactionCandidates(): Candidate[] {
     const a = this.active;
     const out: Candidate[] = [];
+    const car = this.city?.nearCar();
+    if (car) out.push({ key: car, label: 'Steal the car', hold: 0, x: car.img.x, y: car.img.y, run: () => this.city!.enterCar(car) });
     const fx = a.x;
     const fy = a.y + 10;
     const near = (x: number, y: number, r = 40): boolean => Phaser.Math.Distance.Between(fx, fy, x, y) < r;
@@ -1617,7 +1659,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const dt = Math.min(delta, 50) / 1000;
     if (this.quickDrawUntil && time > this.quickDrawUntil) { this.quickDrawUntil = 0; this.setEnemyTime(1); }
 
-    if (this.controllable()) {
+    if (this.controllable() && !this.city?.driving) {
       this.handleInput(time, dt);
       this.updateInteraction(time, dt);
     } else {
@@ -1674,6 +1716,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     }
     for (const a of Object.values(this.cutActors)) if (a.active) a.syncVisuals(time, a.anims.isPlaying);
 
+    this.city?.update(time, dt, this.controllable());
     this.drawLighting(time);
     this.drawReadTheRoom(time);
   }
@@ -1692,7 +1735,9 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         cones.push({ x: e.x + Math.cos(e.aim) * 6, y: e.y + 8, angle: e.aim, len: VISION.range });
       }
     }
-    this.lighting.draw(this.cameras.main, lights, cones);
+    const v = this.cameras.main.worldView;
+    const near = (l: Light): boolean => l.x + l.r > v.x && l.x - l.r < v.right && l.y + l.r > v.y && l.y - l.r < v.bottom;
+    this.lighting.draw(this.cameras.main, lights.filter(near), cones.filter((c) => near({ x: c.x, y: c.y, r: c.len })));
   }
 
   private drawReadTheRoom(time: number): void {
@@ -1736,4 +1781,26 @@ function distToSegment(px: number, py: number, ax: number, ay: number, bx: numbe
   const len = dx * dx + dy * dy;
   const t = len ? Phaser.Math.Clamp(((px - ax) * dx + (py - ay) * dy) / len, 0, 1) : 0;
   return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
+
+/**
+ * Free roam: the open city, with the lead of the next mission (and their loadout) out on the street.
+ */
+function cityMission(nextId: string): MissionData {
+  const next = MISSIONS[nextId];
+  const city = cityMap();
+  const lead = next.party.find((p) => !p.joinFlag) ?? next.party[0];
+  return {
+    title: 'Port Ashby',
+    district: next.district,
+    radioDate: next.radioDate,
+    radioTicker: !!next.radioDate,
+    ambient: 0.3,
+    rain: next.rain,
+    snow: next.snow,
+    map: city.map,
+    party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1] }],
+    objectives: [{ text: `Head for the star: ${next.title}`, until: '__CITY_NEVER' }],
+    medkits: 2,
+  };
 }
