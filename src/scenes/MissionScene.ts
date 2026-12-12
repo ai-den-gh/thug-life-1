@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { TILE } from '../config';
 import charactersData from '../data/characters.json';
 import { CUTSCENES as CUTSCENE_DATA, getDialogue, MISSIONS as MISSION_DATA, RADIO } from '../data/index';
-import { Actor } from '../entities/Actor';
+import { Actor, PUNCH_HIT_MS, PUNCH_MS } from '../entities/Actor';
 import { WeaponState } from '../entities/Weapon';
 import { updateEnemy, VISION, type AIWorld } from '../entities/enemyAI';
 import { findPath } from '../systems/pathfinding';
@@ -302,7 +302,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       a.speed = p.speed;
       let melee: string | undefined = def.melee ?? p.melee;
       if (melee === 'none') melee = undefined;
-      else if (def.id === 'dez' && items.brassKnuckles) melee = 'brassKnuckles';
+      // Dez fights in brass knuckles from the day he walks out (not inside the prison)
+      else if (def.id === 'dez' && melee === 'fists' && (items.brassKnuckles || this.missionId !== 'prologue_prison')) melee = 'brassKnuckles';
       a.equip(def.weapons ?? p.weapons, melee);
       if (items.ammoBox && a.weapons.length) a.weapons.forEach((w) => w.addMagazine());
       a.joined = !def.joinFlag || session.flag(def.joinFlag);
@@ -691,7 +692,13 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   }
 
   meleeAttack(a: Actor, w: WeaponState): void {
-    a.punchUntil = this.time.now + 230;
+    a.punchUntil = this.time.now + PUNCH_MS;
+    audio.whoosh();
+    // The blow lands when the arm is fully out, not on the click.
+    this.time.delayedCall(PUNCH_HIT_MS, () => { if (a.alive && a.active) this.landBlow(a, w); });
+  }
+
+  private landBlow(a: Actor, w: WeaponState): void {
     const range = (w.def.range ?? 30) + 14;
     const isCrew = a.faction === 'crew';
     const pool = isCrew ? this.enemies.filter((e) => e.alive && !['down', 'fled', 'dead'].includes(e.state)) : this.crew();
@@ -702,15 +709,13 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       const diff = Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y) - a.aim));
       if (d < range && diff < 1.2 && d < bd) { bd = d; best = t; }
     }
-    // swing arc visual
-    const g = this.add.graphics().setDepth(DARK_DEPTH + 3);
-    g.lineStyle(2, 0xe8dcc0, 0.6).beginPath().arc(a.x, a.y + 8, 20, a.aim - 0.7, a.aim + 0.7).strokePath();
-    this.tweens.add({ targets: g, alpha: 0, duration: 140, onComplete: () => g.destroy() });
     for (const c of this.crates) {
       if (c.img.active && Phaser.Math.Distance.Between(a.x, a.y + 8, c.img.x, c.img.y) < range) this.damageCrate(c, w.def.damage * 0.5);
     }
-    if (!best) { audio.whoosh(); return; }
+    if (!best) return;
     audio.punch();
+    const brass = w.id === 'brassKnuckles';
+    this.impact((a.x + best.x) / 2, (a.y + best.y) / 2 + 6, brass);
     if (isCrew && !best.aware && (w.def.takedown || a.charId === 'julian') && best.state !== 'surrender') {
       this.knockOut(best);
       return;
@@ -722,6 +727,25 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       (best.body as Phaser.Physics.Arcade.Body).setVelocity(Math.cos(ang) * kb, Math.sin(ang) * kb);
       best.stunnedUntil = this.time.now + 260;
     }
+  }
+
+  /** A punch connecting: a starburst at the point of contact, a tiny hit-stop and a shake. */
+  private impact(x: number, y: number, brass: boolean): void {
+    const g = this.add.graphics().setDepth(DARK_DEPTH + 3).setPosition(x, y);
+    const color = brass ? 0xffd860 : 0xfff4dc;
+    g.fillStyle(color, 1);
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * Math.PI * 2 + 0.2;
+      const len = k % 2 ? 5 : 9;
+      g.fillTriangle(Math.cos(ang) * len, Math.sin(ang) * len, Math.cos(ang + 0.5) * 2, Math.sin(ang + 0.5) * 2, Math.cos(ang - 0.5) * 2, Math.sin(ang - 0.5) * 2);
+    }
+    g.fillStyle(0xffffff, 1).fillCircle(0, 0, 2.5);
+    g.setScale(0.5);
+    this.tweens.add({ targets: g, scale: 1.3, alpha: 0, duration: 170, ease: 'Quad.out', onComplete: () => g.destroy() });
+    this.cameras.main.shake(70, brass ? 0.005 : 0.003);
+    // hit-stop: freeze the world for a beat so the blow reads
+    this.physics.world.pause();
+    this.time.delayedCall(45, () => this.physics.world.resume());
   }
 
   private knockOut(e: Actor): void {

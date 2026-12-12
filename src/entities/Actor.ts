@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { bloodVariant, heldWeaponKey } from '../systems/sprites';
+import { bloodVariant, heldWeaponKey, PUNCH_FRAMES } from '../systems/sprites';
 import { WeaponState } from './Weapon';
 import type { CharacterId } from '../core/types';
 
@@ -7,6 +7,10 @@ export type Faction = 'crew' | 'cop' | 'ferro' | 'outfit' | 'fed' | 'npc';
 export type EnemyState = 'idle' | 'patrol' | 'combat' | 'retreat' | 'surrender' | 'down' | 'dead' | 'fled';
 
 /** Any character on the map: player characters, enemies, NPCs and cutscene actors. */
+/** How long a punch animation runs; the hit lands at full extension (PUNCH_HIT_MS). */
+export const PUNCH_MS = 260;
+export const PUNCH_HIT_MS = 110;
+
 export class Actor extends Phaser.Physics.Arcade.Sprite {
   faction: Faction;
   hp = 100;
@@ -143,7 +147,14 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     const back = face === 'back' && this.texture.frameTotal > 14;
     this.setFlipX(face === 'left');
     this.setDepth(this.feetY);
-    if (punching) { this.anims.stop(); this.setFrame(time < this.punchUntil - 140 ? 8 : 9); }
+    if (punching) {
+      // wind-up, half-way, full extension (held), then back through half-way
+      const t = PUNCH_MS - (this.punchUntil - time);
+      const stage = t < 70 ? 0 : t < 110 ? 1 : t < 200 ? 2 : 1;
+      const set = this.melee?.id === 'brassKnuckles' && this.texture.frameTotal > 17 ? PUNCH_FRAMES.brass : PUNCH_FRAMES.bare;
+      this.anims.stop();
+      this.setFrame(this.texture.frameTotal > 14 ? set[stage] : stage ? 9 : 8);
+    }
     else if (moving && this.alive && this.state !== 'surrender') this.anims.play(this.texture.key + (back ? '_walkb' : front ? '_walkf' : '_walk'), true);
     else { this.anims.stop(); this.setFrame(back ? 10 : front ? 4 : 0); }
     const hasGun = !punching && this.weapons.length > 0 && this.alive && !['surrender', 'down'].includes(this.state) && this.faction !== 'npc';

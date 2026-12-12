@@ -80,7 +80,7 @@ function sideRows(s: PixelSprite, rows: string[]): string[] {
  * middle and swings, and the legs scissor. `pose`: 0 legs together, 1 stride, 2 stride with the arm
  * swung the other way. Falls back to the plain profile head when the sprite has no readable face.
  */
-function profileRows(s: PixelSprite, rows: string[], pose: number): string[] {
+function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [string, string]): string[] {
   const side = sideRows(s, rows);
   const H = rows.length;
   const W = rows[0].length;
@@ -135,17 +135,37 @@ function profileRows(s: PixelSprite, rows: string[], pose: number): string[] {
   }
   const ay = Math.min(torsoEnd - 1, torsoStart + 2);
   const set = (x: number, y: number, c: string): void => { if (x >= 0 && x < W && y >= 0 && y < H) out[y][x] = c; };
+  // A fist: a skin-colored box with an outline. Brass knuckles cover its front face, with a glint on top.
+  const fist = (x0: number, y0: number, size: number, frontRight: boolean): void => {
+    for (let dx = -1; dx <= size; dx++) for (let dy = -1; dy <= size; dy++) {
+      const inside = dx >= 0 && dx < size && dy >= 0 && dy < size;
+      if (!inside && (dx === -1 || dx === size) && (dy === -1 || dy === size)) continue; // rounded corners
+      set(x0 + dx, y0 + dy, inside ? skin : outline);
+    }
+    if (brass) {
+      const fx = frontRight ? x0 + size - 1 : x0;
+      for (let dy = 0; dy < size; dy++) set(fx, y0 + dy, brass[0]);
+      set(fx, y0, brass[1]);
+    }
+  };
+  const arm = (x0: number, x1: number, y: number, thick: boolean): void => {
+    for (let x = x0; x <= x1; x++) {
+      set(x, y - 1, outline); set(x, y, coat);
+      if (thick) { set(x, y + 1, coat); set(x, y + 2, outline); } else set(x, y + 1, outline);
+    }
+  };
   if (pose === 3) {
-    // wind-up: fist pulled back behind the body at shoulder height
-    for (let x = backX - 2; x <= armX; x++) { set(x, ay - 1, outline); set(x, ay + 1, outline); set(x, ay, coat); }
-    set(backX - 3, ay - 1, outline); set(backX - 3, ay + 1, outline);
-    set(backX - 3, ay, outline); set(backX - 2, ay, skin); set(backX - 1, ay, skin);
+    // wind-up: elbow bent, fist cocked just behind the shoulder
+    arm(backX - 1, armX, ay, false);
+    fist(backX - 3, ay - 2, 2, false);
   } else if (pose === 4) {
-    // punch: the arm shoots straight out in front, fist at the end
-    const reach = frontX + 4;
-    for (let x = armX; x <= reach; x++) { set(x, ay - 1, outline); set(x, ay + 1, outline); set(x, ay, coat); }
-    set(reach - 1, ay, skin); set(reach, ay, skin); set(reach - 1, ay - 1, skin); set(reach, ay - 1, skin);
-    set(reach + 1, ay - 1, outline); set(reach + 1, ay, outline); set(reach - 1, ay - 2, outline); set(reach, ay - 2, outline);
+    // half-way out
+    arm(armX, frontX + 1, ay, false);
+    fist(frontX + 2, ay - 1, 2, true);
+  } else if (pose === 5) {
+    // full extension: a straight, thick arm and a big fist
+    arm(armX, frontX + 2, ay, true);
+    fist(frontX + 3, ay - 1, 3, true);
   } else {
     // the near arm: a dark sleeve seam down the middle of the torso with a hand at the bottom
     const swing = pose === 1 ? 1 : pose === 2 ? -1 : 0;
@@ -172,7 +192,16 @@ function profileRows(s: PixelSprite, rows: string[], pose: number): string[] {
   };
   if (pose === 0 || pose === 3) { drawLeg(hc - 1); drawLeg(hc); }
   else if (pose === 4) { drawLeg(hc - 2); drawLeg(hc + 1); }
+  else if (pose === 5) { drawLeg(hc - 4); drawLeg(hc + 2); } // lunge: feet planted wide
   else { drawLeg(hc - 3); drawLeg(hc + 1); }
+  // Punches move the whole upper body: leaning back to wind up, forward into the hit.
+  const lean = pose === 3 ? -1 : pose === 5 ? 1 : 0;
+  if (lean) {
+    for (let j = 0; j < H - legRows; j++) {
+      const r = out[j];
+      out[j] = lean > 0 ? ['.', ...r.slice(0, W - 1)] : [...r.slice(1), '.'];
+    }
+  }
   return out.map((r) => r.join(''));
 }
 
@@ -289,26 +318,43 @@ const POSES = [0, 1, 0, 2];
 const HOP = [0, 0, 1, 0];
 /** Side walk: stand, stride, legs together (hop), stride with the arm swung back. */
 const SIDE_POSES = [0, 1, 0, 2];
+const FRAMES = 18;
+/** Punch frames by stage (wind-up, half, full), bare-fisted and in brass knuckles. */
+export const PUNCH_FRAMES = { bare: [8, 9, 14], brass: [15, 16, 17] };
 
 /**
  * A walking character drawn at 2x into 48x48 frames, feet on the bottom edge.
- * Frames 0-3: profile facing right (stand, step, hop, step); 4-7: facing the camera; 8-9: punch (wind-up, hit); 10-13: from behind.
+ * Frames 0-3: profile facing right (stand, step, hop, step); 4-7: facing the camera; 8-9: punch wind-up and
+ * half-extension; 10-13: from behind; 14: punch at full extension; 15-17: the punch in brass knuckles.
  */
 export function makeSpriteCharacter(scene: Phaser.Scene, key: string, src: PixelSprite): void {
   if (scene.textures.exists(key)) return;
   // pad the art to the full frame width so punches and strides have room
   const padW = FW / 2;
-  const s: PixelSprite = { pal: src.pal, rows: src.rows.map((r) => {
+  const CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~';
+  const s: PixelSprite = { pal: [...src.pal, '#c8962c', '#fff0a0'], rows: src.rows.map((r) => {
     const extra = Math.max(0, padW - r.length);
     return '.'.repeat(Math.floor(extra / 2)) + r + '.'.repeat(Math.ceil(extra / 2));
   }) };
   const c = document.createElement('canvas');
-  c.width = FW * 14;
+  const brass: [string, string] = [CHARS[s.pal.length - 2], CHARS[s.pal.length - 1]];
+  c.width = FW * FRAMES;
   const back = backSprite(s);
   c.height = FH;
   const ctx = c.getContext('2d')!;
-  for (let f = 0; f < 14; f++) {
+  for (let f = 0; f < FRAMES; f++) {
     const k = f % 4;
+    if (f >= 14) {
+      // extra punch frames: 14 full hit; 15-17 wind-up / half / full in brass knuckles
+      const pose = f === 14 ? 5 : f - 12;
+      const rows = profileRows(s, s.rows, pose, f >= 15 ? brass : undefined);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(f * FW + FW / 2, FH - 2, 12, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      paint(ctx, s, f * FW + Math.floor((FW - rows[0].length * 2) / 2), FH - 1 - rows.length * 2, 2, rows);
+      continue;
+    }
     if (f >= 10) {
       const rows = stepRows(back.rows, POSES[(f - 10) % 4]);
       const hop = HOP[(f - 10) % 4] * 2;
@@ -328,7 +374,7 @@ export function makeSpriteCharacter(scene: Phaser.Scene, key: string, src: Pixel
     paint(ctx, s, f * FW + Math.floor((FW - rows[0].length * 2) / 2), FH - 1 - rows.length * 2 - hop, 2, rows);
   }
   const tex = scene.textures.addCanvas(key, c)!;
-  for (let f = 0; f < 14; f++) tex.add(f, 0, f * FW, 0, FW, FH);
+  for (let f = 0; f < FRAMES; f++) tex.add(f, 0, f * FW, 0, FW, FH);
   scene.anims.create({ key: key + '_walk', frames: [1, 2, 3, 2].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
   scene.anims.create({ key: key + '_walkf', frames: [5, 6, 7, 6].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
   scene.anims.create({ key: key + '_walkb', frames: [11, 12, 13, 12].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });

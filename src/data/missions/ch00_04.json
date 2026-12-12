@@ -72,6 +72,7 @@
     "barks": [
       { "speaker": "THUG", "text": "Carter! Nicky Ferro says welcome home.", "delay": 300 },
       { "speaker": "MO", "text": "Fists only, Dez — you're on parole! LMB to swing!", "delay": 3200 },
+      { "speaker": "DEZ", "text": "Fists. Sure. (He slides a set of brass knuckles out of his coat.)", "delay": 5600 },
       { "when": { "flag": "SOMEONE_SURRENDERED" }, "speaker": "MO", "text": "He's done, Dez. Walk up and press E to let him run.", "delay": 0 }
     ],
     "objectives": [ { "text": "Take down the Ferro thugs", "until": "CLEARED_start" } ],
