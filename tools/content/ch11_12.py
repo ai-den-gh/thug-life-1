@@ -37,8 +37,10 @@ rosa = seq(
     say('ROSA', "Good. Scared men come home. Brave ones don't.", id='scared', next='end'),
     say('ROSA', "Desmond Carter needs a lot of things. He doesn't need you dying for them.", id='dez', next='end'),
     say('ROSA', "You already do, you stupid boy. You already do.", id='proud', next='end'),
-    say('ROSA', "Go see your friends. And that Kowalski girl - take her dancing. Don't tell her goodbye in a kitchen.", id='end',
-        effects=fx(['CH11_ROSA'])),
+    say('ROSA', "Go see your friends. And that Kowalski girl - take her dancing. Don't tell her goodbye in a kitchen.", id='end'),
+    ('NARRATOR', "She takes a record from the shelf. Glenn Miller. Still in its paper sleeve."),
+    say('ROSA', "I bought it for your birthday. Give it to her instead. A girl should have something to play while she waits.",
+        effects=fx(['CH11_ROSA', 'GIFT_LENA'])),
 )
 
 m = Map(30, 12, '.')

@@ -109,9 +109,20 @@
    "end": {
     "speaker": "ROSA",
     "text": "Go see your friends. And that Kowalski girl - take her dancing. Don't tell her goodbye in a kitchen.",
+    "next": "n7"
+   },
+   "n7": {
+    "speaker": "NARRATOR",
+    "text": "She takes a record from the shelf. Glenn Miller. Still in its paper sleeve.",
+    "next": "n8"
+   },
+   "n8": {
+    "speaker": "ROSA",
+    "text": "I bought it for your birthday. Give it to her instead. A girl should have something to play while she waits.",
     "effects": {
      "flags": {
-      "CH11_ROSA": true
+      "CH11_ROSA": true,
+      "GIFT_LENA": true
      }
     }
    }
