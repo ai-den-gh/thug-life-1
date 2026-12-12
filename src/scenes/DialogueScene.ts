@@ -133,7 +133,7 @@ export class DialogueScene extends Phaser.Scene {
       this.shown = Math.min(this.full.length, this.shown + delta * 0.06);
       if (Math.floor(this.shown) !== before) {
         this.bodyText.setText(this.full.slice(0, Math.floor(this.shown)));
-        if (before % 3 === 0) audio.blip();
+        if (before % 2 === 0 && this.full[before] !== ' ') audio.voice(this.runner.current?.speaker);
       }
       if (this.shown >= this.full.length && this.runner.hasChoices()) this.showChoices();
     } else if (!this.runner.hasChoices()) {

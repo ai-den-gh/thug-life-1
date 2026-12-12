@@ -167,19 +167,18 @@ function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [stri
     fist(frontX + 2, ay - 1, 2, true);
   } else if (pose === 5) {
     // full extension: a straight, thick arm and a big fist
-    arm(armX, frontX + 2, ay, true);
-    fist(frontX + 3, ay - 1, 3, true);
+    arm(armX, frontX + 2, ay, false);
+    fist(frontX + 3, ay - 1, 2, true);
   } else if (pose >= 6) {
     // film rig: the near arm is left off and drawn as a separate piece that turns at the shoulder
     filmShoulder = [armX, ay];
   } else {
     // the near arm: a dark sleeve seam down the middle of the torso with a hand at the bottom
-    const swing = pose === 1 ? 1 : pose === 2 ? -1 : 0;
-    for (let j = torsoStart + 1; j < torsoEnd; j++) out[j][armX] = outline;
-    const hy = torsoEnd;
-    const hx = armX + swing;
-    if (out[hy][hx] !== undefined) out[hy][hx] = skin;
-    if (out[hy - 1][hx] !== undefined && swing) out[hy - 1][hx] = outline;
+    // the arm swings against the near leg: back when it steps forward, forward when it's behind
+    const swing = pose === 1 ? -1 : pose === 2 ? 1 : 0;
+    const span = Math.max(1, torsoEnd - torsoStart - 2);
+    for (let j = torsoStart + 1; j < torsoEnd; j++) set(armX + Math.round(swing * 2 * (j - torsoStart - 1) / span), j, outline);
+    set(armX + swing * 2, torsoEnd, skin);
   }
   // legs: rebuilt in profile from the trouser and shoe colors
   const leg = dom(rows[H - 3]) || coat;
@@ -196,6 +195,19 @@ function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [stri
     for (let i = x; i <= x + 2; i++) out[H - 1][i] = shoe;
     out[H - 1][x + 3] = outline;
   };
+  /** A striding leg: from the hip at x, slanting by `slope` pixels a row toward the foot. */
+  const strideLeg = (x: number, slope: number, c: string): void => {
+    for (let r = 0; r < legRows; r++) {
+      const j = H - legRows + r;
+      const xx = x + Math.round(slope * r);
+      if (j < H - 1) { set(xx - 1, j, outline); set(xx, j, c); set(xx + 1, j, c); set(xx + 2, j, outline); }
+      else { set(xx - 1, j, outline); for (let i = xx; i <= xx + 2; i++) set(i, j, shoe); set(xx + 3, j, outline); }
+    }
+  };
+  const darker = (hex: string): string => '#' + [1, 3, 5].map((k) => Math.round(parseInt(hex.slice(k, k + 2), 16) * 0.68).toString(16).padStart(2, '0')).join('');
+  const farHex = darker(col(leg));
+  if (!s.pal.includes(farHex)) s.pal.push(farHex);
+  const far = CH[s.pal.indexOf(farHex)];
   if (pose === 7) {
     // sitting: the upper body drops a row, the thighs run forward along the seat and the shins hang
     for (let j = H - 1; j > 0; j--) if (j <= H - legRows) out[j] = out[j - 1].slice();
@@ -211,7 +223,8 @@ function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [stri
   if (pose === 0 || pose === 3 || pose === 6) { drawLeg(hc - 1); drawLeg(hc); }
   else if (pose === 4) { drawLeg(hc - 2); drawLeg(hc + 1); }
   else if (pose === 5) { drawLeg(hc - 4); drawLeg(hc + 2); } // lunge: feet planted wide
-  else { drawLeg(hc - 3); drawLeg(hc + 1); }
+  else if (pose === 1) { strideLeg(hc - 1, -1, far); strideLeg(hc, 1, leg); } // near leg forward
+  else { strideLeg(hc - 1, 1, far); strideLeg(hc, -1, leg); } // near leg back
   // Punches move the whole upper body: leaning back to wind up, forward into the hit.
   const lean = pose === 3 ? -1 : pose === 5 ? 1 : 0;
   if (lean) {
@@ -384,12 +397,12 @@ function vertPunch(ctx: CanvasRenderingContext2D, rows: string[], ox: number, oy
   const sy = torso + 1;
   // where the fist ends up, and how big it is (sprite pixels)
   const fist: [number, number, number] = up
-    ? [[tr + 1, torso + 1, 3], [tr + 1, torso - 4, 3], [tr, 0, 2.5]][stage] as [number, number, number]
-    : [[tr + 1, torso - 2, 3], [tr - 1, torso + 2, 3.5], [cx - 2, torso + 2, 4.5]][stage] as [number, number, number];
+    ? [[tr + 1, torso + 1, 2], [tr + 1, torso - 4, 2], [tr, 0, 1.5]][stage] as [number, number, number]
+    : [[tr + 1, torso - 2, 2], [tr - 1, torso + 2, 2], [cx - 1, torso + 2, 2.5]][stage] as [number, number, number];
   const [fx, fy, fs] = fist;
   // the arm: a thick line of coat from the shoulder to the fist, outlined
   const steps = 10;
-  for (const [w, c] of [[3, col.outline], [2, col.coat]] as const) {
+  for (const [w, c] of [[2.5, col.outline], [1.5, col.coat]] as const) {
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const x = sx + (fx + fs / 2 - sx) * t;
@@ -688,10 +701,16 @@ export function makeFilmRig(scene: Phaser.Scene, key: string, src: PixelSprite):
     return '.'.repeat(Math.floor(extra / 2)) + r + '.'.repeat(Math.ceil(extra / 2));
   }) };
   const c = document.createElement('canvas');
-  c.width = FW * 2;
+  c.width = FW * 3;
   c.height = FH;
   const ctx = c.getContext('2d')!;
   let shoulder: [number, number] = [FW / 2, FH / 2];
+  // frame 2: sitting with their back to us (legs over the edge, out of sight)
+  {
+    const back = backSprite(s);
+    const rows = back.rows.slice(0, back.rows.length - 3);
+    paint(ctx, back, 2 * FW + Math.floor((FW - rows[0].length * 2) / 2), FH - 1 - rows.length * 2, 2, rows);
+  }
   [6, 7].forEach((pose, f) => {
     filmShoulder = null;
     const rows = profileRows(s, s.rows, pose);
@@ -708,22 +727,21 @@ export function makeFilmRig(scene: Phaser.Scene, key: string, src: PixelSprite):
   const tex = scene.textures.addCanvas(body, c)!;
   tex.add(0, 0, 0, 0, FW, FH);
   tex.add(1, 0, FW, 0, FW, FH);
+  tex.add(2, 0, 2 * FW, 0, FW, FH);
   // the arm, at 2x like the body: an outlined sleeve and a fist
   const col = armColors(s);
-  const len = 8;
+  const len = 7;
   const a = document.createElement('canvas');
-  a.width = (len + 4) * 2;
-  a.height = 6 * 2;
+  a.width = (len + 3) * 2;
+  a.height = 4 * 2;
   const actx = a.getContext('2d')!;
   const px = (x: number, y: number, w: number, h: number, cc: string): void => { actx.fillStyle = cc; actx.fillRect(x * 2, y * 2, w * 2, h * 2); };
-  px(0, 1, len, 4, col.outline);
-  px(0, 2, len, 2, col.coat);
-  px(len - 1, 0, 4, 6, col.outline);
-  px(len, 1, 2, 4, col.skin);
-  px(len + 2, 1, 1, 4, col.skin);
-  px(len, 4, 3, 1, 'rgba(0,0,0,0.25)');
+  px(0, 1, len, 3, col.outline);
+  px(0, 2, len, 1, col.coat);
+  px(len - 1, 0, 4, 4, col.outline);
+  px(len, 1, 2, 2, col.skin);
   const arm = key + '_arm';
   scene.textures.addCanvas(arm, a);
-  RIGS[key] = { body, arm, shoulder, armLen: (len + 1) * 2 };
+  RIGS[key] = { body, arm, shoulder, armLen: len * 2 };
   return RIGS[key];
 }

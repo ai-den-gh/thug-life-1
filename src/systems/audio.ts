@@ -122,6 +122,24 @@ class Audio {
   hurt(): void { this.tone(220, 0.15, 'square', 0.06, 0, 900, undefined, 110); }
   click(): void { this.tone(1800, 0.03, 'square', 0.04, 0, 5000); }
   blip(): void { this.tone(660, 0.025, 'square', 0.015, 0, 3000); }
+
+  /**
+   * A synthetic voice blip for one typed character of dialogue: every speaker has their own pitch and
+   * waveform, and each blip steps around a little scale with a short electronic chirp, so a line
+   * "talks" in that person's register. `when` delays it (seconds), for bursts.
+   */
+  voice(speaker: string | undefined, when = 0): void {
+    const v = voiceOf(speaker);
+    const step = VOICE_SCALE[Math.floor(Math.random() * VOICE_SCALE.length)];
+    const f = v.base * Math.pow(2, step / 12);
+    this.tone(f, v.dur, v.wave, v.vol, when, v.cutoff, undefined, f * v.chirp);
+  }
+
+  /** A burst of voice blips: a whole line said at once (barks, captions). */
+  chatter(speaker: string | undefined, text: string): void {
+    const n = Math.min(14, Math.ceil(text.replace(/\s/g, '').length / 3));
+    for (let i = 0; i < n; i++) this.voice(speaker, i * 0.055);
+  }
   reload(): void { this.tone(900, 0.04, 'square', 0.04); this.tone(600, 0.05, 'square', 0.04, 0.12); }
   empty(): void { this.tone(1200, 0.02, 'square', 0.03); }
   pickup(): void { this.tone(523, 0.08, 'triangle', 0.08); this.tone(784, 0.12, 'triangle', 0.08, 0.07); }
@@ -186,3 +204,28 @@ class Audio {
 }
 
 export const audio = new Audio();
+
+type VoiceWave = 'square' | 'triangle' | 'sawtooth' | 'sine';
+interface Voice { base: number; wave: VoiceWave; vol: number; dur: number; cutoff: number; chirp: number }
+/** Semitone steps the blips wander over (a minor pentatonic). */
+const VOICE_SCALE = [0, 3, 5, 7, 10, 12];
+/** The main cast's voices; everyone else gets one from their name. */
+const VOICES: Record<string, Partial<Voice>> = {
+  DEZ: { base: 150, wave: 'square', cutoff: 1400 },
+  MO: { base: 260, wave: 'square', cutoff: 2600 },
+  JULIAN: { base: 210, wave: 'triangle', cutoff: 3200, chirp: 1.12 },
+  NARRATOR: { base: 120, wave: 'triangle', vol: 0.035, cutoff: 900, chirp: 1 },
+  RADIO: { base: 330, wave: 'sawtooth', vol: 0.025, cutoff: 1800, chirp: 0.94 },
+  LUCY: { base: 420, wave: 'sine', vol: 0.05 },
+  ROSA: { base: 300, wave: 'triangle' },
+  LENA: { base: 380, wave: 'triangle' },
+};
+
+function voiceOf(speaker: string | undefined): Voice {
+  const id = (speaker ?? 'NARRATOR').toUpperCase();
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const waves: VoiceWave[] = ['square', 'triangle', 'sawtooth', 'square'];
+  const base: Voice = { base: 140 + (h % 260), wave: waves[h % waves.length], vol: 0.04, dur: 0.045, cutoff: 1600 + (h % 1800), chirp: (h >> 3) % 2 ? 1.08 : 0.92 };
+  return { ...base, ...VOICES[id] };
+}

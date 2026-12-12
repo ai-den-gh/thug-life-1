@@ -827,7 +827,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     await this.letterbox(true, 160);
     const cin = this.cinema;
     const name = cin.caption(-1, 8, who.name, 0xd8343a, 2);
-    const say = (speaker: string, text: string, color: number): Txt => cin.caption(-1, HEIGHT - 19, `${speakerInfo(speaker).name}: ${text}`, color);
+    const say = (speaker: string, text: string, color: number): Txt => { audio.chatter(speaker, text); return cin.caption(-1, HEIGHT - 19, `${speakerInfo(speaker).name}: ${text}`, color); };
     const taunt = say(who.speaker, Phaser.Utils.Array.GetRandom(who.lines), 0xe8dcc0);
     raise(foe, toMe, 1500);
     await this.skippableWait(1600);

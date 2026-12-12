@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../systems/audio';
 import { HEIGHT, WIDTH } from '../config';
 import charactersData from '../data/characters.json';
 import { RADIO } from '../data/index';
@@ -236,6 +237,7 @@ export class HudScene extends Phaser.Scene {
         this.barkBg.setVisible(true);
         this.barkName.setText(sanitize(sp.name)).setTint(sp.color);
         this.barkText.setText(sanitize(next.text));
+        audio.chatter(next.speaker, next.text);
         this.barkBg.height = this.barkText.height + 16;
         this.barkUntil = time + Math.max(2600, next.text.length * 60);
       } else if (this.barkBg.visible) {

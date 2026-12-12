@@ -91,7 +91,7 @@ export class EndingScene extends Phaser.Scene {
         const full = sanitize(l);
         const t = txt(this, WIDTH / 2, SUB_Y + 12, '', 0xf4ecdc).setMaxWidth(WIDTH - 40).setOrigin(0.5, 0);
         this.layer.add(t);
-        for (let i = 0; i <= full.length; i += 2) { t.setText(full.slice(0, i)); await this.wait(16); }
+        for (let i = 0; i <= full.length; i += 2) { t.setText(full.slice(0, i)); if (full[i] && full[i] !== ' ' && i % 4 === 0) audio.voice('NARRATOR'); await this.wait(16); }
         t.setText(full);
         await this.click();
         t.destroy();
@@ -216,7 +216,7 @@ export class EndingScene extends Phaser.Scene {
   }
 
   // ================= the cast =================
-  private actor(id: string, x: number, y: number, o: { face?: 1 | -1; scale?: number; sit?: boolean; back?: boolean } = {}): Cast {
+  private actor(id: string, x: number, y: number, o: { face?: 1 | -1; scale?: number; sit?: boolean; back?: boolean; backSit?: boolean } = {}): Cast {
     let key = charKey(id);
     if (!this.textures.exists(key)) {
       const look = castLook(id);
@@ -224,6 +224,15 @@ export class EndingScene extends Phaser.Scene {
       if (look) makeCharacter(this, key, look);
     }
     const rig = o.back ? null : filmRig(this, key);
+    if (o.backSit && rig) {
+      // sitting with their back to the camera, looking where we look
+      const c = this.add.container(x, y).setScale((o.scale ?? 1) * 2);
+      const body = this.add.sprite(0, 0, rig.body, 2).setOrigin(0.5, 1);
+      c.add(body);
+      this.art.add(c);
+      this.tweens.add({ targets: body, scaleY: 1.02, duration: 1100 + ((x * 7) % 500), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      return { c, body, key, rig, face: 1, scale: (o.scale ?? 1) * 2, sitting: true };
+    }
     const scale = (o.scale ?? 1) * 2;
     const face = o.face ?? 1;
     const c = this.add.container(x, y).setScale(scale * face, scale);
@@ -425,8 +434,8 @@ export class EndingScene extends Phaser.Scene {
   private wave(a: Cast, delay: number, times = 4): void {
     if (!a.arm) return;
     this.at(delay, () => {
-      this.tweens.add({ targets: a.arm, rotation: -1.9, duration: 500, ease: 'Sine.easeOut',
-        onComplete: () => this.tweens.add({ targets: a.arm, rotation: -1.4, duration: 260, yoyo: true, repeat: times,
+      this.tweens.add({ targets: a.arm, rotation: -0.75, duration: 500, ease: 'Sine.easeOut',
+        onComplete: () => this.tweens.add({ targets: a.arm, rotation: -1.05, duration: 260, yoyo: true, repeat: times,
           onComplete: () => this.tweens.add({ targets: a.arm, rotation: HANG, duration: 700 }) }) });
     });
   }
@@ -514,15 +523,15 @@ export class EndingScene extends Phaser.Scene {
         train.add(mo);
         this.tweens.add({ targets: mo, angle: { from: -8, to: 8 }, duration: 240, yoyo: true, repeat: -1 });
         this.smokeFrom(() => [train.x + 307, 80], 380);
-        const dez = this.actor('dez', 60, 176);
-        const jul = this.actor('julian', 110, 176);
+        const dez = this.actor('dez', 40, 176);
+        const jul = this.actor('julian', 120, 176);
         // wide; close on Mo at the window; the train starts to move; back wide as it goes
         this.shot(240, 110, 1);
         this.at(1200, () => this.shot(212, 110, 2.6));
         this.at(1400, () => this.tweens.add({ targets: train, x: 600, duration: 12000, ease: 'Quad.easeIn' }));
         this.at(3600, () => this.shot(240, 110, 1.15, 0));
-        this.walk(dez, 200, 2600, 3800);
-        this.walk(jul, 250, 2600, 4000);
+        this.walk(dez, 160, 2600, 3800);
+        this.walk(jul, 270, 2600, 4000);
         this.wave(jul, 6900, 5);
         this.wave(dez, 7300, 4);
         this.face(jul, 7100, 3.2);
@@ -541,10 +550,10 @@ export class EndingScene extends Phaser.Scene {
         bulbs.forEach((b) => this.art.add(b));
         let k = 0;
         this.every(120, () => { k++; bulbs.forEach((b, i) => b.setAlpha((i + k) % 3 === 0 ? 1 : 0.25)); });
-        const dez = this.actor('dez', 120, 176); const jul = this.actor('julian', 60, 176);
-        this.walk(dez, 210, 3000, 200); this.walk(jul, 270, 3600, 200);
+        const dez = this.actor('dez', 150, 176); const jul = this.actor('julian', 50, 176);
+        this.walk(dez, 270, 3000, 200); this.walk(jul, 370, 3600, 200);
         const agents = ['fbi', 'haines', 'fbi'].map((f, i) => this.actor(f, -40 - i * 40, 180));
-        agents.forEach((a, i) => this.walk(a, 60 + i * 44, 3000, 2600 + i * 300));
+        agents.forEach((a, i) => this.walk(a, 40 + i * 56, 3000, 2600 + i * 300));
         this.shot(240, 110, 1);
         this.at(2400, () => this.shot(80, 140, 2.2, 1600));
         agents.forEach((a, i) => { if (i !== 1) { this.at(5800, () => this.arm(a, 'thompson')); this.raise(a, -0.05, 2400, 6000 + i * 250); } });
@@ -555,21 +564,31 @@ export class EndingScene extends Phaser.Scene {
         break;
       }
       case 'roof': {
-        // the garage roof at sundown: the four of them sitting on the edge
+        // the garage roof at sundown: the four of them sit on the ledge, backs to us, watching the sun go down over the lake
         const g = this.sky(0xf0a040, 0xd85a50);
-        const sun = this.add.circle(360, 96, 34, 0xffe0a0);
-        this.art.add(sun);
-        this.tweens.add({ targets: sun, y: 150, duration: 18000, ease: 'Sine.easeIn' });
-        R(0, 130, WIDTH, 30, 0x2a5a8a);
-        this.skyline(g, 140, 0x5a2a30, false);
-        R(40, 140, 400, 46, 0x8a4a2c); R(40, 140, 400, 4, 0xc8783a);
-        this.art.add(txt(this, 140, 158, 'CARTER & PRICE MOTORS', 0xf4ecdc));
+        const sun = this.add.circle(250, 92, 34, 0xffe0a0);
+        const halo = this.add.circle(250, 92, 60, 0xffd080, 0.25);
+        this.art.add([halo, sun]);
+        this.tweens.add({ targets: [sun, halo], y: 140, duration: 20000, ease: 'Sine.easeIn' });
+        R(0, 120, WIDTH, 40, 0x2a5a8a);
+        // the sun's path on the water
+        const glint = this.add.rectangle(250, 128, 40, 2, 0xffe0a0, 0.6);
+        this.art.add(glint);
+        this.every(400, () => glint.setSize(30 + Math.random() * 30, 2).setX(250 - glint.width / 2 + 20));
+        void g;
+        R(0, 118, WIDTH, 3, 0x6a3a40); // the far shore, low on the horizon
+        R(30, 150, 420, 36, 0x8a4a2c); R(30, 150, 420, 4, 0xc8783a);
         this.bird(60, 7000, 1500); this.bird(74, 8000, 2600); this.bird(48, 9000, 6000);
-        const people = [this.actor('lucy', 130, 146, { sit: true, scale: 0.8 }), this.actor('julian', 175, 146, { sit: true }), this.actor('dez', 235, 146, { sit: true }), this.actor('mo', 300, 146, { sit: true, face: -1 })];
-        // their faces one by one, then out to the sun going down
-        people.forEach((p, i) => this.face(p, i * 1700, 3));
-        this.at(6800, () => this.shot(300, 110, 2.2));
-        this.at(7000, () => this.shot(260, 110, 1, 4000));
+        const people = [
+          this.actor('julian', 150, 154, { backSit: true }),
+          this.actor('lucy', 205, 154, { backSit: true, scale: 0.8 }),
+          this.actor('dez', 262, 154, { backSit: true }),
+          this.actor('mo', 330, 154, { backSit: true }),
+        ];
+        // close on the backs of their heads one by one, then out to the four of them and the sun
+        people.forEach((p, i) => this.at(i * 1500, () => this.shot(p.c.x, p.c.y - 40, 3)));
+        this.at(6000, () => this.shot(250, 110, 2.2));
+        this.at(6200, () => this.shot(240, 110, 1, 5000));
         break;
       }
       case 'stairwell': {
