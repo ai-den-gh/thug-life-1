@@ -80,6 +80,9 @@ function sideRows(s: PixelSprite, rows: string[]): string[] {
  * middle and swings, and the legs scissor. `pose`: 0 legs together, 1 stride, 2 stride with the arm
  * swung the other way. Falls back to the plain profile head when the sprite has no readable face.
  */
+/** Where the shoulder of the last film-rig pose sits, in sprite pixels (set by profileRows). */
+let filmShoulder: [number, number] | null = null;
+
 function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [string, string]): string[] {
   const side = sideRows(s, rows);
   const H = rows.length;
@@ -166,6 +169,9 @@ function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [stri
     // full extension: a straight, thick arm and a big fist
     arm(armX, frontX + 2, ay, true);
     fist(frontX + 3, ay - 1, 3, true);
+  } else if (pose >= 6) {
+    // film rig: the near arm is left off and drawn as a separate piece that turns at the shoulder
+    filmShoulder = [armX, ay];
   } else {
     // the near arm: a dark sleeve seam down the middle of the torso with a hand at the bottom
     const swing = pose === 1 ? 1 : pose === 2 ? -1 : 0;
@@ -190,7 +196,19 @@ function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [stri
     for (let i = x; i <= x + 2; i++) out[H - 1][i] = shoe;
     out[H - 1][x + 3] = outline;
   };
-  if (pose === 0 || pose === 3) { drawLeg(hc - 1); drawLeg(hc); }
+  if (pose === 7) {
+    // sitting: the upper body drops a row, the thighs run forward along the seat and the shins hang
+    for (let j = H - 1; j > 0; j--) if (j <= H - legRows) out[j] = out[j - 1].slice();
+    out[0] = out[0].map(() => '.');
+    for (let i = 0; i < W; i++) { out[H - 2][i] = '.'; out[H - 1][i] = '.'; }
+    for (let i = hc - 2; i <= hc + 4; i++) { out[H - 2][i] = leg; out[H - 1][i] = outline; }
+    out[H - 2][hc - 3] = outline;
+    out[H - 2][hc + 5] = outline;
+    out[H - 1][hc + 3] = shoe; out[H - 1][hc + 4] = shoe; out[H - 1][hc + 5] = outline;
+    if (filmShoulder) filmShoulder = [filmShoulder[0], filmShoulder[1] + 1];
+    return out.map((r) => r.join(''));
+  }
+  if (pose === 0 || pose === 3 || pose === 6) { drawLeg(hc - 1); drawLeg(hc); }
   else if (pose === 4) { drawLeg(hc - 2); drawLeg(hc + 1); }
   else if (pose === 5) { drawLeg(hc - 4); drawLeg(hc + 2); } // lunge: feet planted wide
   else { drawLeg(hc - 3); drawLeg(hc + 1); }
@@ -651,3 +669,61 @@ export function bloodVariant(scene: Phaser.Scene, key: string, level: number, mu
   return vkey;
 }
 
+
+
+/** A character set up for the ending films: where their shoulder is, and how long their arm is (frame pixels). */
+export interface FilmRig { body: string; arm: string; shoulder: [number, number]; armLen: number }
+const RIGS: Record<string, FilmRig> = {};
+
+/**
+ * The ending films' version of a character, from the side: texture `${key}_film` with frames
+ * 0 standing and 1 sitting, both without the near arm, and `${key}_arm`, that arm on its own (sleeve and
+ * fist, pointing right, pivot at its left end) so it can swing up from the shoulder with a gun in hand.
+ */
+export function makeFilmRig(scene: Phaser.Scene, key: string, src: PixelSprite): FilmRig {
+  if (RIGS[key] && scene.textures.exists(RIGS[key].body)) return RIGS[key];
+  const padW = FW / 2;
+  const s: PixelSprite = { pal: [...src.pal], rows: src.rows.map((r) => {
+    const extra = Math.max(0, padW - r.length);
+    return '.'.repeat(Math.floor(extra / 2)) + r + '.'.repeat(Math.ceil(extra / 2));
+  }) };
+  const c = document.createElement('canvas');
+  c.width = FW * 2;
+  c.height = FH;
+  const ctx = c.getContext('2d')!;
+  let shoulder: [number, number] = [FW / 2, FH / 2];
+  [6, 7].forEach((pose, f) => {
+    filmShoulder = null;
+    const rows = profileRows(s, s.rows, pose);
+    const ox = f * FW + Math.floor((FW - rows[0].length * 2) / 2);
+    const oy = FH - 1 - rows.length * 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(f * FW + FW / 2, FH - 2, 12, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    paint(ctx, s, ox, oy, 2, rows);
+    if (f === 0 && filmShoulder) shoulder = [ox + (filmShoulder[0] + 0.5) * 2, oy + (filmShoulder[1] + 0.5) * 2];
+  });
+  const body = key + '_film';
+  const tex = scene.textures.addCanvas(body, c)!;
+  tex.add(0, 0, 0, 0, FW, FH);
+  tex.add(1, 0, FW, 0, FW, FH);
+  // the arm, at 2x like the body: an outlined sleeve and a fist
+  const col = armColors(s);
+  const len = 8;
+  const a = document.createElement('canvas');
+  a.width = (len + 4) * 2;
+  a.height = 6 * 2;
+  const actx = a.getContext('2d')!;
+  const px = (x: number, y: number, w: number, h: number, cc: string): void => { actx.fillStyle = cc; actx.fillRect(x * 2, y * 2, w * 2, h * 2); };
+  px(0, 1, len, 4, col.outline);
+  px(0, 2, len, 2, col.coat);
+  px(len - 1, 0, 4, 6, col.outline);
+  px(len, 1, 2, 4, col.skin);
+  px(len + 2, 1, 1, 4, col.skin);
+  px(len, 4, 3, 1, 'rgba(0,0,0,0.25)');
+  const arm = key + '_arm';
+  scene.textures.addCanvas(arm, a);
+  RIGS[key] = { body, arm, shoulder, armLen: (len + 1) * 2 };
+  return RIGS[key];
+}

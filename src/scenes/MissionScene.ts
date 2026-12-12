@@ -808,22 +808,52 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const who = STANDOFF[faction] ?? STANDOFF.ferro;
     audio.punch();
     cam.flash(120, 255, 240, 220);
-    // zoom in as far as keeps both of them comfortably in frame
-    const fit = Math.min(WIDTH * 0.7 / Math.max(1, Math.abs(me.x - foe.x)), (HEIGHT - 80) / Math.max(1, Math.abs(me.y - foe.y) + 40));
-    void this.camGlide((me.x + foe.x) / 2, (me.y + foe.y) / 2 + 4, Phaser.Math.Clamp(fit, 1, 1.6), 260, 'Quad.easeOut');
+    cam.stopFollow();
+    // Both guns start pointing at the floor and come up slowly: theirs during the taunt, yours during the answer.
+    const toFoe = Phaser.Math.Angle.Between(me.x, me.y, foe.x, foe.y);
+    const toMe = Phaser.Math.Angle.Between(foe.x, foe.y, me.x, me.y);
+    const lowered = (ang: number): number => (Math.cos(ang) >= 0 ? 1.25 : Math.PI - 1.25);
+    const raise = (a: Actor, to: number, ms: number): void => {
+      const from = lowered(to);
+      const d = Phaser.Math.Angle.Wrap(to - from);
+      a.aim = from;
+      const o = { v: 0 };
+      this.tweens.add({ targets: o, v: 1, duration: ms, ease: 'Sine.easeInOut', onUpdate: () => { a.aim = from + d * o.v; } });
+    };
+    me.aim = lowered(toFoe);
+    foe.aim = lowered(toMe);
+    // close on them
+    cam.setZoom(2.4).centerOn(foe.x, foe.y);
     await this.letterbox(true, 160);
     const cin = this.cinema;
     const name = cin.caption(-1, 8, who.name, 0xd8343a, 2);
     const say = (speaker: string, text: string, color: number): Txt => cin.caption(-1, HEIGHT - 19, `${speakerInfo(speaker).name}: ${text}`, color);
     const taunt = say(who.speaker, Phaser.Utils.Array.GetRandom(who.lines), 0xe8dcc0);
-    await this.skippableWait(1100);
+    raise(foe, toMe, 1500);
+    await this.skippableWait(1600);
     taunt.destroy();
+    // cut: close on you
+    cam.setZoom(2.4).centerOn(me.x, me.y);
     const meId = me.charId ?? 'dez';
     const back = say(meId.toUpperCase(), Phaser.Utils.Array.GetRandom(COMEBACKS[meId] ?? COMEBACKS.dez), 0xffb347);
-    await this.skippableWait(900);
+    raise(me, toFoe, 1200);
+    await this.skippableWait(1300);
     back.destroy();
     name.destroy();
     cin.clearCaptions();
+    // cut: both of them; they shoot first, and it goes past you
+    const fit = Math.min(WIDTH * 0.7 / Math.max(1, Math.abs(me.x - foe.x)), (HEIGHT - 80) / Math.max(1, Math.abs(me.y - foe.y) + 40));
+    cam.setZoom(Phaser.Math.Clamp(fit, 1, 1.6)).centerOn((me.x + foe.x) / 2, (me.y + foe.y) / 2 + 4);
+    foe.aim = toMe;
+    me.aim = toFoe;
+    const w = foe.weapons[foe.weaponIndex];
+    if (w && !w.def.melee) {
+      await this.skippableWait(350);
+      this.fire(foe, w, toMe + (Math.random() < 0.5 ? -0.2 : 0.2), 0);
+      cam.flash(60, 255, 250, 230);
+      cam.shake(180, 0.008);
+    }
+    await this.skippableWait(450);
     await Promise.all([this.camGlide(me.x, me.y, 1, 220, 'Quad.easeIn'), this.letterbox(false, 220)]);
     cam.setZoom(1);
     cam.startFollow(me, true, 0.12, 0.12);
