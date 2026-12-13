@@ -1697,7 +1697,10 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     return new Promise((resolve) => {
       this.scene.pause();
       this.scene.pause('Hud');
+      // the crosshair is the HUD's, and the HUD is paused: show the real pointer for the board or the counter
+      this.input.setDefaultCursor('default');
       this.scene.launch(key, { ...data, mode: 'overlay', parent: 'Mission', onDone: () => {
+        this.input.setDefaultCursor('none');
         this.scene.resume();
         this.scene.resume('Hud');
         resolve();
