@@ -63,8 +63,13 @@ export class MinigameScene extends Phaser.Scene {
 
   // ---------------- chess ----------------
   private chess(): void {
-    const g = games.chess;
+    // a fresh board every game: the puzzle data itself is never moved
+    const g = { ...games.chess, puzzles: games.chess.puzzles.map((p) => ({ ...p, pieces: { ...(p.pieces as unknown as Record<string, string>) } })) };
     txt(this, 10, 8, g.title.toUpperCase(), 0xffb347, 2);
+    txt(this, 10, 62, 'Click a white', 0x8a8070);
+    txt(this, 10, 71, 'piece, then its', 0x8a8070);
+    txt(this, 10, 80, 'square. Or drag.', 0x8a8070);
+    txt(this, 10, 96, 'ESC: stop playing', 0x8a8070);
     this.talk(g.intro);
     const S = 22;
     const ox = (WIDTH - S * 8) / 2;
@@ -102,11 +107,31 @@ export class MinigameScene extends Phaser.Scene {
       pieces.push(txt(this, 10, 42, `Solved: ${solved}`, 0x9fc27a));
     };
     draw();
-    this.input.on('pointerdown', async (p: Phaser.Input.Pointer) => {
+    let done = false;
+    const squareAt = (p: Phaser.Input.Pointer): string | null => {
       const f = Math.floor((p.x - ox) / S);
       const r = 7 - Math.floor((p.y - oy) / S);
-      if (f < 0 || f > 7 || r < 0 || r > 7) return;
-      const name = sq(f, r);
+      return f < 0 || f > 7 || r < 0 || r > 7 ? null : sq(f, r);
+    };
+    // walk away from the board any time: what you solved still counts
+    this.keyHandler = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || done) return;
+      done = true;
+      this.input.removeAllListeners('pointerdown');
+      this.input.removeAllListeners('pointerup');
+      this.finish(solved >= g.puzzles.length ? (g.done as Effects) : undefined);
+    };
+    this.input.keyboard?.on('keydown', this.keyHandler);
+    // drag: let go on another square and it's a move
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const name = squareAt(p);
+      if (sel && name && name !== sel && !done) void play(name);
+    });
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      const name = squareAt(p);
+      if (name && !done) void play(name);
+    });
+    const play = async (name: string): Promise<void> => {
       const pz = g.puzzles[puzzle];
       const pcs = pz.pieces as unknown as Record<string, string>;
       if (!sel) {
@@ -129,7 +154,9 @@ export class MinigameScene extends Phaser.Scene {
         this.input.enabled = true;
         puzzle++;
         if (puzzle >= g.puzzles.length) {
+          done = true;
           this.input.removeAllListeners('pointerdown');
+          this.input.removeAllListeners('pointerup');
           await this.lines(g.outro);
           this.finish(g.done as Effects);
           return;
@@ -141,7 +168,7 @@ export class MinigameScene extends Phaser.Scene {
         this.talk({ speaker: 'LUCY', text: `Nope. ${pz.hint}` });
         draw();
       }
-    });
+    };
   }
 
   private wait(ms: number): Promise<void> { return new Promise((r) => this.time.delayedCall(ms, r)); }
