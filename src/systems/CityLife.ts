@@ -79,6 +79,13 @@ export class CityLife {
 
     // the buildings themselves: rooftops and street fronts over the plain wall tiles; lit windows glow
     s.lamps.push(...drawCityBuildings(s, city.buildings, s.m.district));
+    // the ground under a building is never seen: stop drawing it (it still blocks)
+    for (const b of city.buildings) {
+      for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) {
+        const t = s.layer.getTileAt(x, y);
+        if (t) t.visible = false;
+      }
+    }
     drawRoadMarkings(s);
     this.lightsG = s.add.graphics().setDepth(STREET_ROWS * TILE + 100);
 
