@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { bloodVariant, heldWeaponKey, PUNCH_FRAMES } from '../systems/sprites';
+import { handKey } from '../systems/textures';
 import { WeaponState } from './Weapon';
 import type { CharacterId } from '../core/types';
 
@@ -19,9 +20,14 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
   aim = 0;
   weapons: WeaponState[] = [];
   weaponIndex = 0;
+  /** The gun is put away (X): out of sight, and a click throws a punch instead. */
+  holstered = false;
   melee: WeaponState | null = null;
   gun: Phaser.GameObjects.Image;
   gun2: Phaser.GameObjects.Image;
+  /** Fists on the gun: the grip hand, and the other hand on a long gun's barrel (or on the second pistol). */
+  hand!: Phaser.GameObjects.Image;
+  hand2!: Phaser.GameObjects.Image;
   stunnedUntil = 0;
   hurtUntil = 0;
   baseKey: string;
@@ -121,11 +127,17 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     body.setSize(16, 24).setOffset((this.width - 16) / 2, this.height - 26);
     this.gun = scene.add.image(x, y, 'gun').setOrigin(0, 0.5).setVisible(false);
     this.gun2 = scene.add.image(x, y, 'gun').setOrigin(0, 0.5).setVisible(false);
+    const hk = handKey(scene, key);
+    this.hand = scene.add.image(x, y, hk).setVisible(false);
+    this.hand2 = scene.add.image(x, y, hk).setVisible(false);
   }
 
   get alive(): boolean { return this.hp > 0 && this.state !== 'dead' && !(this.faction === 'crew' && this.state === 'down'); }
   get feetY(): number { return this.y + 16; }
-  get weapon(): WeaponState | null { return this.weapons[this.weaponIndex] ?? this.melee; }
+  get weapon(): WeaponState | null { return (this.holstered ? null : this.weapons[this.weaponIndex]) ?? this.melee; }
+
+  /** Is a gun out where people can see it? */
+  get armed(): boolean { return !this.holstered && this.weapons.length > 0 && this.alive; }
   /** Point bullets come from / are aimed at. */
   get centerY(): number { return this.y + 4; }
   get hostile(): boolean {
@@ -180,10 +192,21 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     }
     else if (moving && this.alive && this.state !== 'surrender') this.anims.play(this.texture.key + (back ? '_walkb' : front ? '_walkf' : '_walk'), true);
     else { this.anims.stop(); this.setFrame(back ? 10 : front ? 4 : 0); }
-    const hasGun = this.visible && !punching && this.weapons.length > 0 && this.alive && !['surrender', 'down'].includes(this.state) && this.faction !== 'npc';
+    const hasGun = this.visible && !punching && !this.holstered && this.weapons.length > 0 && this.alive && !['surrender', 'down'].includes(this.state) && this.faction !== 'npc';
     const w = this.weapons[this.weaponIndex];
     this.gun.setVisible(hasGun).setPosition(this.x + (left ? -5 : 5), this.y + 9).setRotation(this.aim).setDepth(this.feetY + (back ? -1 : 1)).setFlipY(left);
     this.gun2.setVisible(hasGun && !!w?.def.dual).setPosition(this.x + (left ? 4 : -4), this.y + 11).setRotation(this.aim).setDepth(this.feetY - 1).setFlipY(left);
+    // hands on the gun: one on the grip, the other on a long gun's barrel or on the second pistol
+    const long = /thompson|shotgun|springfield|sawedoff|long/.test(this.gun.texture.key);
+    const ca = Math.cos(this.aim);
+    const sa = Math.sin(this.aim);
+    const grip = this.gun.originX < 0.1 ? 2 : 0;
+    this.hand.setVisible(hasGun).setPosition(this.gun.x + ca * grip, this.gun.y + sa * grip).setDepth(this.gun.depth + 0.1);
+    if (w?.def.dual) this.hand2.setVisible(hasGun).setPosition(this.gun2.x, this.gun2.y).setDepth(this.gun2.depth + 0.1);
+    else {
+      const reach = this.gun.displayWidth * 0.42;
+      this.hand2.setVisible(hasGun && long).setPosition(this.gun.x + ca * reach, this.gun.y + sa * reach).setDepth(this.gun.depth + 0.1);
+    }
     if (time < this.hurtUntil) this.setTintFill(0xffffff);
     else if (time < this.stunnedUntil) this.setTint(0x8888cc);
     else if (this.state === 'surrender') this.setTint(0xd8d0c0);
@@ -200,6 +223,8 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
   destroy(fromScene?: boolean): void {
     this.gun?.destroy();
     this.gun2?.destroy();
+    this.hand?.destroy();
+    this.hand2?.destroy();
     this.icon?.destroy();
     super.destroy(fromScene);
   }

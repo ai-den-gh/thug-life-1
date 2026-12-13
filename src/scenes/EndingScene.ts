@@ -290,7 +290,7 @@ export class EndingScene extends Phaser.Scene {
     if (a.gun) a.gun.destroy();
     if (a.arm && a.rig) {
       a.gun = this.add.image(a.rig.armLen + 1, 0, key).setOrigin(0.25, 0.45);
-      a.arm.add(a.gun);
+      a.arm.addAt(a.gun, 0); // under the arm, so the fist closes over the grip
     } else {
       a.gun = this.add.image(6, -26, key).setOrigin(0.25, 0.45).setRotation(HANG);
       a.c.add(a.gun);

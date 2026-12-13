@@ -183,7 +183,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (this.m.fog) this.addFog();
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('W,A,S,D,SHIFT,SPACE,E,R,Q,F,H,C,TAB,ONE,TWO,THREE,ESC,UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('W,A,S,D,SHIFT,SPACE,E,R,Q,F,H,C,X,TAB,ONE,TWO,THREE,ESC,UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
+    kb.on('keydown-X', () => this.controllable() && this.toggleHolster());
     kb.on('keydown-ESC', () => this.pause());
     kb.on('keydown-TAB', () => this.cycleChar());
     kb.on('keydown-ONE', () => this.switchTo('dez'));
@@ -1324,6 +1325,14 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     }
     a.weapons.forEach((wp) => { if (wp.update(time)) audio.click(); });
     void dt;
+  }
+
+  /** Put the gun away, or take it out. */
+  toggleHolster(): void {
+    const a = this.active;
+    if (!a.weapons.length) return;
+    a.holstered = !a.holstered;
+    if (a.holstered) { audio.click(); this.hud.toast('Gun away'); } else { audio.reload(); this.hud.toast('Gun out'); }
   }
 
   private bullRushTick(a: Actor): void {

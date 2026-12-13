@@ -126,6 +126,16 @@ export class CityLife {
     this.eKey = s.input.keyboard!.addKey('E');
     this.quietSince = s.time.now;
     this.streetBounds();
+    for (const c of s.crew()) c.holstered = true;
+    // the way out of every interior: a door in the bottom wall, a mat in front of it
+    for (const r of city.rooms) {
+      const x = center(r.exit[0]);
+      const y = (r.exit[1] + 1) * TILE;
+      s.add.rectangle(x, y - TILE - 7, 30, 12, 0x7a3a2a).setDepth(-80);
+      s.add.rectangle(x, y - TILE - 7, 24, 7, 0x9a5a3a).setDepth(-80);
+      s.add.image(x, y, 'door').setOrigin(0.5, 1).setDepth(y - TILE - 14);
+      s.lamps.push({ x, y: y - TILE - 24, r: 30, a: 0.6 });
+    }
   }
 
   // ================= going inside =================
@@ -354,9 +364,15 @@ export class CityLife {
           a.setIcon('!', 0xd8343a);
           this.onEdgeUntil = time + 90000;
           this.s.hud?.bark('COP', Phaser.Utils.Array.GetRandom(["We got a body here! Somebody call it in!", 'Jesus. Get the sergeant down here.', "Nobody touch nothin'!"]));
-          // standing right there with blood on you: that's enough
-          if (me.blood > 0 && !this.driving && Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < COP_SIGHT && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) this.crime(1);
+          // standing right there with blood on you (or a gun out): that's enough
+          if ((me.blood > 0 || me.armed) && !this.driving && Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < COP_SIGHT && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) this.crime(1);
           break;
+        }
+        // a gun out on the street, in plain view: that's a fight
+        if (!this.wanted && !this.driving && !this.inside && me.armed && Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < COP_SIGHT && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) {
+          a.setIcon('!', 0xd8343a);
+          this.s.hud?.bark('COP', Phaser.Utils.Array.GetRandom(['Gun! He\'s got a gun!', 'Drop the iron! Drop it!', 'Police! Put it down - now!']));
+          this.crime(1);
         }
         // blood on the player's clothes: walk over and ask about it
         if (p.mode === 'beat' && me.blood > 0 && !this.driving && !this.wanted && !this.questioning && time - p.askedAt > 30000 &&

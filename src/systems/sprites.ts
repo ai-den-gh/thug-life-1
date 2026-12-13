@@ -684,6 +684,24 @@ export function bloodVariant(scene: Phaser.Scene, key: string, level: number, mu
 
 
 
+/**
+ * A small fist in this character's skin, for holding a gun: 3x3 sprite pixels at 2x (6x6), outlined.
+ * Texture key `hand_<skin>`.
+ */
+export function makeHand(scene: Phaser.Scene, src: PixelSprite | null): string {
+  const col = src ? armColors(src) : { skin: '#e0a878', outline: '#15121a', coat: '#555555' };
+  const key = 'hand_' + col.skin.replace('#', '');
+  if (scene.textures.exists(key)) return key;
+  const c = document.createElement('canvas');
+  c.width = 6; c.height = 6;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = col.outline; ctx.fillRect(1, 0, 4, 6); ctx.fillRect(0, 1, 6, 4);
+  ctx.fillStyle = col.skin; ctx.fillRect(1, 1, 4, 4);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(1, 4, 4, 1);
+  scene.textures.addCanvas(key, c);
+  return key;
+}
+
 /** A character set up for the ending films: where their shoulder is, and how long their arm is (frame pixels). */
 export interface FilmRig { body: string; arm: string; shoulder: [number, number]; armLen: number }
 const RIGS: Record<string, FilmRig> = {};

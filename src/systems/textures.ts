@@ -3,7 +3,7 @@ import charactersData from '../data/characters.json';
 import { DISTRICTS, TILE } from '../config';
 import { heroSprite } from './heroArt';
 import { SPRITES } from './spriteData';
-import { makeFilmRig, makeSpriteCharacter, makeSpriteVehicle, type FilmRig } from './sprites';
+import { makeFilmRig, makeHand, makeSpriteCharacter, makeSpriteVehicle, type FilmRig } from './sprites';
 
 const useSheetVehicles = true;
 
@@ -185,6 +185,11 @@ export function makeCharacter(scene: Phaser.Scene, key: string, look: CharLook):
 type LookData = { body: string; coat: string; skin: string; hat: string; hair?: string; hatStyle?: CharLook['hatStyle']; extra?: CharLook['extra']; style?: CharLook['style'] };
 
 /** Named cast members (Morrow, Ada, Lucy...) from characters.json "cast". */
+/** The fist that holds this character's gun (texture key). */
+export function handKey(scene: Phaser.Scene, key: string): string {
+  return makeHand(scene, spriteForKey(key));
+}
+
 /** The ending-film rig for a character texture key (null when it isn't drawn from the sprite sheets). */
 export function filmRig(scene: Phaser.Scene, key: string): FilmRig | null {
   const art = spriteForKey(key);
