@@ -118,6 +118,8 @@ class Audio {
       default: this.noise(0.16, 0.35 * v, 2000); this.tone(140, 0.12, 'sine', 0.25 * v, 0, 600, undefined, 60);
     }
   }
+  /** Two low thumps: lub-dub. */
+  heartbeat(): void { this.tone(62, 0.11, 'sine', 0.35, 0, 220, undefined, 40); this.tone(55, 0.12, 'sine', 0.28, 0.2, 200, undefined, 36); }
   punch(): void { this.noise(0.08, 0.3, 600); this.tone(90, 0.1, 'sine', 0.3, 0, 300, undefined, 50); }
   hurt(): void { this.tone(220, 0.15, 'square', 0.06, 0, 900, undefined, 110); }
   click(): void { this.tone(1800, 0.03, 'square', 0.04, 0, 5000); }

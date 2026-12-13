@@ -395,7 +395,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       const key = this.lookKey(def.id, def.character, def.cast, def.color, def.hat, def.speaker === 'GUARD');
       const a = new Actor(this, tileCenter(def.x), actorY(def.y), key, 'npc');
       const sc = def.cast ? (castLook(def.cast) as { scale?: number } | null)?.scale : undefined;
-      if (sc) a.setScale(sc);
+      if (sc) a.setScale(sc).setData('sc', sc);
       if (def.face !== undefined) a.setData('face', Phaser.Math.DegToRad(def.face));
       a.npcId = def.id;
       a.dialogueId = def.dialogue;
@@ -764,7 +764,11 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (foes.length) {
       const g = foes[0].group;
       const grp = foes.filter((e) => e.group === g);
-      return { x: grp.reduce((t, e) => t + e.x, 0) / grp.length, y: grp.reduce((t, e) => t + e.y, 0) / grp.length };
+      // the one standing nearest the middle of the group (the average can fall inside a wall)
+      const mx = grp.reduce((t, e) => t + e.x, 0) / grp.length;
+      const my = grp.reduce((t, e) => t + e.y, 0) / grp.length;
+      const c = grp.reduce((b, e) => (Phaser.Math.Distance.Between(e.x, e.y, mx, my) < Phaser.Math.Distance.Between(b.x, b.y, mx, my) ? e : b));
+      return { x: c.x, y: c.y };
     }
     const n = this.npcs.find((n) => n.dialogueId);
     if (n) return { x: n.x, y: n.y };
@@ -791,7 +795,11 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (this.scene.get('Hud')) this.scene.setVisible(on, 'Hud');
   }
 
-  /** Establishing shot: letterbox, the mission's title card, and a pan from the point of interest to the player. */
+  /**
+   * Establishing shot, in three cuts: a wide look at the place pushing slowly in, a close look at what
+   * matters here (the enemies, whoever you've come to see, the job), then a glide down to your character,
+   * who takes the room in. The title card fades up and the place and date type themselves out.
+   */
   private async playIntro(): Promise<void> {
     const cam = this.cameras.main;
     let ch: { id: string; title: string; date: string } | null = null;
@@ -800,31 +808,80 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.hudVisible(false);
     const cin = this.cinema;
     const place = `${this.m.district}${ch ? ' - ' + ch.date : ''}`;
+    const measure = cin.caption(0, 0, place, 0);
+    const placeW = measure.width;
+    measure.destroy();
     const card = [
       cin.caption(12, HEIGHT - 26, label, 0xffb347),
       cin.caption(12, HEIGHT - 17, this.m.title.toUpperCase(), 0xf2ece0, this.m.title.length > 36 ? 1 : 2),
-      cin.caption(12, 11, place, 0xa89c84),
     ];
-    card[2].setX(WIDTH - 12 - card[2].width);
     card.forEach((t) => t.setAlpha(0));
     const bars = this.letterbox(true, 450);
     cin.tweens.add({ targets: card, alpha: 1, duration: 500, delay: 250 });
+    this.time.delayedCall(500, () => card.push(cin.typeCaption(WIDTH - 12 - placeW, 11, place, 0xa89c84)));
     const poi = this.pointOfInterest();
     const me = this.active;
-    if (poi && Phaser.Math.Distance.Between(poi.x, poi.y, me.x, me.y) > 80) {
-      cam.stopFollow();
-      cam.centerOn(poi.x, poi.y);
-      await this.skippableWait(900);
-      await Promise.race([this.camGlide(me.x, me.y, 1, 1500), this.skippableWait(1500)]);
+    let skipped = false;
+    const shot = async (ms: number): Promise<void> => {
+      if (skipped) return;
+      const t0 = this.time.now;
+      await this.skippableWait(ms);
+      if (this.time.now - t0 < ms - 60) skipped = true;
+    };
+    const push = (from: number, to: number, ms: number): void => {
       this.tweens.killTweensOf(cam);
-    } else {
-      await bars;
-      await this.skippableWait(1700);
+      cam.setZoom(from);
+      this.tweens.add({ targets: cam, zoom: to, duration: ms, ease: 'Sine.easeOut' });
+    };
+    cam.stopFollow();
+    // 1. wide: the whole scene, pushing in
+    const far = poi && Phaser.Math.Distance.Between(poi.x, poi.y, me.x, me.y) > 80;
+    const cx = far ? (poi!.x + me.x) / 2 : me.x;
+    const cy = far ? (poi!.y + me.y) / 2 : me.y;
+    cam.centerOn(cx, cy);
+    push(0.82, 0.96, 1700);
+    await bars;
+    await shot(1250);
+    // 2. close on what matters here, drifting a little
+    if (far && !skipped) {
+      cam.centerOn(poi!.x, poi!.y);
+      push(1.65, 1.85, 1400);
+      this.tweens.add({ targets: cam, scrollX: cam.scrollX + 10, duration: 1400, ease: 'Sine.easeInOut' });
+      await shot(1150);
     }
+    // 3. down to you: you look the place over
+    if (!skipped) {
+      this.tweens.killTweensOf(cam);
+      const base = me.aim;
+      const look = { v: 0 };
+      this.tweens.add({ targets: look, v: 1, duration: 1500, ease: 'Sine.easeInOut', onUpdate: () => { me.aim = base + Math.sin(look.v * Math.PI * 2) * 0.9; } });
+      await Promise.race([this.camGlide(me.x, me.y, 1.25, 1100), shot(1100)]);
+      if (!skipped) { push(1.25, 1.12, 600); await shot(550); }
+    }
+    this.tweens.killTweensOf(cam);
+    cam.setZoom(1);
     cam.startFollow(me, true, 0.12, 0.12);
     cin.tweens.add({ targets: card, alpha: 0, duration: 300, onComplete: () => cin.clearCaptions() });
     await this.letterbox(false, 350);
     this.hudVisible(true);
+  }
+
+  /** A puff of dust at someone's feet. */
+  private dustPuff(x: number, y: number): void {
+    for (let i = 0; i < 7; i++) {
+      const d = this.add.rectangle(x + (Math.random() - 0.5) * 8, y, 2, 2, 0xb8a888, 0.8).setDepth(y + 1);
+      this.tweens.add({ targets: d, x: d.x + (Math.random() - 0.5) * 22, y: y - 3 - Math.random() * 6, alpha: 0, duration: 500 + Math.random() * 300, ease: 'Quad.easeOut', onComplete: () => d.destroy() });
+    }
+  }
+
+  /** A glint off the end of a raised gun. */
+  private glint(a: Actor): void {
+    const x = a.gun.x + Math.cos(a.aim) * a.gun.displayWidth * 0.6;
+    const y = a.gun.y + Math.sin(a.aim) * a.gun.displayWidth * 0.6;
+    const g = this.add.graphics({ x, y }).setDepth(DARK_DEPTH + 3).setBlendMode(Phaser.BlendModes.ADD);
+    g.fillStyle(0xfff6d0, 1).fillRect(-4, -0.5, 8, 1).fillRect(-0.5, -4, 1, 8).fillRect(-1, -1, 2, 2);
+    g.setScale(0.2);
+    this.tweens.add({ targets: g, scale: 1, duration: 140, yoyo: true, hold: 120, onComplete: () => g.destroy() });
   }
 
   /** A fight breaks out: freeze, zoom in on the two sides, a taunt and a comeback, then go. */
@@ -852,27 +909,40 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     };
     me.aim = lowered(toFoe);
     foe.aim = lowered(toMe);
-    // close on them
-    cam.setZoom(2.4).centerOn(foe.x, foe.y);
+    // close on them: a tilted frame, pushing in, the heart going
+    const closeUp = (a: Actor, tilt: number, ms: number): void => {
+      this.tweens.killTweensOf(cam);
+      cam.setRotation(tilt).setZoom(2.3).centerOn(a.x, a.y);
+      this.tweens.add({ targets: cam, zoom: 2.7, duration: ms, ease: 'Sine.easeIn' });
+      audio.heartbeat();
+      this.time.delayedCall(Math.min(700, ms / 2), () => audio.heartbeat());
+      this.dustPuff(a.x, a.feetY);
+    };
+    closeUp(foe, -0.05, 1700);
     await this.letterbox(true, 160);
     const cin = this.cinema;
     const name = cin.caption(-1, 8, who.name, 0xd8343a, 2);
     const say = (speaker: string, text: string, color: number): Txt => { audio.chatter(speaker, text); return cin.caption(-1, HEIGHT - 19, `${speakerInfo(speaker).name}: ${text}`, color); };
     const taunt = say(who.speaker, Phaser.Utils.Array.GetRandom(who.lines), 0xe8dcc0);
     raise(foe, toMe, 1500);
+    this.time.delayedCall(1450, () => this.glint(foe));
     await this.skippableWait(1600);
     taunt.destroy();
-    // cut: close on you
-    cam.setZoom(2.4).centerOn(me.x, me.y);
+    // cut: close on you, tilted the other way
+    closeUp(me, 0.05, 1400);
     const meId = me.charId ?? 'dez';
     const back = say(meId.toUpperCase(), Phaser.Utils.Array.GetRandom(COMEBACKS[meId] ?? COMEBACKS.dez), 0xffb347);
     raise(me, toFoe, 1200);
+    this.time.delayedCall(1150, () => this.glint(me));
     await this.skippableWait(1300);
     back.destroy();
     name.destroy();
     cin.clearCaptions();
     // cut: both of them; they shoot first, and it goes past you
     const fit = Math.min(WIDTH * 0.7 / Math.max(1, Math.abs(me.x - foe.x)), (HEIGHT - 80) / Math.max(1, Math.abs(me.y - foe.y) + 40));
+    this.tweens.killTweensOf(cam);
+    cam.setRotation(0);
+    this.cinema.speedLines(220);
     cam.setZoom(Phaser.Math.Clamp(fit, 1, 1.6)).centerOn((me.x + foe.x) / 2, (me.y + foe.y) / 2 + 4);
     foe.aim = toMe;
     me.aim = toFoe;
@@ -885,7 +955,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     }
     await this.skippableWait(450);
     await Promise.all([this.camGlide(me.x, me.y, 1, 220, 'Quad.easeIn'), this.letterbox(false, 220)]);
-    cam.setZoom(1);
+    cam.setZoom(1).setRotation(0);
     cam.startFollow(me, true, 0.12, 0.12);
     this.hudVisible(true);
     this.inCutscene = false;
@@ -925,6 +995,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
 
   meleeAttack(a: Actor, w: WeaponState): void {
     a.punchUntil = this.time.now + PUNCH_MS;
+    a.punchHand ^= 1;
     audio.whoosh();
     // The blow lands when the arm is fully out, not on the click.
     this.time.delayedCall(PUNCH_HIT_MS, () => { if (a.alive && a.active) this.landBlow(a, w); });
@@ -1714,7 +1785,13 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     n.talked = true;
     (this.active.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
     n.aim = Phaser.Math.Angle.Between(n.x, n.y, this.active.x, this.active.y);
+    const me = this.active;
+    const cam = this.cameras.main;
+    void this.camGlide((n.x + me.x) / 2, (n.y + me.y) / 2 + 2, 1.35, 450);
     await runDialogue(this, getDialogue(n.dialogueId!));
+    this.tweens.killTweensOf(cam);
+    await this.camGlide(me.x, me.y, 1, 350);
+    cam.startFollow(me, true, 0.12, 0.12);
   }
 
   private playRadio(): void {
@@ -1762,7 +1839,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       a.aim = Math.PI;
       if (def.gun) a.equip([def.gun], undefined, true);
       if (def.hidden) a.setVisible(false);
-      if (def.kneel) a.setScale(1, 0.85);
+      if (def.kneel) a.setScale(1, 0.85).setData('kneel', true);
       this.cutActors[name] = a;
     }
     for (const step of cs.steps) {
@@ -1972,6 +2049,15 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       }
     }
     for (const a of Object.values(this.cutActors)) if (a.active) a.syncVisuals(time, a.anims.isPlaying);
+    // whoever is talking bobs a little with the words
+    const speaking = this.scene.isActive('Dialogue') ? (this.registry.get('speaking') as string | null) : null;
+    for (const a of [...this.party, ...this.npcs, ...Object.values(this.cutActors)]) {
+      if (!a.active) continue;
+      const who = a.charId ? a.charId.toUpperCase() : a.kind;
+      const base = (a.getData('sc') as number | undefined) ?? 1;
+      if (speaking && who === speaking && a.alive) a.setScale(base, base * (1 + 0.06 * Math.abs(Math.sin(time / 85))));
+      else if (a.scaleY !== base && a.scaleX === base && !a.getData('kneel')) a.setScale(base);
+    }
 
     this.city?.update(time, dt, this.controllable());
     // A fight breaking out (judged only while the player is in control, so it can't slip past during the intro).

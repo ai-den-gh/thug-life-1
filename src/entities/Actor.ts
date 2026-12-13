@@ -80,6 +80,8 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
   reviveProgress = 0;
   /** Punch animation runs until this time (wind-up, then the hit frame for the last 140ms). */
   punchUntil = 0;
+  /** Which hand throws the next punch: they alternate, jab and cross. */
+  punchHand = 0;
   /** How bloodied this actor's clothes are from kills (0-3). */
   blood = 0;
 
@@ -196,9 +198,11 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
       const t = PUNCH_MS - (this.punchUntil - time);
       const stage = t < 70 ? 0 : t < 110 ? 1 : t < 200 ? 2 : 1;
       const brass = this.melee?.id === 'brassKnuckles' && this.texture.frameTotal > 17;
+      const other = this.punchHand === 1 && this.texture.frameTotal > 51;
+      const P = PUNCH_FRAMES;
       const set = vertical
-        ? (face === 'front' ? (brass ? PUNCH_FRAMES.downBrass : PUNCH_FRAMES.downBare) : (brass ? PUNCH_FRAMES.upBrass : PUNCH_FRAMES.upBare))
-        : brass ? PUNCH_FRAMES.brass : PUNCH_FRAMES.bare;
+        ? (face === 'front' ? (brass ? (other ? P.downBrassL : P.downBrass) : (other ? P.downBareL : P.downBare)) : (brass ? (other ? P.upBrassL : P.upBrass) : (other ? P.upBareL : P.upBare)))
+        : brass ? (other ? P.brassL : P.brass) : (other ? P.bareL : P.bare);
       this.anims.stop();
       this.setFrame(this.texture.frameTotal > 14 ? set[stage] : stage ? 9 : 8);
     }

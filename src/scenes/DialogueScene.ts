@@ -66,6 +66,7 @@ export class DialogueScene extends Phaser.Scene {
   }
 
   private show(): void {
+    this.registry.set('speaking', this.runner?.current?.speaker ?? null);
     const node = this.runner.current;
     if (!node) return this.close();
     const sp = speakerInfo(node.speaker);

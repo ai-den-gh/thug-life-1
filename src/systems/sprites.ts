@@ -83,7 +83,7 @@ function sideRows(s: PixelSprite, rows: string[]): string[] {
 /** Where the shoulder of the last film-rig pose sits, in sprite pixels (set by profileRows). */
 let filmShoulder: [number, number] | null = null;
 
-function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [string, string], noArm = false): string[] {
+function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [string, string], noArm = false, farPunch = false): string[] {
   const side = sideRows(s, rows);
   const H = rows.length;
   const W = rows[0].length;
@@ -119,15 +119,23 @@ function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [stri
   let armX = hc;
   let frontX = hc + 3;
   let backX = hc - 3;
-  for (let j = torsoStart; j <= torsoEnd; j++) {
-    const row = rows[j];
+  // One width for the whole torso, from its narrowest row: rows where the art's arms hang out are wider,
+  // and a profile shouldn't bulge with an arm that isn't there.
+  const innerOf = (row: string): string => {
     const a = row.search(/[^.]/);
     const b = row.length - 1 - [...row].reverse().join('').search(/[^.]/);
-    const inner = row.slice(a + 1, b);
+    return row.slice(a + 1, b);
+  };
+  let torsoW = 99;
+  for (let j = torsoStart; j <= torsoEnd; j++) torsoW = Math.min(torsoW, Math.max(4, Math.round(innerOf(rows[j]).length * 0.62)));
+  for (let j = torsoStart; j <= torsoEnd; j++) {
+    const inner = innerOf(rows[j]);
     const n = inner.length;
-    const w = Math.max(4, Math.round(n * 0.62));
+    const w = torsoW;
     const c0 = Math.max(0, Math.min(n - w, Math.floor(n / 2) + 2 - w));
-    const seg = inner.slice(c0, c0 + w);
+    // the art's own arms hang at the edges: in profile only the drawn near arm shows, so paint over
+    // any of the original arm's hand or seam that ends up in the strip
+    const seg = inner.slice(c0, c0 + w).split('').map((ch, i) => (ch === skin && j > torsoStart) || (ch === outline && i > 0 && i < w - 1) ? coat : ch).join('');
     const start = hc - Math.floor(w / 2);
     for (let i = 0; i < W; i++) out[j][i] = '.';
     out[j][start] = outline;
@@ -157,7 +165,18 @@ function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [stri
       if (thick) { set(x, y + 1, coat); set(x, y + 2, outline); } else set(x, y + 1, outline);
     }
   };
-  if (pose === 3) {
+  if (farPunch && pose >= 3 && pose <= 5) {
+    // the other hand: the far arm, a shade darker, comes from behind the chest; the near arm hangs
+    const dk = '#' + [1, 3, 5].map((k) => Math.round(parseInt(col(coat).slice(k, k + 2), 16) * 0.72).toString(16).padStart(2, '0')).join('');
+    if (!s.pal.includes(dk)) s.pal.push(dk);
+    const farCoat = CH[s.pal.indexOf(dk)];
+    const farArm = (x0: number, x1: number, y: number): void => { for (let x = x0; x <= x1; x++) { set(x, y - 1, outline); set(x, y, farCoat); set(x, y + 1, outline); } };
+    if (pose === 3) fist(frontX - 1, ay - 3, 2, true);
+    else if (pose === 4) { farArm(frontX - 1, frontX + 1, ay - 1); fist(frontX + 2, ay - 2, 2, true); }
+    else { farArm(frontX - 1, frontX + 3, ay - 1); fist(frontX + 4, ay - 2, 2, true); }
+    for (let j = torsoStart + 1; j < torsoEnd; j++) set(armX, j, outline);
+    set(armX, torsoEnd, skin);
+  } else if (pose === 3) {
     // wind-up: elbow bent, fist cocked just behind the shoulder
     arm(backX - 1, armX, ay, false);
     fist(backX - 3, ay - 2, 2, false);
@@ -349,7 +368,7 @@ const POSES = [0, 1, 0, 2];
 const HOP = [0, 0, 1, 0];
 /** Side walk: stand, stride, legs together (hop), stride with the arm swung back. */
 const SIDE_POSES = [0, 1, 0, 2];
-const FRAMES = 34;
+const FRAMES = 52;
 /** 30-33: the side walk with a gun out: the near arm is left off and drawn reaching for the gun. */
 export const ARMED_FRAMES = { stand: 30, walk: [31, 32, 33, 32], hop: 32 };
 /** Where the near shoulder is in a side frame (frame pixels, facing right), by texture key. */
@@ -360,6 +379,10 @@ export const PUNCH_FRAMES = {
   bare: [8, 9, 14], brass: [15, 16, 17],
   downBare: [18, 19, 20], downBrass: [21, 22, 23],
   upBare: [24, 25, 26], upBrass: [27, 28, 29],
+  // the other hand: 34-39 the far arm from the side, 40-51 mirrored toward and away from the camera
+  bareL: [34, 35, 36], brassL: [37, 38, 39],
+  downBareL: [40, 41, 42], downBrassL: [43, 44, 45],
+  upBareL: [46, 47, 48], upBrassL: [49, 50, 51],
 };
 
 /** Skin and coat of a front-facing sprite, for drawing an arm and fist over it. */
@@ -391,13 +414,17 @@ function armColors(s: PixelSprite): { skin: string; coat: string; outline: strin
  * grows; going away it rises past the head.
  */
 function vertPunch(ctx: CanvasRenderingContext2D, rows: string[], ox: number, oy: number, stage: number, up: boolean,
-  col: { skin: string; coat: string; outline: string }, brass: boolean): void {
+  col: { skin: string; coat: string; outline: string }, brass: boolean, otherHand = false): void {
   const H = rows.length;
   const bound = (r: string): [number, number] => [r.search(/[^.]/), r.length - 1 - r.split('').reverse().join('').search(/[^.]/)];
   const torso = H - 9;
   const [tl, tr] = bound(rows[torso]);
   const cx = (tl + tr) / 2;
-  const px = (x: number, y: number, w: number, h: number, c: string): void => { ctx.fillStyle = c; ctx.fillRect(ox + Math.round(x * 2), oy + Math.round(y * 2), Math.round(w * 2), Math.round(h * 2)); };
+  // the other hand is the same punch mirrored across the body
+  const px = (x: number, y: number, w: number, h: number, c: string): void => {
+    const xx = otherHand ? tl + tr + 1 - x - w : x;
+    ctx.fillStyle = c; ctx.fillRect(ox + Math.round(xx * 2), oy + Math.round(y * 2), Math.round(w * 2), Math.round(h * 2));
+  };
   const sx = tr - 1;
   const sy = torso + 1;
   // where the fist ends up, and how big it is (sprite pixels)
@@ -451,6 +478,35 @@ export function makeSpriteCharacter(scene: Phaser.Scene, key: string, src: Pixel
   const arm = armColors(s);
   for (let f = 0; f < FRAMES; f++) {
     const k = f % 4;
+    if (f >= 40) {
+      // the other hand, toward (40-45) or away from (46-51) the camera
+      const up = f >= 46;
+      const brassOn = (f - 40) % 6 >= 3;
+      const stage = (f - 40) % 3;
+      const spr = up ? back : s;
+      const rows = stepRows(spr.rows, 0);
+      const bob = stage === 2 ? (up ? 1 : 0) : 0;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(f * FW + FW / 2, FH - 2, 12, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const ox = f * FW + Math.floor((FW - rows[0].length * 2) / 2);
+      const oy = FH - 1 - rows.length * 2 - bob * 2;
+      paint(ctx, spr, ox, oy, 2, rows);
+      vertPunch(ctx, rows, ox, oy, stage, up, arm, brassOn, true);
+      continue;
+    }
+    if (f >= 34) {
+      // the other hand from the side: the far arm's jab, bare (34-36) or in brass (37-39)
+      const pose = 3 + (f - 34) % 3;
+      const rows = profileRows(s, s.rows, pose, f >= 37 ? brass : undefined, false, true);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(f * FW + FW / 2, FH - 2, 12, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      paint(ctx, s, f * FW + Math.floor((FW - rows[0].length * 2) / 2), FH - 1 - rows.length * 2, 2, rows);
+      continue;
+    }
     if (f >= 30) {
       // side walk with a gun out: no near arm (it's drawn reaching for the gun)
       filmShoulder = null;
