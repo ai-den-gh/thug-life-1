@@ -3,7 +3,7 @@ import charactersData from '../data/characters.json';
 import { DISTRICTS, TILE } from '../config';
 import { heroSprite } from './heroArt';
 import { SPRITES } from './spriteData';
-import { makeFilmRig, makeHand, makeSpriteCharacter, makeSpriteVehicle, type FilmRig } from './sprites';
+import { makeFilmRig, makeHand, makeSleeve, makeSpriteCharacter, makeSpriteVehicle, type FilmRig } from './sprites';
 
 const useSheetVehicles = true;
 
@@ -188,6 +188,11 @@ type LookData = { body: string; coat: string; skin: string; hat: string; hair?: 
 /** The fist that holds this character's gun (texture key). */
 export function handKey(scene: Phaser.Scene, key: string): string {
   return makeHand(scene, spriteForKey(key));
+}
+
+/** The coat sleeve for a character's arm reaching to a gun. */
+export function sleeveKey(scene: Phaser.Scene, key: string): string {
+  return makeSleeve(scene, spriteForKey(key));
 }
 
 /** The ending-film rig for a character texture key (null when it isn't drawn from the sprite sheets). */

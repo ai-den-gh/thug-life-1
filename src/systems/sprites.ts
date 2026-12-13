@@ -83,7 +83,7 @@ function sideRows(s: PixelSprite, rows: string[]): string[] {
 /** Where the shoulder of the last film-rig pose sits, in sprite pixels (set by profileRows). */
 let filmShoulder: [number, number] | null = null;
 
-function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [string, string]): string[] {
+function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [string, string], noArm = false): string[] {
   const side = sideRows(s, rows);
   const H = rows.length;
   const W = rows[0].length;
@@ -169,8 +169,8 @@ function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [stri
     // full extension: a straight, thick arm and a big fist
     arm(armX, frontX + 2, ay, false);
     fist(frontX + 3, ay - 1, 2, true);
-  } else if (pose >= 6) {
-    // film rig: the near arm is left off and drawn as a separate piece that turns at the shoulder
+  } else if (pose >= 6 || noArm) {
+    // film rig and gun in hand: the near arm is left off and drawn as a separate piece that turns at the shoulder
     filmShoulder = [armX, ay];
   } else {
     // the near arm: a dark sleeve seam down the middle of the torso with a hand at the bottom
@@ -349,7 +349,12 @@ const POSES = [0, 1, 0, 2];
 const HOP = [0, 0, 1, 0];
 /** Side walk: stand, stride, legs together (hop), stride with the arm swung back. */
 const SIDE_POSES = [0, 1, 0, 2];
-const FRAMES = 30;
+const FRAMES = 34;
+/** 30-33: the side walk with a gun out: the near arm is left off and drawn reaching for the gun. */
+export const ARMED_FRAMES = { stand: 30, walk: [31, 32, 33, 32], hop: 32 };
+/** Where the near shoulder is in a side frame (frame pixels, facing right), by texture key. */
+const SHOULDERS: Record<string, [number, number]> = {};
+export function shoulderOf(key: string): [number, number] | null { return SHOULDERS[key] ?? null; }
 /** Punch frames by stage (wind-up, half, full), bare-fisted and in brass knuckles; sideways, down and up. */
 export const PUNCH_FRAMES = {
   bare: [8, 9, 14], brass: [15, 16, 17],
@@ -446,6 +451,21 @@ export function makeSpriteCharacter(scene: Phaser.Scene, key: string, src: Pixel
   const arm = armColors(s);
   for (let f = 0; f < FRAMES; f++) {
     const k = f % 4;
+    if (f >= 30) {
+      // side walk with a gun out: no near arm (it's drawn reaching for the gun)
+      filmShoulder = null;
+      const rows = profileRows(s, s.rows, SIDE_POSES[k], undefined, true);
+      const hop = HOP[k] * 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(f * FW + FW / 2, FH - 2, hop ? 10 : 12, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const ox = Math.floor((FW - rows[0].length * 2) / 2);
+      const oy = FH - 1 - rows.length * 2 - hop;
+      paint(ctx, s, f * FW + ox, oy, 2, rows);
+      if (f === 30 && filmShoulder) SHOULDERS[key] = [ox + (filmShoulder[0] + 0.5) * 2, oy + (filmShoulder[1] + 0.5) * 2];
+      continue;
+    }
     if (f >= 18) {
       // up and down punches: 18-23 toward the camera (bare, brass), 24-29 away from it
       const up = f >= 24;
@@ -498,6 +518,7 @@ export function makeSpriteCharacter(scene: Phaser.Scene, key: string, src: Pixel
   scene.anims.create({ key: key + '_walk', frames: [1, 2, 3, 2].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
   scene.anims.create({ key: key + '_walkf', frames: [5, 6, 7, 6].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
   scene.anims.create({ key: key + '_walkb', frames: [11, 12, 13, 12].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
+  scene.anims.create({ key: key + '_walkg', frames: ARMED_FRAMES.walk.map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
 }
 
 /** A single still image of a sprite at an integer scale. */
@@ -676,7 +697,7 @@ export function bloodVariant(scene: Phaser.Scene, key: string, level: number, mu
   ctx.putImageData(img, 0, 0);
   const tex = scene.textures.addCanvas(vkey, c)!;
   for (const f of frames) tex.add(f, 0, f * fw, 0, fw, fh);
-  for (const [suffix, seq] of [['_walk', [1, 2, 3, 2]], ['_walkf', [5, 6, 7, 6]], ['_walkb', [11, 12, 13, 12]]] as const) {
+  for (const [suffix, seq] of [['_walk', [1, 2, 3, 2]], ['_walkf', [5, 6, 7, 6]], ['_walkb', [11, 12, 13, 12]], ['_walkg', [31, 32, 33, 32]]] as const) {
     if (seq.every((fr) => frames.includes(fr))) scene.anims.create({ key: vkey + suffix, frames: seq.map((frame) => ({ key: vkey, frame })), frameRate: 9, repeat: -1 });
   }
   return vkey;
@@ -762,4 +783,21 @@ export function makeFilmRig(scene: Phaser.Scene, key: string, src: PixelSprite):
   scene.textures.addCanvas(arm, a);
   RIGS[key] = { body, arm, shoulder, armLen: len * 2 };
   return RIGS[key];
+}
+
+/**
+ * A sleeve in this character's coat, for an arm reaching from the shoulder to the gun: 8x6, outlined
+ * top and bottom, pivot at its left end; stretched along x to the hand. Texture key `sleeve_<coat>`.
+ */
+export function makeSleeve(scene: Phaser.Scene, src: PixelSprite | null): string {
+  const col = src ? armColors(src) : { skin: '#e0a878', outline: '#15121a', coat: '#555555' };
+  const key = 'sleeve_' + col.coat.replace('#', '');
+  if (scene.textures.exists(key)) return key;
+  const c = document.createElement('canvas');
+  c.width = 8; c.height = 6;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = col.outline; ctx.fillRect(0, 0, 8, 6);
+  ctx.fillStyle = col.coat; ctx.fillRect(0, 2, 8, 2);
+  scene.textures.addCanvas(key, c);
+  return key;
 }

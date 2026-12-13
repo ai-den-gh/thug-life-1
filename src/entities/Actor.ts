@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { bloodVariant, heldWeaponKey, PUNCH_FRAMES } from '../systems/sprites';
-import { handKey } from '../systems/textures';
+import { ARMED_FRAMES, bloodVariant, heldWeaponKey, PUNCH_FRAMES, shoulderOf } from '../systems/sprites';
+import { handKey, sleeveKey } from '../systems/textures';
 import { WeaponState } from './Weapon';
 import type { CharacterId } from '../core/types';
 
@@ -28,6 +28,9 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
   /** Fists on the gun: the grip hand, and the other hand on a long gun's barrel (or on the second pistol). */
   hand!: Phaser.GameObjects.Image;
   hand2!: Phaser.GameObjects.Image;
+  /** Arms reaching from the shoulders to the gun: near arm to the grip, far arm to a long gun's barrel or the second pistol. */
+  arm!: Phaser.GameObjects.Image;
+  arm2!: Phaser.GameObjects.Image;
   stunnedUntil = 0;
   hurtUntil = 0;
   baseKey: string;
@@ -130,6 +133,15 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     const hk = handKey(scene, key);
     this.hand = scene.add.image(x, y, hk).setVisible(false);
     this.hand2 = scene.add.image(x, y, hk).setVisible(false);
+    const sk = sleeveKey(scene, key);
+    this.arm = scene.add.image(x, y, sk).setOrigin(0, 0.5).setVisible(false);
+    this.arm2 = scene.add.image(x, y, sk).setOrigin(0, 0.5).setVisible(false);
+  }
+
+  /** Lay an arm from (x0, y0) to (x1, y1). */
+  private reach(arm: Phaser.GameObjects.Image, x0: number, y0: number, x1: number, y1: number, depth: number): void {
+    const d = Math.max(2, Math.hypot(x1 - x0, y1 - y0));
+    arm.setVisible(true).setPosition(x0, y0).setRotation(Math.atan2(y1 - y0, x1 - x0)).setScale(d / 8, 1).setDepth(depth);
   }
 
   get alive(): boolean { return this.hp > 0 && this.state !== 'dead' && !(this.faction === 'crew' && this.state === 'down'); }
@@ -190,23 +202,57 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
       this.anims.stop();
       this.setFrame(this.texture.frameTotal > 14 ? set[stage] : stage ? 9 : 8);
     }
-    else if (moving && this.alive && this.state !== 'surrender') this.anims.play(this.texture.key + (back ? '_walkb' : front ? '_walkf' : '_walk'), true);
-    else { this.anims.stop(); this.setFrame(back ? 10 : front ? 4 : 0); }
     const hasGun = this.visible && !punching && !this.holstered && this.weapons.length > 0 && this.alive && !['surrender', 'down'].includes(this.state) && this.faction !== 'npc';
     const w = this.weapons[this.weaponIndex];
-    this.gun.setVisible(hasGun).setPosition(this.x + (left ? -5 : 5), this.y + 9).setRotation(this.aim).setDepth(this.feetY + (back ? -1 : 1)).setFlipY(left);
-    this.gun2.setVisible(hasGun && !!w?.def.dual).setPosition(this.x + (left ? 4 : -4), this.y + 11).setRotation(this.aim).setDepth(this.feetY - 1).setFlipY(left);
-    // hands on the gun: one on the grip, the other on a long gun's barrel or on the second pistol
-    const long = /thompson|shotgun|springfield|sawedoff|long/.test(this.gun.texture.key);
+    const long = !!w && /thompson|shotgun|springfield|sawedoff|long|rifle|tommy/i.test(this.gun.texture.key + w.id);
+    const dual = !!w?.def.dual;
+    // a gun out, seen from the side: the body without its swinging near arm (the arm goes to the gun)
+    const armedSide = hasGun && !punching && !front && !back && this.texture.frameTotal > 33 && !!shoulderOf(this.baseKey);
+    if (punching) { /* set above */ }
+    else if (moving && this.alive && this.state !== 'surrender') {
+      this.anims.play(this.texture.key + (back ? '_walkb' : front ? '_walkf' : armedSide ? '_walkg' : '_walk'), true);
+      // a long gun is heavy: a slower, steadier step
+      this.anims.timeScale = hasGun && long ? 0.78 : 1;
+    }
+    else { this.anims.stop(); this.setFrame(back ? 10 : front ? 4 : armedSide ? ARMED_FRAMES.stand : 0); }
     const ca = Math.cos(this.aim);
     const sa = Math.sin(this.aim);
-    const grip = this.gun.originX < 0.1 ? 2 : 0;
-    this.hand.setVisible(hasGun).setPosition(this.gun.x + ca * grip, this.gun.y + sa * grip).setDepth(this.gun.depth + 0.1);
-    if (w?.def.dual) this.hand2.setVisible(hasGun).setPosition(this.gun2.x, this.gun2.y).setDepth(this.gun2.depth + 0.1);
-    else {
-      const reach = this.gun.displayWidth * 0.42;
-      this.hand2.setVisible(hasGun && long).setPosition(this.gun.x + ca * reach, this.gun.y + sa * reach).setDepth(this.gun.depth + 0.1);
+    // the shoulders, in the world: the near one from the art, the far one a little behind it
+    const sh = shoulderOf(this.baseKey);
+    const side = this.flipX ? -1 : 1;
+    const bob = this.frame.name === String(ARMED_FRAMES.hop) ? -2 : 0;
+    let sx: number;
+    let sy = this.y + (sh ? sh[1] - this.height / 2 : 2) + bob;
+    if (front || back) sx = this.x + (ca < 0 ? -6 : 6);
+    else sx = this.x + (sh ? (sh[0] - this.width / 2) * side : 2 * side);
+    const fx = this.x + (front || back ? (ca < 0 ? 6 : -6) : -2 * side);
+    const fy = sy + 1;
+    const gunDepth = this.feetY + (back ? -1 : 1);
+    const farDepth = back ? this.feetY - 1.2 : side === Math.sign(ca || 1) ? this.feetY - 0.5 : this.feetY + 1.2;
+    let gx: number; let gy: number;
+    if (long) {
+      // stock tucked at the chest, a hand on the grip just forward of it, the other arm out along the barrel
+      gx = sx + ca * 4; gy = sy + (front || back ? 7 : 3);
+    } else {
+      // a pistol held out at arm's length
+      gx = sx + ca * 9; gy = sy + sa * 9 + 1;
     }
+    this.gun.setVisible(hasGun).setPosition(gx, gy).setRotation(this.aim).setDepth(gunDepth).setFlipY(ca < 0);
+    this.gun2.setVisible(hasGun && dual).setPosition(fx + ca * 8, fy + sa * 8 + 1).setRotation(this.aim).setDepth(farDepth).setFlipY(ca < 0);
+    // hands on the gun: one on the grip, the other on a long gun's barrel or on the second pistol
+    const grip = this.gun.originX < 0.1 ? (long ? 6 : 2) : 0;
+    const hx = gx + ca * grip;
+    const hy = gy + sa * grip;
+    this.hand.setVisible(hasGun).setPosition(hx, hy).setDepth(gunDepth + 0.1);
+    if (hasGun) this.reach(this.arm, sx, sy, hx, hy, gunDepth + 0.05); else this.arm.setVisible(false);
+    let h2: [number, number] | null = null;
+    if (dual) h2 = [this.gun2.x + ca, this.gun2.y + sa];
+    else if (long) { const r = this.gun.displayWidth * (this.gun.originX < 0.1 ? 0.6 : 0.35); h2 = [gx + ca * r, gy + sa * r]; }
+    this.hand2.setVisible(hasGun && !!h2);
+    if (hasGun && h2) {
+      this.hand2.setPosition(h2[0], h2[1]).setDepth(dual ? farDepth + 0.1 : gunDepth + 0.1);
+      this.reach(this.arm2, fx, fy, h2[0], h2[1], dual ? farDepth + 0.05 : farDepth);
+    } else this.arm2.setVisible(false);
     if (time < this.hurtUntil) this.setTintFill(0xffffff);
     else if (time < this.stunnedUntil) this.setTint(0x8888cc);
     else if (this.state === 'surrender') this.setTint(0xd8d0c0);
@@ -225,6 +271,8 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     this.gun2?.destroy();
     this.hand?.destroy();
     this.hand2?.destroy();
+    this.arm?.destroy();
+    this.arm2?.destroy();
     this.icon?.destroy();
     super.destroy(fromScene);
   }
