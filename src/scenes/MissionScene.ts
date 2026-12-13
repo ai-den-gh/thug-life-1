@@ -361,6 +361,35 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     });
   }
 
+  /** NPCs never just stand there: they pace about their spot, glancing around between steps. */
+  private npcWander(n: Actor, time: number): boolean {
+    const nb = n.body as Phaser.Physics.Arcade.Body;
+    let home = n.getData('home') as { x: number; y: number } | undefined;
+    if (!home) { home = { x: n.x, y: n.y }; n.setData('home', home); }
+    let tx = n.getData('wx') as number | undefined;
+    let ty = n.getData('wy') as number | undefined;
+    const pause = (n.getData('pause') as number | undefined) ?? 0;
+    if (time < pause) { nb.setVelocity(0, 0); n.aim += Math.sin(time / 500) * 0.01; return false; }
+    const arrived = tx === undefined || ty === undefined || Phaser.Math.Distance.Between(n.x, n.y, tx, ty) < 3;
+    const ahead = tx !== undefined && ty !== undefined && !this.walkable(n.x + Math.sign(tx - n.x) * 8, n.y + Math.sign(ty - n.y) * 8);
+    if (arrived || ahead) {
+      // the next spot: a few steps from home, somewhere you can stand
+      for (let i = 0; i < 8; i++) {
+        const x = home.x + Phaser.Math.Between(-28, 28);
+        const y = home.y + Phaser.Math.Between(-14, 14);
+        if (this.walkable(x, y) && this.los(n.x, n.y + 8, x, y + 8)) { tx = x; ty = y; break; }
+      }
+      if (tx === undefined || ty === undefined) { tx = home.x; ty = home.y; }
+      n.setData('wx', tx).setData('wy', ty);
+      // only a breath between steps, now and then
+      if (arrived && Math.random() < 0.35) { n.setData('pause', time + 300 + Math.random() * 700); nb.setVelocity(0, 0); return false; }
+    }
+    const ang = Phaser.Math.Angle.Between(n.x, n.y, tx!, ty!);
+    nb.setVelocity(Math.cos(ang) * 18, Math.sin(ang) * 18);
+    n.aim = ang;
+    return true;
+  }
+
   private spawnNpc(def: NonNullable<MissionData['npcs']>[number]): Actor {
     {
       const key = this.lookKey(def.id, def.character, def.cast, def.color, def.hat, def.speaker === 'GUARD');
@@ -1927,9 +1956,16 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     for (const n of this.npcs) {
       if (n.alive) {
         const d = Phaser.Math.Distance.Between(n.x, n.y, this.active.x, this.active.y);
-        if (d < 120 && !this.inCutscene) n.aim = Phaser.Math.Angle.Between(n.x, n.y, this.active.x, this.active.y);
-        else if (n.getData('face') !== undefined && !this.inCutscene) n.aim = n.getData('face') as number;
-        n.syncVisuals(time, false);
+        const nb = n.body as Phaser.Physics.Arcade.Body;
+        let walking = false;
+        if (this.inCutscene || !n.visible) nb.setVelocity(0, 0);
+        else if (d < 56) {
+          // somebody walks up: stop and look at them, so they can talk
+          nb.setVelocity(0, 0);
+          n.aim = Phaser.Math.Angle.Between(n.x, n.y, this.active.x, this.active.y);
+        } else walking = this.npcWander(n, time);
+        n.face = walking && Math.abs(Math.sin(n.aim)) > 0.8 ? (Math.sin(n.aim) < 0 ? 'back' : 'front') : null;
+        n.syncVisuals(time, walking);
       }
     }
     for (const a of Object.values(this.cutActors)) if (a.active) a.syncVisuals(time, a.anims.isPlaying);

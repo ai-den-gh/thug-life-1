@@ -40,7 +40,7 @@ m.fill(17, 9, 1, 2, ',')                 # opening between warehouse and office
 m.room(28, 6, 5, 6, ',')                 # Sal's private room (the safe)
 m.puts('D', (28, 8), (10, 14))            # lockable doors
 m.fill(29, 12, 4, 2, '#')                # sealed pocket
-m.puts('c', (7, 8), (8, 8), (12, 12), (6, 12), (14, 9))
+m.puts('c', (7, 8), (8, 8), (12, 12), (6, 12), (14, 9), (20, 10), (24, 10))  # cover in the office too
 m.puts('L', (6, 4), (16, 4), (26, 4))
 m.fill(1, 16, 32, 3, '_')                # back alley
 office = {
@@ -64,10 +64,10 @@ office = {
     'enemies': [
         enemy('ferro', 12, 10, patrol=[[12, 10], [12, 13], [6, 13], [6, 10]]),
         enemy('ferro', 22, 8, patrol=[[22, 8], [26, 8], [26, 13], [22, 13]]),
-        enemy('thug', 19, 12, facing=180),
+        enemy('thug', 19, 12, facing=0),
         enemy('ferro', 14, 2, patrol=[[3, 2], [30, 2]]),
-        enemy('thugBlackjack', 20, 17, patrol=[[14, 17], [30, 17]]),
-        enemy('ferroTommy', 31, 7, facing=180),
+        enemy('thugBlackjack', 22, 17, patrol=[[18, 17], [30, 17]]),
+        enemy('ferroTommy', 31, 7, facing=0),
         enemy('ferro', 32, 4, group='reinforce', when={'flag': 'CH2_ALARM'}, delay=5000, role='flanker'),
         enemy('ferroTommy', 1, 4, group='reinforce', when={'flag': 'CH2_ALARM'}, delay=6000),
         enemy('ferro', 32, 17, group='reinforce', when={'flag': 'CH2_ALARM'}, delay=7000),

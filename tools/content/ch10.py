@@ -149,7 +149,7 @@ choice = seq(
     say('NARRATOR', "Julian walks away. He doesn't look back. Dez knows he just watched a man lie to him, and that he can't prove it.",
         id='lie_end', effects=fx(['CH10_DONE'])),
     say('JULIAN', "...Three years ago Haines caught me cooking the books. Twenty years, or I talk.", id='confess'),
-    ('JULIAN', "I gave him everything. Then I met you. And Mo. And somewhere I started... lying to Haines instead of to you."),
+    ('JULIAN', "I gave him everything. He swore he only wanted Morrow. Then I met you. And Mo. And somewhere I started... lying to Haines instead of to you."),
     ('JULIAN', "Haines is going to take Morrow down whether we like it or not. If we help him on our terms, all three of us walk."),
     ('DEZ', "You're asking me to rat on Gus Morrow. The man I did eight years for."),
     ('JULIAN', "I'm asking you to let the eight years be enough, Dez."),

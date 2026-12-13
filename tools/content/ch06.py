@@ -18,13 +18,13 @@ park = {
 
 haines = seq(
     ('HAINES', "Washington is tired of carbon copies, Mr. Price. They want the master ledger. Morrow's own book. The one in his safe."),
-    ('JULIAN', "That book has every cop, alderman and judge he owns. It also has the crew's names. Dez. Mo. Mine."),
-    ('HAINES', "Then it's a very valuable book."),
-    say('JULIAN', "If that ledger goes into evidence, men I... work with go to prison for the rest of their lives.",
-        choices=[ch("They're not part of the deal, Haines.", 'deal', effects=fx(meters={'CREW_TRUST': 2})),
+    ('JULIAN', "That book has every cop, alderman and judge he owns. ...And the people who work for him. Drivers. Runners. Friends of mine."),
+    ('HAINES', "Washington wants Gus Morrow, the Ferros, and the men in uniform they pay. Your friends are small fish, Mr. Price. I don't fry small fish."),
+    say('JULIAN', "So the crew walks.",
+        choices=[ch("Your word on that, Haines.", 'deal', effects=fx(meters={'CREW_TRUST': 2})),
                  ch("Fine. I'll get it.", 'fine'),
                  ch("What if the book I bring you is... incomplete?", 'forge', effects=fx(['CH6_HINTED_FORGE']))]),
-    say('HAINES', "There is no deal except the one where you don't do twenty years. Remember that.", id='deal', next='end'),
+    say('HAINES', "You have it. Morrow and the Ferros. Nobody who just drives a car.", id='deal', next='end'),
     say('HAINES', "Good man.", id='fine', next='end'),
     say('HAINES', "Then I'd find out, Mr. Price. Eventually. I'd find out.", id='forge', next='end'),
     say('HAINES', "Morrow hosts the aldermen Friday night. The office will be empty. The safe will not.", id='end',
@@ -104,17 +104,20 @@ choice = {
 }
 
 decide = seq(
-    ('NARRATOR', "Two hundred pages. Every payoff, every alderman. And on page 141: 'D. Carter - $4,000. M. Rossi - runner. J. Price - books.'"),
-    ('JULIAN', "Haines wants the real thing. Haines can tell the real thing. Probably."),
-    ('JULIAN', "Or I copy every page by hand until sunrise and leave three names out. Forge Gus Morrow's handwriting. For a con, it's a beautiful one."),
+    ('NARRATOR', "Two hundred pages. Every payoff, every alderman. And on page 141, three lines in a cipher Julian has never seen in three years of keeping Gus Morrow's books."),
+    ('JULIAN', "Morrow's private shorthand. Probably the Mayor's nephew. Or the Mayor."),
+    ('JULIAN', "Haines said Morrow and the Ferros. Nobody small. So I hand him the real thing, every page, and trust a Fed's word."),
+    ('JULIAN', "Or I copy it out by hand until sunrise in Gus Morrow's handwriting, and leave out every line I can't read. Never hand a man a page you haven't read."),
     say('JULIAN', "(This is the choice. There's no taking it back.)",
-        choices=[ch("Give Haines the REAL ledger. Every name. Save yourself.", 'real',
+        choices=[ch("Give Haines the REAL ledger. All of it. He only wants Morrow.", 'real',
                     effects=fx(['CH6_CHOSEN'], meters={'CREW_TRUST': -10}, choices={'C1': 'REAL'})),
-                 ch("FORGE it. Leave out Dez, Mo and yourself.", 'forged',
+                 ch("FORGE a copy. Leave out the lines you can't read.", 'forged',
                     effects=fx(['CH6_CHOSEN'], meters={'CREW_TRUST': 10}, choices={'C1': 'FORGED'}))]),
-    say('JULIAN', "Twenty years is a long time. They'd understand. They'd do the same. ...Wouldn't they?", id='real', end=True),
-    say('NARRATOR', "He writes until his hand cramps. Gus Morrow's loops. Gus Morrow's slant. Three names that were never there.", id='forged'),
-    say('JULIAN', "Huh. I made a choice for someone other than myself. How strange.", end=True),
+    say('JULIAN', "Morrow and the Ferros. That's the deal. A Fed has no reason to lie to a bookkeeper.", id='real'),
+    say('NARRATOR', "Julian never cracks page 141. The Bureau will, in a week. D. Carter. M. Rossi. J. Price.", end=True),
+    say('NARRATOR', "He writes until his hand cramps. Gus Morrow's loops. Gus Morrow's slant. Page 141 comes out three lines short.", id='forged'),
+    ('JULIAN', "Whatever those three lines are, they're not Haines's business. Or mine."),
+    say('NARRATOR', "In Morrow's cipher they read: D. Carter. M. Rossi. J. Price. Julian will never know what he left out.", end=True),
 )
 
 handoff = seq(

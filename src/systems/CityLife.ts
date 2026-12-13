@@ -304,9 +304,11 @@ export class CityLife {
         if (a.icon) a.setIcon(null);
         const d = Phaser.Math.Distance.Between(a.x, a.y, p.tx, p.ty);
         if (d < 4 || body.blocked.none === false) {
-          if (!p.waitUntil) p.waitUntil = time + 400 + Math.random() * 2600;
-          body.setVelocity(0, 0);
-          if (time > p.waitUntil) { p.waitUntil = 0; this.nextStroll(p); }
+          // straight on to the next corner: people in a city keep walking
+          this.nextStroll(p);
+          const ang = Phaser.Math.Angle.Between(a.x, a.y, p.tx, p.ty);
+          body.setVelocity(Math.cos(ang) * p.speed, Math.sin(ang) * p.speed);
+          moving = p.tx !== a.x || p.ty !== a.y;
         } else {
           const ang = Phaser.Math.Angle.Between(a.x, a.y, p.tx, p.ty);
           body.setVelocity(Math.cos(ang) * p.speed, Math.sin(ang) * p.speed);
@@ -396,7 +398,7 @@ export class CityLife {
         const d = Phaser.Math.Distance.Between(a.x, a.y, p.tx, p.ty);
         if (d < 4 || body.blocked.none === false) {
           body.setVelocity(0, 0);
-          if (!p.waitUntil) p.waitUntil = time + (p.mode === 'body' ? 8000 : 600 + Math.random() * 2400);
+          if (!p.waitUntil) p.waitUntil = time + (p.mode === 'body' ? 8000 : 150 + Math.random() * 350);
           if (time > p.waitUntil) { p.waitUntil = 0; p.mode = 'beat'; a.setIcon(null); this.nextStroll(p); }
         } else {
           const ang = Phaser.Math.Angle.Between(a.x, a.y, p.tx, p.ty);
