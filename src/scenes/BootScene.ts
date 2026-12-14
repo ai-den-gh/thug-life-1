@@ -7,6 +7,10 @@ import charactersData from '../data/characters.json';
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
+  preload(): void {
+    this.load.image('logo', '/icon-512.png');
+  }
+
   create(): void {
     buildPixelFont(this);
     makeCommonTextures(this);

@@ -99,7 +99,7 @@
     "text": "(This is the choice. There's no taking it back.)",
     "choices": [
      {
-      "text": "Give Haines the REAL ledger. All of it. He only wants Morrow.",
+      "text": "SELL OUT YOUR FRIENDS  (hand Haines the real ledger)",
       "next": "real",
       "effects": {
        "flags": {
@@ -114,7 +114,7 @@
       }
      },
      {
-      "text": "FORGE a copy. Leave out the lines you can't read.",
+      "text": "PROTECT YOUR FRIENDS  (give Haines a forgery)",
       "next": "forged",
       "effects": {
        "flags": {

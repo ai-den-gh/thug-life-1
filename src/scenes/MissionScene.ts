@@ -13,7 +13,9 @@ import { castLook, charKey, makeCharacter, makeProp, makeTileset, makeVehicle } 
 import { checkCondition } from '../core/meters';
 import type { CharacterId, Condition, Effects } from '../core/types';
 import { line, runDialogue } from './DialogueScene';
-import { CityLife } from '../systems/CityLife';
+import { CityLife, type DriveDef } from '../systems/CityLife';
+import drivesData from '../data/drives.json';
+import type { Destination } from '../systems/cityMap';
 import { speakerInfo, type Txt } from '../systems/ui';
 import type { CinemaScene } from './CinemaScene';
 import { arsenalUpTo, getChapter } from '../core/flow';
@@ -141,10 +143,14 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   constructor() { super('Mission'); }
 
   // ================= setup =================
-  create(data: { id: string; next?: string }): void {
+  create(data: { id: string; next?: string; drive?: string; base?: string }): void {
     this.missionId = data.id;
     this.city = null;
-    this.m = data.id === '__city' ? cityMission(data.next!) : MISSIONS[data.id];
+    this.scripted = false;
+    const driveDef = data.drive ? (drivesData as unknown as Record<string, DriveDef>)[data.drive] : undefined;
+    this.m = data.id === '__city' ? cityMission(data.next!)
+      : data.id === '__drive' ? cityMission(data.base ?? 'payroll', driveDef!.title)
+      : MISSIONS[data.id];
     if (!this.m) throw new Error(`Unknown mission ${data.id}`);
     Object.assign(this, {
       party: [], enemies: [], npcs: [], medkits: 1, enemyTime: 1, quickDrawUntil: 0, revealUntil: 0, inCutscene: false,
@@ -207,7 +213,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     // Every mission opens on a short establishing shot, then its own opening scene and dialogue.
     this.combatWas = false;
     this.standoffAt = -99999;
-    if (data.id !== '__city') {
+    if (data.id !== '__city' && data.id !== '__drive') {
       const os = this.m.onStart;
       this.inCutscene = true;
       this.time.delayedCall(250, async () => {
@@ -218,6 +224,12 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       });
     }
     if (data.id === '__city') this.city = new CityLife(this, data.next!, MISSIONS[data.next!].title);
+    if (data.id === '__drive') {
+      this.city = new CityLife(this, data.next ?? '', data.next ? MISSIONS[data.next].title : driveDef!.title, driveDef, data.next);
+      const city = this.city;
+      this.time.delayedCall(30, () => city.startDrive());
+      this.cameras.main.fadeIn(500);
+    }
     this.scene.launch('Cinema');
     this.scene.launch('Hud', { mission: this });
     this.hud = this.scene.get('Hud') as HudScene;
@@ -426,6 +438,24 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     return key;
   }
 
+  /** A short beat across a post: out to one side and the other, perpendicular to where they face. */
+  private beatFor(x: number, y: number, facing: number): Phaser.Math.Vector2[] {
+    const axes: [number, number][] = Math.abs(Math.cos(facing)) > Math.abs(Math.sin(facing)) ? [[0, 1], [1, 0]] : [[1, 0], [0, 1]];
+    for (const [ax, ay] of axes) {
+      const reach = (dir: number): number => {
+        let n = 0;
+        while (n < 3 && this.navPassable(x + ax * dir * (n + 1), y + ay * dir * (n + 1))) n++;
+        return n;
+      };
+      const a = reach(-1);
+      const b = reach(1);
+      if (a + b < 2) continue;
+      const pt = (k: number) => new Phaser.Math.Vector2(tileCenter(x + ax * k), actorY(y + ay * k));
+      return [pt(-a), pt(0), pt(b), pt(0)];
+    }
+    return [];
+  }
+
   private spawnEnemy(def: EnemyDef): void {
     const t = ENEMIES[def.type];
     const e = new Actor(this, tileCenter(def.x), actorY(def.y), charKey(def.type), t.faction);
@@ -440,6 +470,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     e.facing = Phaser.Math.DegToRad(def.facing ?? 180);
     e.aim = e.facing;
     e.patrol = (def.patrol ?? []).map(([px, py]) => new Phaser.Math.Vector2(tileCenter(px), actorY(py)));
+    // Nobody just stands guard: without a route, they pace a short beat across their post.
+    if (e.patrol.length < 2) e.patrol = this.beatFor(def.x, def.y, e.facing);
     e.setCollideWorldBounds(true);
     this.enemyGroup.add(e);
     this.enemies.push(e);
@@ -976,6 +1008,72 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     e.gun2.destroy();
     e.setIcon(null);
     e.destroy();
+  }
+
+  /** A scripted walk is moving the player: leave their velocity alone. */
+  scripted = false;
+
+  /** Got there: letterbox, the camera finds the place, the lead walks up to it, the name comes up, fade. */
+  async arrivalScene(dest: Destination, title: string): Promise<void> {
+    this.inCutscene = true;
+    this.scripted = true;
+    this.hudVisible(false);
+    const cine = this.scene.get('Cinema') as CinemaScene;
+    void cine.bars(true, 500);
+    const cam = this.cameras.main;
+    const a = this.active;
+    const body = a.body as Phaser.Physics.Arcade.Body;
+    const tx = dest.to[0] * TILE + TILE / 2;
+    const ty = dest.to[1] * TILE + TILE / 2 - 10;
+    cam.stopFollow();
+    cam.pan((a.x + tx) / 2, (a.y + ty) / 2 - 10, 900, 'Sine.easeInOut');
+    cam.zoomTo(dest.kind === 'pier' ? 1.25 : 1.5, 900, 'Sine.easeInOut');
+    // walk there, around anything in the way
+    const feet = a.y + 10;
+    const tiles = findPath(this.cols, this.rows, (x, y) => this.navPassable(x, y), { x: Math.floor(a.x / TILE), y: Math.floor(feet / TILE) }, { x: dest.to[0], y: dest.to[1] });
+    const path = (tiles ?? [{ x: dest.to[0], y: dest.to[1] }]).map((t) => ({ x: t.x * TILE + TILE / 2, y: t.y * TILE + TILE / 2 - 10 }));
+    const t0 = this.time.now;
+    for (const p of path) {
+      await new Promise<void>((done) => {
+        const ev = this.time.addEvent({ delay: 16, loop: true, callback: () => {
+          const d = Phaser.Math.Distance.Between(a.x, a.y, p.x, p.y);
+          if (d < 4 || this.time.now - t0 > 6000) { ev.remove(); body.setVelocity(0, 0); done(); return; }
+          const ang = Phaser.Math.Angle.Between(a.x, a.y, p.x, p.y);
+          body.setVelocity(Math.cos(ang) * 70, Math.sin(ang) * 70);
+          a.aim = ang;
+          a.face = Math.abs(Math.cos(ang)) > 0.6 ? (Math.cos(ang) < 0 ? 'left' : 'right') : Math.sin(ang) < 0 ? 'back' : 'front';
+        } });
+      });
+    }
+    body.setVelocity(0, 0);
+    a.face = dest.kind === 'pier' ? 'front' : 'back';
+    if (dest.kind === 'pier') {
+      // look out over the water
+      cam.pan(tx, ty + 40, 1400, 'Sine.easeInOut');
+      cam.zoomTo(1.1, 1400, 'Sine.easeInOut');
+    } else {
+      cam.pan(tx, ty - 8, 700, 'Sine.easeInOut');
+      cam.zoomTo(1.9, 700, 'Sine.easeInOut');
+      if (dest.kind === 'door') audio.unlock();
+    }
+    if (title) {
+      const cap = cine.typeCaption(WIDTH / 2, HEIGHT - 26, title.toUpperCase(), 0xf0e0b0, 2, 45);
+      cine.time.delayedCall(3600, () => cap.active && cap.destroy());
+    }
+    await new Promise<void>((r) => this.time.delayedCall(dest.kind === 'pier' ? 2200 : 1500, () => r()));
+    if (dest.kind === 'door') this.tweens.add({ targets: a, alpha: 0, y: a.y - 6, duration: 400 });
+    cam.fadeOut(700);
+    await new Promise<void>((r) => cam.once('camerafadeoutcomplete', () => r()));
+    void cine.bars(false, 0);
+    this.scripted = false;
+  }
+
+  /** The chase caught you. */
+  failDrive(msg: string): void {
+    if (this.failed) return;
+    this.failed = true;
+    this.physics.pause();
+    this.hud.showFail(msg);
   }
 
   /** Walked into the job's marker: fade out and start the mission. */
@@ -2004,7 +2102,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       this.updateInteraction(time, dt);
     } else {
       this.prompt = null;
-      if (this.active?.body && !this.active.rushUntil) (this.active.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
+      if (this.active?.body && !this.active.rushUntil && !this.scripted) (this.active.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
     }
     if (!this.inCutscene) this.updateCompanions(time);
 
@@ -2159,7 +2257,7 @@ function distToSegment(px: number, py: number, ax: number, ay: number, bx: numbe
 /**
  * Free roam: the open city, with the lead of the next mission (and their loadout) out on the street.
  */
-function cityMission(nextId: string): MissionData {
+function cityMission(nextId: string, driveTitle?: string): MissionData {
   const next = MISSIONS[nextId];
   const city = cityMap();
   const lead = next.party.find((p) => !p.joinFlag) ?? next.party[0];
@@ -2173,7 +2271,7 @@ function cityMission(nextId: string): MissionData {
     snow: next.snow,
     map: city.map,
     party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1] }],
-    objectives: [{ text: `Head for the star: ${next.title}`, until: '__CITY_NEVER' }],
+    objectives: [{ text: driveTitle ? `${driveTitle}: drive to the star` : `Head for the star: ${next.title}`, until: '__CITY_NEVER' }],
     medkits: 2,
     // inside the buildings: the furniture, whoever runs the place, and a word with them
     props: city.rooms.flatMap((r) => r.props),

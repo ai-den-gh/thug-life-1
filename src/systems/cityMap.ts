@@ -217,6 +217,36 @@ export function cityMap(): CityMap {
   return cached;
 }
 
+/**
+ * Where a job is in the city, and how you arrive: out on a pier, at a building's front door, or on a
+ * street corner. `at` is the marker tile; `to` is the tile you walk to in the arrival scene.
+ */
+export interface Destination { kind: 'pier' | 'door' | 'street'; at: [number, number]; to: [number, number] }
+
+export function markerFor(id: string, title: string, minDist = 12, maxDist = 40): Destination {
+  const { buildings, spawn } = cityMap();
+  let h = 2166136261;
+  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  if (/pier|boardwalk|harbor|waterfront/i.test(title)) {
+    // a pier: walk out to the end of it
+    const piers: number[] = [];
+    for (let x = 0; x < CITY_COLS; x += 12) piers.push(x);
+    const px = piers.sort((a, b) => Math.abs(a - spawn[0]) - Math.abs(b - spawn[0]))[h % Math.min(3, piers.length)];
+    return { kind: 'pier', at: [px, ROAD_ROWS + 1], to: [px, ROAD_ROWS + 5] };
+  }
+  if (/alley|park|yard|dragnet|goodbyes|evening|street/i.test(title)) {
+    const [x, y] = markerTile(id);
+    return { kind: 'street', at: [x, y], to: [x, y] };
+  }
+  // a building: its front door, a block or more away
+  const fronts = buildings.filter((b) => {
+    const d = Math.hypot(b.x + b.door - spawn[0], b.y + b.h - spawn[1]);
+    return d > minDist && d < maxDist;
+  });
+  const b = (fronts.length ? fronts : buildings)[h % (fronts.length || buildings.length)];
+  return { kind: 'door', at: [b.x + b.door, b.y + b.h], to: [b.x + b.door, b.y + b.h - 1] };
+}
+
 /** Where the marker for a mission sits: a sidewalk tile picked from the mission id, away from the spawn. */
 export function markerTile(missionId: string): [number, number] {
   const { sidewalks, spawn } = cityMap();

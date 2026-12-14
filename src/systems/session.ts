@@ -124,6 +124,15 @@ class Session {
       return;
     }
     this.roamedAt = at;
+    // Drives happen out on the streets of Port Ashby, toward the next job if there is one.
+    if (step.type === 'drive') {
+      const steps = ch.steps ?? [];
+      const after = steps.slice(this.state.step + 1).find((s) => s.type === 'mission');
+      const before = [...steps.slice(0, this.state.step)].reverse().find((s) => s.type === 'mission');
+      const next = steps[this.state.step + 1]?.type === 'mission' ? steps[this.state.step + 1].id : undefined;
+      this.goto(scene, 'Mission', { id: '__drive', drive: step.id, next, base: (after ?? before)?.id, mode: 'step' });
+      return;
+    }
     this.goto(scene, STEP_SCENES[step.type], { id: step.id, mode: 'step' });
   }
 
@@ -137,8 +146,10 @@ class Session {
     this.runStep(scene);
   }
 
-  completeStep(scene: Phaser.Scene): void {
+  completeStep(scene: Phaser.Scene, noRoam = false): void {
     this.state.step++;
+    // pulled up at the next job's door already: no walk around town first
+    if (noRoam) this.roamedAt = `${this.state.chapter}:${this.state.step}`;
     this.runStep(scene);
   }
 

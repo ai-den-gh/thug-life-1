@@ -5,7 +5,7 @@ import { DARK_DEPTH } from './Lighting';
 import { SPRITES } from './spriteData';
 import { makeVehicle } from './textures';
 import { drawCityBuildings, drawRoadMarkings } from './cityArt';
-import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, ROAD, STREET_ROWS, markerTile, type Building, type Lane, type Room } from './cityMap';
+import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, ROAD, STREET_ROWS, markerFor, type Building, type Destination, type Lane, type Room } from './cityMap';
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
 import { session } from './session';
@@ -45,6 +45,13 @@ const CYCLE_MS = 2 * (GREEN_MS + AMBER_MS);
 const MAX_SPEED = 230;
 const center = (t: number): number => t * TILE + TILE / 2;
 
+/** A story drive (drives.json). */
+export interface DriveDef {
+  title: string; length: number; district: string;
+  lines: { at: number; speaker: string; text: string }[];
+  chase?: { every: number; max: number; speed: number; catch: number; color: string; label: string; siren: boolean; busted: string };
+}
+
 export class CityLife {
   peds: Ped[] = [];
   cars: Car[] = [];
@@ -65,13 +72,25 @@ export class CityLife {
   private hudG: Phaser.GameObjects.Graphics;
   private hint: Txt;
   private arriving = false;
+  /** Where the job (or the drive) ends, and how you arrive there. */
+  dest: Destination;
+  /** A story drive through the city: its lines, and whoever's chasing you. */
+  private driveDef: DriveDef | null = null;
+  private driveStart = 1;
+  private linesSaid = new Set<number>();
+  private chasers: { img: Phaser.Physics.Arcade.Image; heading: number; speed: number; slowFor: number }[] = [];
+  private chaseAt = 0;
+  private sirenAt = 0;
+  private caught = 0;
+  get isDrive(): boolean { return !!this.driveDef; }
   private eKey: Phaser.Input.Keyboard.Key;
   private ui: Phaser.GameObjects.GameObject[] = [];
   private lightsG: Phaser.GameObjects.Graphics;
   /** Inside a building: which room, and where to come back out on the street. */
   inside: { room: Room; back: [number, number] } | null = null;
 
-  constructor(private s: MissionScene, private nextId: string, nextTitle: string) {
+  constructor(private s: MissionScene, private nextId: string, nextTitle: string, drive?: DriveDef, driveTo?: string) {
+    this.driveDef = drive ?? null;
     const city = cityMap();
     this.pedKeys = Object.keys(SPRITES).filter((k) => k.startsWith('ped_') && k !== 'ped_soldier');
     this.pedGroup = s.physics.add.group();
@@ -120,7 +139,8 @@ export class CityLife {
     p.add.collider(s.bullets, this.carGroup, (b) => s.killBullet(b as Phaser.GameObjects.GameObject));
 
     // the marker for the next job
-    const [mx, my] = markerTile(nextId);
+    this.dest = drive ? markerFor(driveTo ?? `drive:${drive.title}`, driveTo ? nextTitle : drive.title, 34, 90) : markerFor(nextId, nextTitle);
+    const [mx, my] = this.dest.at;
     const g = s.add.graphics().setDepth(DARK_DEPTH + 3);
     const label = txt(s, 0, 0, nextTitle.toUpperCase(), 0xffd860).setDepth(DARK_DEPTH + 3);
     label.setPosition(center(mx) - label.width / 2, center(my) - 34);
@@ -682,7 +702,7 @@ export class CityLife {
     this.orient(car);
     const me = this.s.active;
     me.setPosition(car.img.x, car.img.y - 10);
-    if (Phaser.Input.Keyboard.JustDown(this.eKey) && Math.abs(car.speed) < 60) this.exitCar();
+    if (!this.driveDef && Phaser.Input.Keyboard.JustDown(this.eKey) && Math.abs(car.speed) < 60) this.exitCar();
   }
 
   // ================= the police =================
@@ -782,21 +802,107 @@ export class CityLife {
     // blood on your clothes dries and fades, a level a minute
     if (!this.bloodFadeAt) this.bloodFadeAt = time + 60000;
     if (time > this.bloodFadeAt) { this.bloodFadeAt = time + 60000; if (me0().blood > 0) me0().setBlood(me0().blood - 1); }
-    this.updatePolice(time);
+    if (!this.driveDef) this.updatePolice(time);
+    if (this.driveDef) this.updateDrive(time, dt);
     this.drawMarker(time);
     this.drawHud(time);
     // the job: walk (or drive) up to the marker
     const me = this.s.active;
     const px = this.driving ? this.driving.img.x : me.x;
     const py = this.driving ? this.driving.img.y : me.y + 10;
-    if (!this.arriving && canControl && Phaser.Math.Distance.Between(px, py, this.marker.x, this.marker.y) < 22) {
+    if (!this.arriving && canControl && Phaser.Math.Distance.Between(px, py, this.marker.x, this.marker.y) < (this.driving ? 44 : 22)) {
       if (this.wanted > 0) { this.s.hud?.bark('DEZ', 'Not with the cops on us. Lose them first.'); this.quietSince = Math.min(this.quietSince, time); }
-      else {
-        this.arriving = true;
-        if (this.driving) this.exitCar();
-        this.s.startMissionFromCity(this.nextId);
+      else void this.arrive();
+    }
+  }
+
+  /** Got there: pull up, get out, and the arrival scene walks you in. */
+  private async arrive(): Promise<void> {
+    this.arriving = true;
+    this.chasers.forEach((c) => (c.img.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0));
+    if (this.driving) {
+      const car = this.driving;
+      const body = car.img.body as Phaser.Physics.Arcade.Body;
+      await new Promise<void>((r) => this.s.tweens.add({ targets: car, speed: 0, duration: 500, ease: 'Quad.easeOut',
+        onUpdate: () => body.setVelocity(Math.cos(car.heading) * car.speed, Math.sin(car.heading) * car.speed), onComplete: () => r() }));
+      this.exitCar();
+    }
+    this.marker.g.setVisible(false);
+    this.marker.label.setVisible(false);
+    await this.s.arrivalScene(this.dest, this.driveDef ? '' : this.marker.label.text);
+    if (this.driveDef) session.completeStep(this.s, true);
+    else session.enterMission(this.s, this.nextId);
+  }
+
+  // ================= story drives =================
+  /** Start the drive: in the car, on the street by the spawn, pointed east. */
+  startDrive(): void {
+    const [sx, sy] = cityMap().spawn;
+    const laneY = (Math.floor(sy / BLOCK_H) * BLOCK_H + 2.5) * TILE;
+    const car = this.makeCar(center(sx), laneY, 0, null);
+    this.enterCar(car);
+    this.driveStart = Math.max(1, Phaser.Math.Distance.Between(car.img.x, car.img.y, this.marker.x, this.marker.y));
+    this.chaseAt = this.s.time.now + 7000;
+    this.s.hud?.bark('DEZ', 'W to drive, steer with A and D. Follow the star.');
+  }
+
+  private updateDrive(time: number, dt: number): void {
+    const d = this.driveDef!;
+    const car = this.driving;
+    if (!car || this.arriving) return;
+    // the lines come as the road goes by
+    const progress = 1 - Phaser.Math.Distance.Between(car.img.x, car.img.y, this.marker.x, this.marker.y) / this.driveStart;
+    d.lines.forEach((l, i) => {
+      if (!this.linesSaid.has(i) && l.at / d.length <= Math.max(0, progress) + 0.02) { this.linesSaid.add(i); this.s.hud?.bark(l.speaker, l.text); }
+    });
+    const ch = d.chase;
+    if (!ch) return;
+    if (time > this.chaseAt && this.chasers.length < ch.max) { this.chaseAt = time + ch.every; this.spawnChaser(car); }
+    if (ch.siren && time > this.sirenAt && this.chasers.length) { this.sirenAt = time + 1800; audio.siren(); }
+    let close = false;
+    for (const c of this.chasers) {
+      const body = c.img.body as Phaser.Physics.Arcade.Body;
+      const want = Phaser.Math.Angle.Between(c.img.x, c.img.y, car.img.x, car.img.y);
+      c.heading = Phaser.Math.Angle.RotateTo(c.heading, want, 2.4 * dt);
+      c.speed = Math.min(MAX_SPEED * 0.86, c.speed + 120 * dt);
+      body.setVelocity(Math.cos(c.heading) * c.speed, Math.sin(c.heading) * c.speed);
+      c.img.setRotation(c.heading + Math.PI / 2).setDepth(c.img.y + 16);
+      // stuck on a corner: drop back onto a road behind you
+      c.slowFor = body.speed < 25 ? c.slowFor + dt : 0;
+      if (c.slowFor > 1.2) { c.slowFor = 0; this.placeBehind(c.img, car); c.speed = 60; }
+      if (Phaser.Math.Distance.Between(c.img.x, c.img.y, car.img.x, car.img.y) < 46 && Math.abs(car.speed) < 90) close = true;
+    }
+    this.caught = close ? this.caught + dt : Math.max(0, this.caught - dt);
+    if (this.caught > ch.catch * 2.5) { this.caught = 0; this.s.failDrive(ch.busted); }
+  }
+
+  private spawnChaser(car: Car): void {
+    const ch = this.driveDef!.chase!;
+    const key = `chase_${ch.label}`;
+    makeVehicle(this.s, key, CAR_W, CAR_H, ch.color, /police/i.test(ch.label) ? 'police cruiser' : 'sedan ford');
+    const img = this.s.physics.add.image(car.img.x, car.img.y, key);
+    this.placeBehind(img, car);
+    const body = img.body as Phaser.Physics.Arcade.Body;
+    body.setSize(40, 40).setOffset((img.width - 40) / 2, (img.height - 40) / 2);
+    this.s.physics.add.collider(img, this.s.layer);
+    this.s.physics.add.collider(img, this.carGroup);
+    this.s.physics.add.collider(img, car.img, () => { car.speed *= 0.85; audio.punch(); this.s.cameras.main.shake(120, 0.006); });
+    this.chasers.push({ img, heading: Phaser.Math.Angle.Between(img.x, img.y, car.img.x, car.img.y), speed: 80, slowFor: 0 });
+    this.s.hud?.toast(ch.label);
+  }
+
+  /** A road tile some way behind the car, off screen. */
+  private placeBehind(img: Phaser.GameObjects.Image, car: Car): void {
+    const g = cityMap().map;
+    for (let r = 260; r < 520; r += 30) {
+      for (const da of [0, 0.4, -0.4, 0.9, -0.9, 1.6, -1.6]) {
+        const a = car.heading + Math.PI + da;
+        const x = car.img.x + Math.cos(a) * r;
+        const y = car.img.y + Math.sin(a) * r;
+        if (g[Math.floor(y / TILE)]?.[Math.floor(x / TILE)] === '=') { img.setPosition(x, y); return; }
       }
     }
+    img.setPosition(car.img.x - Math.cos(car.heading) * 300, car.img.y - Math.sin(car.heading) * 300);
   }
 
   private drawMarker(time: number): void {
@@ -811,6 +917,12 @@ export class CityLife {
   private drawHud(time: number): void {
     const g = this.hudG;
     g.clear();
+    // how close the chase is to running you down
+    if (this.driveDef?.chase && this.caught > 0) {
+      const f = Math.min(1, this.caught / (this.driveDef.chase.catch * 2.5));
+      g.fillStyle(0x000000, 0.6).fillRect(WIDTH / 2 - 52, 30, 104, 6);
+      g.fillStyle(0xd8343a, 1).fillRect(WIDTH / 2 - 50, 32, 100 * f, 2);
+    }
     // wanted stars, top right
     for (let i = 0; i < 3; i++) {
       const lit = i < this.wanted;

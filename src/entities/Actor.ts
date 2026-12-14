@@ -50,6 +50,8 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
   detection = 0;
   patrol: Phaser.Math.Vector2[] = [];
   patrolIdx = 0;
+  /** Stands a moment at each end of the beat. */
+  patrolRest = 0;
   facing = 0;
   role: 'normal' | 'flanker' = 'normal';
   group = 'start';
@@ -250,17 +252,20 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     // the far arm: behind the body from the side or from the back, in front of it facing you
     const farDepth = back ? this.feetY - 1.2 : front ? this.feetY + 1.1 : this.feetY - 0.5;
     let gx: number; let gy: number;
+    // pointed at the camera the gun is foreshortened, and held up at the chest instead of out past the feet
+    const toCam = Math.max(0, sa);
+    const fore = 1 - 0.55 * toCam * toCam;
     if (long) {
       // stock tucked at the chest, a hand on the grip just forward of it, the other hand out along the barrel
       gx = sx + ca * 4; gy = sy + (front || back ? 6 : 3);
     } else {
       // a pistol held out in front, both hands on it
-      gx = (sx + fx) / 2 + ca * 9; gy = (sy + fy) / 2 + sa * 9 + 1;
+      gx = (sx + fx) / 2 + ca * 9; gy = (sy + fy) / 2 + sa * 9 * (1 - 0.6 * toCam) + 1;
     }
-    this.gun.setVisible(hasGun).setPosition(gx, gy).setRotation(this.aim).setDepth(gunDepth).setFlipY(ca < 0);
-    this.gun2.setVisible(hasGun && dual).setPosition(fx + ca * 9, fy + sa * 9 + 1).setRotation(this.aim).setDepth(farDepth).setFlipY(ca < 0);
+    this.gun.setVisible(hasGun).setPosition(gx, gy).setRotation(this.aim).setDepth(gunDepth).setFlipY(ca < 0).setScale(fore, 1);
+    this.gun2.setVisible(hasGun && dual).setPosition(fx + ca * 9, fy + sa * 9 * (1 - 0.6 * toCam) + 1).setRotation(this.aim).setDepth(farDepth).setFlipY(ca < 0).setScale(fore, 1);
     // hands: one on the grip; the other cupping it (pistol), out on the barrel (long gun), or on the second pistol
-    const grip = this.gun.originX < 0.1 ? (long ? 6 : 2) : 0;
+    const grip = (this.gun.originX < 0.1 ? (long ? 6 : 2) : 0) * fore;
     const hx = gx + ca * grip;
     const hy = gy + sa * grip;
     this.hand.setVisible(hasGun).setPosition(hx, hy).setDepth(gunDepth + 0.1);
@@ -268,6 +273,8 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     let h2: [number, number];
     if (dual) h2 = [this.gun2.x + ca, this.gun2.y + sa];
     else if (long) { const r = this.gun.displayWidth * (this.gun.originX < 0.1 ? 0.6 : 0.35); h2 = [gx + ca * r, gy + sa * r]; }
+    // facing you with a pistol: the second hand cups the first from the other side, no crossed arms
+    else if (front) h2 = [hx + (fx < sx ? -2 : 2), hy + 1];
     else h2 = [hx - ca * 1 + sa * 1.5, hy - sa * 1 + 1.5];
     this.hand2.setVisible(hasGun);
     if (hasGun) {

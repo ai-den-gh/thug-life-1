@@ -176,8 +176,13 @@ function patrol(w: AIWorld, e: Actor, time: number, dt: number, ts: number): boo
     const p = e.patrol[e.patrolIdx];
     const dx = p.x - e.x;
     const dy = p.y - e.y;
-    if (Math.hypot(dx, dy) < 4) {
+    if (time < e.patrolRest) {
+      // a beat at each end: stop and look around
+      b.setVelocity(0, 0);
+      e.facing += Math.sin(time / 300) * dt * 1.2;
+    } else if (Math.hypot(dx, dy) < 4) {
       e.patrolIdx = (e.patrolIdx + 1) % e.patrol.length;
+      e.patrolRest = time + 500 + Math.random() * 900;
     } else {
       const a = Math.atan2(dy, dx);
       w.navTo(e, p.x, p.y, 0.45);
@@ -187,7 +192,7 @@ function patrol(w: AIWorld, e: Actor, time: number, dt: number, ts: number): boo
   } else {
     b.setVelocity(0, 0);
   }
-  const look = e.patrol.length > 1 || e.investigate ? e.facing : e.facing + Math.sin(time / 1400) * 0.55;
+  const look = (e.patrol.length > 1 && time >= e.patrolRest) || e.investigate ? e.facing : e.facing + Math.sin(time / 1400) * 0.55;
   e.aim = look;
 
   let rate = 0;
