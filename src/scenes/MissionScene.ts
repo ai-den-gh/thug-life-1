@@ -16,7 +16,7 @@ import { line, runDialogue } from './DialogueScene';
 import { CityLife } from '../systems/CityLife';
 import { speakerInfo, type Txt } from '../systems/ui';
 import type { CinemaScene } from './CinemaScene';
-import { getChapter } from '../core/flow';
+import { arsenalUpTo, getChapter } from '../core/flow';
 import { cityMap } from '../systems/cityMap';
 import type { HudScene } from './HudScene';
 
@@ -185,6 +185,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('W,A,S,D,SHIFT,SPACE,E,R,Q,F,H,C,X,TAB,ONE,TWO,THREE,ESC,UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
     kb.on('keydown-X', () => this.controllable() && this.toggleHolster());
+    // free roam: choose what to carry
+    kb.on('keydown-V', () => { if (this.city && this.controllable() && !this.city.wanted) void this.openArsenal(); });
     kb.on('keydown-ESC', () => this.pause());
     kb.on('keydown-TAB', () => this.cycleChar());
     kb.on('keydown-ONE', () => this.switchTo('dez'));
@@ -1425,6 +1427,24 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     }
     a.weapons.forEach((wp) => { if (wp.update(time)) audio.click(); });
     void dt;
+  }
+
+  /** Free roam: the list of every gun the crew has carried so far; pick one (or fists). */
+  private async openArsenal(): Promise<void> {
+    const a = this.active;
+    const guns = arsenalUpTo(session.state.chapter, session.state.step, MISSIONS as never);
+    for (const w of a.weapons) if (!guns.includes(w.id)) guns.unshift(w.id);
+    const current = a.holstered || !a.weapons.length ? null : a.weapons[a.weaponIndex].id;
+    await this.openOverlay('Arsenal', {
+      guns, current,
+      onPick: (id: string | null) => {
+        if (!id) { a.holstered = true; return; }
+        if (!a.weapons.some((w) => w.id === id)) a.equip([id, ...a.weapons.map((w) => w.id)], a.melee?.id);
+        a.weaponIndex = Math.max(0, a.weapons.findIndex((w) => w.id === id));
+        a.holstered = false;
+        this.hud.toast(`${a.weapons[a.weaponIndex].def.name} out`);
+      },
+    });
   }
 
   /** Put the gun away, or take it out. */

@@ -11,6 +11,7 @@ import { PauseScene } from './scenes/PauseScene';
 import { DebugScene } from './scenes/DebugScene';
 import { MinigameScene } from './scenes/MinigameScene';
 import { ShopScene } from './scenes/ShopScene';
+import { ArsenalScene } from './scenes/ArsenalScene';
 import { CorkboardScene } from './scenes/CorkboardScene';
 import { EndingScene } from './scenes/EndingScene';
 import { CinemaScene } from './scenes/CinemaScene';
@@ -29,7 +30,7 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { gamepad: true },
   disableContextMenu: true,
-  scene: [BootScene, TitleScene, ChapterCardScene, MissionScene, HudScene, CinemaScene, DialogueScene, DriveScene, PauseScene, MinigameScene, ShopScene, CorkboardScene, EndingScene, DebugScene],
+  scene: [BootScene, TitleScene, ChapterCardScene, MissionScene, HudScene, CinemaScene, DialogueScene, DriveScene, PauseScene, MinigameScene, ShopScene, ArsenalScene, CorkboardScene, EndingScene, DebugScene],
 });
 
 // Player accounts and cloud saves (only when a Firebase project is configured; see .env.example)

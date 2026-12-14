@@ -32,4 +32,22 @@ export function nextPlayableChapter(id: string, state?: GameState): { chapter: C
   return null;
 }
 
+/**
+ * Every gun the crew has carried on a job up to (and including) the given point in the story:
+ * what you can pick from in free roam.
+ */
+export function arsenalUpTo(chapterId: string, step: number, missions: Record<string, { party?: { weapons?: string[] }[] }>): string[] {
+  const out: string[] = [];
+  for (const ch of CHAPTERS) {
+    const steps = ch.steps ?? [];
+    const last = ch.id === chapterId ? step : steps.length - 1;
+    steps.slice(0, last + 1).forEach((st) => {
+      if (st.type !== 'mission') return;
+      for (const p of missions[st.id]?.party ?? []) for (const w of p.weapons ?? []) if (!out.includes(w)) out.push(w);
+    });
+    if (ch.id === chapterId) break;
+  }
+  return out;
+}
+
 export const playableChapters = (): Chapter[] => CHAPTERS.filter((c) => !c.stub);

@@ -69,10 +69,11 @@ export class PauseScene extends Phaser.Scene {
     const lines = [
       'WASD / left stick ........ move      Shift ...... sprint',
       'Mouse / right stick ...... aim       Click / RT . shoot',
-      'F / right click / RB ..... melee     R / X ...... reload',
+      'F / right click / RB ..... melee     R .......... reload',
       'Q / Y .................... ability   E / A ...... use (hold)',
       'TAB, 1-3 / LB ............ switch character',
       'Space / B ................ slide (Mo)  C / wheel . weapon',
+      'X ........................ gun away / out   V ... pick a gun (free roam)',
       'H / dpad down ............ first-aid kit   G ... Molotov',
       'Esc / Start .............. pause     M .......... mute',
       'F1 ....................... debug overlay (F2 skip scene)',
