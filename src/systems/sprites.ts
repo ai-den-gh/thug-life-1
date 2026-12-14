@@ -260,6 +260,45 @@ function profileRows(s: PixelSprite, rows: string[], pose: number, brass?: [stri
  * the face (a cigarette) goes, and the shirt, tie and badge on the torso become plain coat.
  * Adds a hair color to the palette when the character has none of their own.
  */
+/** The last row with eyes in it (the face's dark dots), or -1. */
+function eyeRow(s: PixelSprite): number {
+  const CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~';
+  const col = (c: string): string => s.pal[CH.indexOf(c)] ?? '#000000';
+  let last = -1;
+  s.rows.forEach((row, j) => {
+    for (let i = 1; i < row.length - 1; i++) {
+      const c = row[i];
+      const l = row[i - 1];
+      if (c === '.' || l === '.' || l !== row[i + 1] || l === c) continue;
+      if (lum(col(c)) > 45 || lum(col(l)) - lum(col(c)) < 40) continue;
+      last = j;
+    }
+  });
+  return last;
+}
+
+/**
+ * The front or back view with the arms taken off: the torso rows are trimmed to the width of the waist,
+ * which drops the arms hanging at the sides (they're drawn reaching for the gun instead).
+ * Returns the rows and where the two shoulders are (sprite pixels).
+ */
+function armlessRows(rows: string[], start: number): { rows: string[]; shoulders: [number, number, number] } {
+  const H = rows.length;
+  const W = rows[0].length;
+  const bound = (r: string): [number, number] => [r.search(/[^.]/), r.length - 1 - r.split('').reverse().join('').search(/[^.]/)];
+  const waist = H - LEG_ROWS - 1;
+  const [a0, b0] = bound(rows[waist]);
+  const out = rows.slice();
+  const outline = rows[H - 1].split('').find((c) => c !== '.') ?? 'a';
+  for (let j = Math.max(1, start); j <= waist; j++) {
+    const [a, b] = bound(rows[j]);
+    if (a >= a0 && b <= b0) continue;
+    const r = rows[j];
+    out[j] = '.'.repeat(a0) + outline + r.slice(a0 + 1, b0) + outline + '.'.repeat(W - b0 - 1);
+  }
+  return { rows: out, shoulders: [a0 + 1, b0 - 1, Math.max(1, start) + 1] };
+}
+
 function backSprite(s: PixelSprite): PixelSprite {
   const CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~';
   const col = (c: string): string => s.pal[CH.indexOf(c)] ?? '#000000';
@@ -368,9 +407,12 @@ const POSES = [0, 1, 0, 2];
 const HOP = [0, 0, 1, 0];
 /** Side walk: stand, stride, legs together (hop), stride with the arm swung back. */
 const SIDE_POSES = [0, 1, 0, 2];
-const FRAMES = 52;
+const FRAMES = 60;
 /** 30-33: the side walk with a gun out: the near arm is left off and drawn reaching for the gun. */
-export const ARMED_FRAMES = { stand: 30, walk: [31, 32, 33, 32], hop: 32 };
+export const ARMED_FRAMES = { stand: 30, walk: [31, 32, 33, 32], hop: 32, front: 52, walkFront: [53, 54, 55, 54], back: 56, walkBack: [57, 58, 59, 58] };
+/** Where the two shoulders are in the armless front/back frames: [left x, right x, y], frame pixels. */
+const FRONT_SHOULDERS: Record<string, [number, number, number]> = {};
+export function frontShouldersOf(key: string): [number, number, number] | null { return FRONT_SHOULDERS[key] ?? null; }
 /** Where the near shoulder is in a side frame (frame pixels, facing right), by texture key. */
 const SHOULDERS: Record<string, [number, number]> = {};
 export function shoulderOf(key: string): [number, number] | null { return SHOULDERS[key] ?? null; }
@@ -476,8 +518,26 @@ export function makeSpriteCharacter(scene: Phaser.Scene, key: string, src: Pixel
   c.height = FH;
   const ctx = c.getContext('2d')!;
   const arm = armColors(s);
+  const armStart = eyeRow(s) + 4;
   for (let f = 0; f < FRAMES; f++) {
     const k = f % 4;
+    if (f >= 52) {
+      // a gun out, from the front (52-55) or the back (56-59): no arms at the sides, no swing
+      const backView = f >= 56;
+      const spr = backView ? back : s;
+      const { rows: bare, shoulders } = armlessRows(spr.rows, armStart);
+      const rows = stepRows(bare, POSES[k]);
+      const hop = HOP[k] * 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(f * FW + FW / 2, FH - 2, hop ? 10 : 12, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const ox = Math.floor((FW - rows[0].length * 2) / 2);
+      const oy = FH - 1 - rows.length * 2 - hop;
+      paint(ctx, spr, f * FW + ox, oy, 2, rows);
+      if (f === 52) FRONT_SHOULDERS[key] = [ox + (shoulders[0] + 0.5) * 2, ox + (shoulders[1] + 0.5) * 2, oy + (shoulders[2] + 0.5) * 2];
+      continue;
+    }
     if (f >= 40) {
       // the other hand, toward (40-45) or away from (46-51) the camera
       const up = f >= 46;
@@ -575,6 +635,8 @@ export function makeSpriteCharacter(scene: Phaser.Scene, key: string, src: Pixel
   scene.anims.create({ key: key + '_walkf', frames: [5, 6, 7, 6].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
   scene.anims.create({ key: key + '_walkb', frames: [11, 12, 13, 12].map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
   scene.anims.create({ key: key + '_walkg', frames: ARMED_FRAMES.walk.map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
+  scene.anims.create({ key: key + '_walkgf', frames: ARMED_FRAMES.walkFront.map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
+  scene.anims.create({ key: key + '_walkgb', frames: ARMED_FRAMES.walkBack.map((frame) => ({ key, frame })), frameRate: 9, repeat: -1 });
 }
 
 /** A single still image of a sprite at an integer scale. */
@@ -753,7 +815,7 @@ export function bloodVariant(scene: Phaser.Scene, key: string, level: number, mu
   ctx.putImageData(img, 0, 0);
   const tex = scene.textures.addCanvas(vkey, c)!;
   for (const f of frames) tex.add(f, 0, f * fw, 0, fw, fh);
-  for (const [suffix, seq] of [['_walk', [1, 2, 3, 2]], ['_walkf', [5, 6, 7, 6]], ['_walkb', [11, 12, 13, 12]], ['_walkg', [31, 32, 33, 32]]] as const) {
+  for (const [suffix, seq] of [['_walk', [1, 2, 3, 2]], ['_walkf', [5, 6, 7, 6]], ['_walkb', [11, 12, 13, 12]], ['_walkg', [31, 32, 33, 32]], ['_walkgf', [53, 54, 55, 54]], ['_walkgb', [57, 58, 59, 58]]] as const) {
     if (seq.every((fr) => frames.includes(fr))) scene.anims.create({ key: vkey + suffix, frames: seq.map((frame) => ({ key: vkey, frame })), frameRate: 9, repeat: -1 });
   }
   return vkey;

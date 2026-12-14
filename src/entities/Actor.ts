@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ARMED_FRAMES, bloodVariant, heldWeaponKey, PUNCH_FRAMES, shoulderOf } from '../systems/sprites';
+import { ARMED_FRAMES, bloodVariant, frontShouldersOf, heldWeaponKey, PUNCH_FRAMES, shoulderOf } from '../systems/sprites';
 import { handKey, sleeveKey } from '../systems/textures';
 import { WeaponState } from './Weapon';
 import type { CharacterId } from '../core/types';
@@ -210,52 +210,70 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
     const w = this.weapons[this.weaponIndex];
     const long = !!w && /thompson|shotgun|springfield|sawedoff|long|rifle|tommy/i.test(this.gun.texture.key + w.id);
     const dual = !!w?.def.dual;
-    // a gun out, seen from the side: the body without its swinging near arm (the arm goes to the gun)
-    const armedSide = hasGun && !punching && !front && !back && this.texture.frameTotal > 33 && !!shoulderOf(this.baseKey);
+    // A gun out: the body without its swinging arms, from any side (both arms are on the gun).
+    const armedOk = hasGun && !punching && this.texture.frameTotal > 59 && !!shoulderOf(this.baseKey);
+    const fsh = frontShouldersOf(this.baseKey);
     if (punching) { /* set above */ }
     else if (moving && this.alive && this.state !== 'surrender') {
-      this.anims.play(this.texture.key + (back ? '_walkb' : front ? '_walkf' : armedSide ? '_walkg' : '_walk'), true);
+      const suffix = armedOk ? (back ? '_walkgb' : front ? '_walkgf' : '_walkg') : (back ? '_walkb' : front ? '_walkf' : '_walk');
+      this.anims.play(this.texture.key + suffix, true);
       // a long gun is heavy: a slower, steadier step
       this.anims.timeScale = hasGun && long ? 0.78 : 1;
     }
-    else { this.anims.stop(); this.setFrame(back ? 10 : front ? 4 : armedSide ? ARMED_FRAMES.stand : 0); }
+    else {
+      this.anims.stop();
+      this.setFrame(armedOk ? (back ? ARMED_FRAMES.back : front ? ARMED_FRAMES.front : ARMED_FRAMES.stand) : back ? 10 : front ? 4 : 0);
+    }
     const ca = Math.cos(this.aim);
     const sa = Math.sin(this.aim);
-    // the shoulders, in the world: the near one from the art, the far one a little behind it
+    // the shoulders, in the world
     const sh = shoulderOf(this.baseKey);
     const side = this.flipX ? -1 : 1;
-    const bob = this.frame.name === String(ARMED_FRAMES.hop) ? -2 : 0;
-    let sx: number;
-    let sy = this.y + (sh ? sh[1] - this.height / 2 : 2) + bob;
-    if (front || back) sx = this.x + (ca < 0 ? -6 : 6);
-    else sx = this.x + (sh ? (sh[0] - this.width / 2) * side : 2 * side);
-    const fx = this.x + (front || back ? (ca < 0 ? 6 : -6) : -2 * side);
-    const fy = sy + 1;
+    const fr = Number(this.frame.name);
+    const bob = [ARMED_FRAMES.hop, 54, 58].includes(fr) ? -2 : 0;
+    const ox = this.x - this.width / 2;
+    const oy = this.y - this.height / 2 + bob;
+    let sx: number; let sy: number; let fx: number; let fy: number;
+    if ((front || back) && fsh) {
+      // facing you or away: a shoulder each side; the one on the aim's side holds the grip
+      const [lx, rx, y] = fsh;
+      const near = ca >= 0 ? rx : lx;
+      const far = ca >= 0 ? lx : rx;
+      sx = ox + near; fx = ox + far; sy = fy = oy + y;
+    } else {
+      sx = this.x + (sh ? (sh[0] - this.width / 2) * side : 2 * side);
+      sy = oy + (sh ? sh[1] : this.height / 2 + 2);
+      fx = sx - 3 * side;
+      fy = sy + 1;
+    }
     const gunDepth = this.feetY + (back ? -1 : 1);
-    const farDepth = back ? this.feetY - 1.2 : side === Math.sign(ca || 1) ? this.feetY - 0.5 : this.feetY + 1.2;
+    // the far arm: behind the body from the side or from the back, in front of it facing you
+    const farDepth = back ? this.feetY - 1.2 : front ? this.feetY + 1.1 : this.feetY - 0.5;
     let gx: number; let gy: number;
     if (long) {
-      // stock tucked at the chest, a hand on the grip just forward of it, the other arm out along the barrel
-      gx = sx + ca * 4; gy = sy + (front || back ? 7 : 3);
+      // stock tucked at the chest, a hand on the grip just forward of it, the other hand out along the barrel
+      gx = sx + ca * 4; gy = sy + (front || back ? 6 : 3);
     } else {
-      // a pistol held out at arm's length
-      gx = sx + ca * 9; gy = sy + sa * 9 + 1;
+      // a pistol held out in front, both hands on it
+      gx = (sx + fx) / 2 + ca * 9; gy = (sy + fy) / 2 + sa * 9 + 1;
     }
     this.gun.setVisible(hasGun).setPosition(gx, gy).setRotation(this.aim).setDepth(gunDepth).setFlipY(ca < 0);
-    this.gun2.setVisible(hasGun && dual).setPosition(fx + ca * 8, fy + sa * 8 + 1).setRotation(this.aim).setDepth(farDepth).setFlipY(ca < 0);
-    // hands on the gun: one on the grip, the other on a long gun's barrel or on the second pistol
+    this.gun2.setVisible(hasGun && dual).setPosition(fx + ca * 9, fy + sa * 9 + 1).setRotation(this.aim).setDepth(farDepth).setFlipY(ca < 0);
+    // hands: one on the grip; the other cupping it (pistol), out on the barrel (long gun), or on the second pistol
     const grip = this.gun.originX < 0.1 ? (long ? 6 : 2) : 0;
     const hx = gx + ca * grip;
     const hy = gy + sa * grip;
     this.hand.setVisible(hasGun).setPosition(hx, hy).setDepth(gunDepth + 0.1);
     if (hasGun) this.reach(this.arm, sx, sy, hx, hy, gunDepth + 0.05); else this.arm.setVisible(false);
-    let h2: [number, number] | null = null;
+    let h2: [number, number];
     if (dual) h2 = [this.gun2.x + ca, this.gun2.y + sa];
     else if (long) { const r = this.gun.displayWidth * (this.gun.originX < 0.1 ? 0.6 : 0.35); h2 = [gx + ca * r, gy + sa * r]; }
-    this.hand2.setVisible(hasGun && !!h2);
-    if (hasGun && h2) {
-      this.hand2.setPosition(h2[0], h2[1]).setDepth(dual ? farDepth + 0.1 : gunDepth + 0.1);
-      this.reach(this.arm2, fx, fy, h2[0], h2[1], dual ? farDepth + 0.05 : farDepth);
+    else h2 = [hx - ca * 1 + sa * 1.5, hy - sa * 1 + 1.5];
+    this.hand2.setVisible(hasGun);
+    if (hasGun) {
+      const hd = dual ? farDepth + 0.1 : long ? gunDepth + 0.1 : gunDepth - 0.05;
+      this.hand2.setPosition(h2[0], h2[1]).setDepth(hd);
+      this.reach(this.arm2, fx, fy, h2[0], h2[1], dual || !long ? Math.min(hd, farDepth + 0.05) : farDepth);
     } else this.arm2.setVisible(false);
     if (time < this.hurtUntil) this.setTintFill(0xffffff);
     else if (time < this.stunnedUntil) this.setTint(0x8888cc);
