@@ -72,6 +72,7 @@ export class CityLife {
   private hudG: Phaser.GameObjects.Graphics;
   private hint: Txt;
   private arriving = false;
+  private scareAt = 0;
   /** Where the job (or the drive) ends, and how you arrive there. */
   dest: Destination;
   /** A story drive through the city: its lines, and whoever's chasing you. */
@@ -276,6 +277,13 @@ export class CityLife {
       p.fleeUntil = now + 3500 + Math.random() * 2500;
       p.fx = x; p.fy = y;
     }
+  }
+
+  /** Pulled a gun on the street: everyone close enough to see it runs, and someone yells about it. */
+  gunDrawn(a: Actor): void {
+    const near = this.peds.filter((p) => p.a.alive && p.fleeUntil < this.s.time.now && Phaser.Math.Distance.Between(p.a.x, p.a.y, a.x, a.y) < 150);
+    this.panic(a.x, a.y, 150);
+    if (near.length) this.s.hud?.bark('BYSTANDER', Phaser.Utils.Array.GetRandom(["He's got a gun!", 'Gun! He has a gun!', 'Somebody call the cops!', 'Run!']));
   }
 
   hitPed(a: Actor, dmg: number, src: Actor | null): void {
@@ -803,6 +811,12 @@ export class CityLife {
     if (!this.bloodFadeAt) this.bloodFadeAt = time + 60000;
     if (time > this.bloodFadeAt) { this.bloodFadeAt = time + 60000; if (me0().blood > 0) me0().setBlood(me0().blood - 1); }
     if (!this.driveDef) this.updatePolice(time);
+    // walking around with a gun out keeps scaring whoever comes close
+    const me1 = this.s.active;
+    if (!this.driving && me1.alive && !me1.holstered && me1.weapons.length && time > this.scareAt) {
+      this.scareAt = time + 400;
+      this.panic(me1.x, me1.y, 110);
+    }
     if (this.driveDef) this.updateDrive(time, dt);
     this.drawMarker(time);
     this.drawHud(time);

@@ -1550,7 +1550,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const a = this.active;
     if (!a.weapons.length) return;
     a.holstered = !a.holstered;
-    if (a.holstered) { audio.click(); this.hud.toast('Gun away'); } else { audio.reload(); this.hud.toast('Gun out'); }
+    if (a.holstered) { audio.click(); this.hud.toast('Gun away'); } else { audio.reload(); this.hud.toast('Gun out'); this.city?.gunDrawn(a); }
   }
 
   private bullRushTick(a: Actor): void {
