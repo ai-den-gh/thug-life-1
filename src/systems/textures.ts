@@ -223,7 +223,7 @@ export function makeTileset(scene: Phaser.Scene, district: string): string {
   const key = 'tiles_' + district.replace(/\W/g, '');
   if (scene.textures.exists(key)) return key;
   const d = DISTRICTS[district] ?? DISTRICTS['Brick Row'];
-  const [c, ctx] = canvas(TILE * 8, TILE);
+  const [c, ctx] = canvas(TILE * 9, TILE);
   // 0 concrete yard
   rect(ctx, '#74747c', 0, 0, TILE, TILE);
   speckle(ctx, 0, 0, TILE, TILE, '#74747c', 6, 14);
@@ -277,8 +277,12 @@ export function makeTileset(scene: Phaser.Scene, district: string): string {
   rect(ctx, '#d8a040', TILE * 6 + 15, 15, 2, 2);
   // 7 checker tile floor
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) rect(ctx, (i + j) % 2 ? '#2a2a34' : '#e4dccc', TILE * 7 + i * 8, j * 8, 8, 8);
+  // 8 grass: the fields outside town
+  rect(ctx, '#4a6a34', TILE * 8, 0, TILE, TILE);
+  for (let i = 0; i < 22; i++) rect(ctx, i % 3 ? '#5a7c3e' : '#3c5a2a', TILE * 8 + ((i * 13) % 30), (i * 7) % 30, 1, 2);
+  rect(ctx, '#c8c070', TILE * 8 + 22, 9, 1, 1); rect(ctx, '#e8e0d0', TILE * 8 + 7, 24, 1, 1);
   const tex = scene.textures.addCanvas(key, c)!;
-  for (let i = 0; i < 8; i++) tex.add(i, 0, i * TILE, 0, TILE, TILE);
+  for (let i = 0; i < 9; i++) tex.add(i, 0, i * TILE, 0, TILE, TILE);
   return key;
 }
 

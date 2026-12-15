@@ -15,6 +15,13 @@ export const BLOCK_H = 15; // road (4) + sidewalk + 9 interior + sidewalk
 export const BX = 9;
 export const BY = 7;
 export const CITY_COLS = BLOCK_W * BX + ROAD;
+/** Open country east of town: fields, the highway in, the state penitentiary at the end of it. */
+export const COUNTRY_W = 72;
+export const MAP_COLS = CITY_COLS + COUNTRY_W;
+/** The highway's top row: it carries on the east-west road at this row of blocks out of town. */
+export const HWY_Y = BLOCK_H * 3;
+/** The penitentiary: its walls (tiles), and the gate where the highway runs in on the west side. */
+export const PRISON = { x: MAP_COLS - 24, y: HWY_Y - 9, w: 22, h: ROAD + 18 };
 const ROAD_ROWS = BLOCK_H * BY + ROAD;
 /** Rows of the street grid (where the traffic runs), above the harbor. */
 export const STREET_ROWS = ROAD_ROWS;
@@ -132,7 +139,7 @@ let cached: CityMap | null = null;
 export function cityMap(): CityMap {
   if (cached) return cached;
   const rand = rng(1939);
-  const g: string[][] = Array.from({ length: MAP_ROWS }, () => Array<string>(CITY_COLS).fill('#'));
+  const g: string[][] = Array.from({ length: MAP_ROWS }, () => Array<string>(MAP_COLS).fill('#'));
   const put = (x: number, y: number, c: string): void => { if (x >= 0 && y >= 0 && x < CITY_COLS && y < MAP_ROWS) g[y][x] = c; };
 
   // roads, then the sidewalk ring of every block
@@ -256,6 +263,30 @@ export function cityMap(): CityMap {
     const pol = buildings.filter((b) => b.kind !== BANK_KIND && b.w >= 4 && Math.hypot(b.x + b.door - sp[0], b.y + b.h - sp[1]) > 24)
       .sort((p, q) => Math.hypot(p.x + p.door - sp[0], p.y + p.h - sp[1]) - Math.hypot(q.x + q.door - sp[0], q.y + q.h - sp[1]));
     if (pol[0]) pol[0].kind = POLICE_KIND;
+  }
+  // out of town: fields, the shore carried on east, the highway, and the prison
+  for (let y = 0; y < CITY_ROWS; y++) for (let x = CITY_COLS; x < MAP_COLS; x++) g[y][x] = y < STREET_ROWS ? 'g' : g[y][CITY_COLS - 1] === '~' ? '~' : 'g';
+  for (let x = CITY_COLS; x < PRISON.x + 6; x++) {
+    for (let y = HWY_Y; y < HWY_Y + ROAD; y++) g[y][x] = '=';
+    if ((x - CITY_COLS) % 9 === 4) { g[HWY_Y - 1][x] = 'L'; g[HWY_Y + ROAD][x + 4 < MAP_COLS ? x + 4 : x] = 'L'; }
+  }
+  {
+    const P = PRISON;
+    for (let y = P.y; y < P.y + P.h; y++) {
+      for (let x = P.x; x < P.x + P.w; x++) {
+        const edge = x === P.x || y === P.y || x === P.x + P.w - 1 || y === P.y + P.h - 1;
+        g[y][x] = edge ? '#' : '_';
+      }
+    }
+    // the gate, the drive up to the cell house, the cell house itself, towers at the corners
+    for (let y = HWY_Y; y < HWY_Y + ROAD; y++) for (let x = P.x; x < P.x + 6; x++) g[y][x] = '=';
+    // the gateway is wider than the road, so a car clears the gateposts
+    for (const y of [HWY_Y - 1, HWY_Y + ROAD]) for (let x = P.x; x < P.x + 6; x++) g[y][x] = '_';
+    for (let y = P.y + 3; y < P.y + P.h - 3; y++) for (let x = P.x + 10; x < P.x + P.w - 3; x++) g[y][x] = '#';
+    for (const [tx, ty] of [[P.x, P.y], [P.x + P.w - 2, P.y], [P.x, P.y + P.h - 2], [P.x + P.w - 2, P.y + P.h - 2]]) {
+      for (let y = ty; y < ty + 2; y++) for (let x = tx; x < tx + 2; x++) g[y][x] = '#';
+    }
+    for (const [lx, ly] of [[P.x + 3, P.y + 3], [P.x + 3, P.y + P.h - 4], [P.x + 7, HWY_Y - 2], [P.x + 7, HWY_Y + ROAD + 1]]) g[ly][lx] = 'L';
   }
   const sidewalks: [number, number][] = [];
   for (let y = 0; y < CITY_ROWS; y++) for (let x = 0; x < CITY_COLS; x++) if (g[y][x] === '.') sidewalks.push([x, y]);

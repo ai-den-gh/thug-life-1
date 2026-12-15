@@ -78,7 +78,7 @@ const PLAYABLE = charactersData.playable as Record<string, {
 const MAX_GUNS = 3;
 const ENEMIES = charactersData.enemies as Record<string, { name: string; hp: number; speed: number; weapon: string; faction: 'cop' | 'ferro' | 'outfit' | 'fed' }>;
 
-const TILE_OF: Record<string, number> = { '_': 0, '#': 1, '=': 2, '.': 3, ':': 4, '~': 5, ',': 6, ';': 7 };
+const TILE_OF: Record<string, number> = { '_': 0, '#': 1, '=': 2, '.': 3, ':': 4, '~': 5, ',': 6, ';': 7, 'g': 8 };
 const PROPS = new Set(['c', 'L', 'R', 'D']);
 const tileCenter = (t: number): number => t * TILE + TILE / 2;
 /** Sprite y so the actor's feet sit in the middle of tile row ty. */

@@ -5,7 +5,7 @@ import { DARK_DEPTH } from './Lighting';
 import { SPRITES } from './spriteData';
 import { makeVehicle } from './textures';
 import { drawCityBuildings, drawRoadMarkings } from './cityArt';
-import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, ROAD, STREET_ROWS, markerFor, landmarks, BANK_KIND, POLICE_KIND, CELL, type Building, type Destination, type Lane, type Room } from './cityMap';
+import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, MAP_COLS, HWY_Y, PRISON, ROAD, STREET_ROWS, markerFor, landmarks, BANK_KIND, POLICE_KIND, CELL, type Building, type Destination, type Lane, type Room } from './cityMap';
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
 import { session } from './session';
@@ -53,8 +53,8 @@ const center = (t: number): number => t * TILE + TILE / 2;
 /** A story drive (drives.json). */
 export interface DriveDef {
   title: string; length: number; district: string;
-  /** Start out at the edge of town, on the road in, as far from where you're going as it gets. */
-  farStart?: boolean;
+  /** Start at the gate of the state penitentiary, out in the country, on the highway into town. */
+  fromPrison?: boolean;
   lines: { at: number; speaker: string; text: string }[];
   chase?: { every: number; max: number; speed: number; catch: number; color: string; label: string; siren: boolean; busted: string };
 }
@@ -141,6 +141,7 @@ export class CityLife {
         s.lamps.push({ x: x + dx, y: y + 16, r: 46 });
       }
     }
+    this.drawCountry();
     // the cells' bars, over the front wall of the cell
     const station = city.rooms[POLICE_KIND];
     if (station) {
@@ -236,7 +237,7 @@ export class CityLife {
   // ================= going inside =================
   /** Keep the camera on the streets; the interiors below the lake stay out of view. */
   private streetBounds(): void {
-    this.s.cameras.main.setBounds(0, 0, CITY_COLS * TILE, CITY_ROWS * TILE);
+    this.s.cameras.main.setBounds(0, 0, MAP_COLS * TILE, CITY_ROWS * TILE);
   }
 
   /** "Go inside" at a building's front door, or "Leave" at a room's doorway. */
@@ -1254,28 +1255,71 @@ export class CityLife {
     else session.enterMission(this.s, this.nextId);
   }
 
+  /**
+   * Out of town: trees and fence posts in the fields, the dashed line down the highway, a CITY LIMITS
+   * sign where Port Ashby starts, and the penitentiary's name over its gate, with searchlights on the towers.
+   */
+  private drawCountry(): void {
+    const s = this.s;
+    const rand = ((seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; })(41);
+    const g = s.add.graphics().setDepth(-95);
+    const x0 = CITY_COLS * TILE;
+    const hy = HWY_Y * TILE;
+    const R = ROAD * TILE;
+    // the centre line and the shoulders
+    for (let x = x0 + 18; x < (PRISON.x - 1) * TILE; x += 28) g.fillStyle(0xd8b040, 0.85).fillRect(x, hy + R / 2 - 1, 14, 2);
+    g.fillStyle(0xd8d0b8, 0.5).fillRect(x0, hy + 2, (PRISON.x - CITY_COLS) * TILE, 1).fillRect(x0, hy + R - 3, (PRISON.x - CITY_COLS) * TILE, 1);
+    // fence posts along the fields
+    for (let x = x0 + 40; x < (PRISON.x - 2) * TILE; x += 22) {
+      for (const y of [hy - 46, hy + R + 44]) { g.fillStyle(0x5a4028).fillRect(x, y, 3, 9); g.fillStyle(0x7a6040).fillRect(x - 11, y + 2, 22, 1); }
+    }
+    // trees: a dark round crown over a short trunk, a shadow under it; none on the road or in the prison
+    const trees = s.add.graphics();
+    for (let i = 0; i < 150; i++) {
+      const tx = x0 + 60 + rand() * ((MAP_COLS - CITY_COLS) * TILE - 80);
+      const ty = 30 + rand() * (STREET_ROWS * TILE - 60);
+      if (Math.abs(ty - (hy + R / 2)) < R / 2 + 70) continue;
+      if (tx > (PRISON.x - 2) * TILE && ty > (PRISON.y - 3) * TILE && ty < (PRISON.y + PRISON.h + 3) * TILE) continue;
+      const r = 9 + rand() * 7;
+      const c = [0x2e4a24, 0x3a5a2a, 0x2a4020][Math.floor(rand() * 3)];
+      g.fillStyle(0x000000, 0.28).fillEllipse(tx + 4, ty + r + 4, r * 2.2, r * 0.9);
+      trees.fillStyle(0x4a3220).fillRect(tx - 2, ty, 4, r + 2);
+      trees.fillStyle(c).fillCircle(tx, ty - 2, r).fillStyle(0x4e7034, 0.7).fillCircle(tx - r * 0.3, ty - r * 0.45, r * 0.45);
+    }
+    trees.setDepth(STREET_ROWS * TILE);
+    // CITY LIMITS, at the edge of town on the westbound side
+    const sx = x0 + 70;
+    const sy = hy - 40;
+    g.fillStyle(0x3a2a1c).fillRect(sx - 1, sy + 6, 3, 30);
+    const t1 = txt(s, sx, sy, 'PORT ASHBY', 0x1a1a1a).setOrigin(0.5).setDepth(-88);
+    txt(s, sx, sy + 9, 'CITY LIMITS', 0x1a1a1a).setOrigin(0.5).setDepth(-88);
+    s.add.rectangle(sx, sy + 4, t1.width + 12, 24, 0xe8e2cc).setStrokeStyle(1, 0x3a3a3a).setDepth(-89);
+    // the penitentiary's name over the gate
+    const gx = (PRISON.x + 3) * TILE;
+    const gy = hy - 28;
+    const t2 = txt(s, gx, gy, 'STATE PENITENTIARY', 0xd8d8d0).setOrigin(0.5).setDepth(-88);
+    s.add.rectangle(gx, gy, t2.width + 10, t2.height + 6, 0x2a2a30, 0.95).setStrokeStyle(1, 0x8a8a90).setDepth(-89);
+    // searchlights sweeping from the towers
+    for (const [tx, ty] of [[PRISON.x + 1, PRISON.y + 1], [PRISON.x + 1, PRISON.y + PRISON.h - 1]]) {
+      const beam = s.add.triangle(tx * TILE, ty * TILE, 0, 0, 220, -26, 220, 26, 0xfff0c0, 0.14).setOrigin(0, 0.5)
+        .setBlendMode(Phaser.BlendModes.ADD).setDepth(DARK_DEPTH + 1);
+      s.tweens.add({ targets: beam, angle: { from: 130, to: 230 }, duration: 5200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
   // ================= story drives =================
   /** Start the drive: in the car, on the street by the spawn, pointed east. */
   startDrive(): void {
     const [sx, sy] = cityMap().spawn;
     const laneY = (Math.floor(sy / BLOCK_H) * BLOCK_H + 2.5) * TILE;
     let [cx, cy, heading] = [center(sx), laneY, 0];
-    if (this.driveDef?.farStart) {
-      // the far edge of town: the end of an east-west road, in the lane heading into the city
-      let best = -1;
-      for (const lane of cityMap().lanes) {
-        if (lane.axis !== 'h' || lane.fixed * TILE > (CITY_ROWS - 4) * TILE) continue;
-        const x = lane.dir === 1 ? 3 * TILE : (CITY_COLS - 3) * TILE;
-        const y = lane.fixed * TILE;
-        const d = Phaser.Math.Distance.Between(x, y, this.marker.x, this.marker.y);
-        if (d > best) { best = d; [cx, cy, heading] = [x, y, lane.dir === 1 ? 0 : Math.PI]; }
-      }
-    }
+    // out of the prison gate, in the westbound lane, pointed at town
+    if (this.driveDef?.fromPrison) [cx, cy, heading] = [(PRISON.x + 4) * TILE, (HWY_Y + 0.5) * TILE, Math.PI];
     const car = this.makeCar(cx, cy, heading, null);
     this.enterCar(car);
     this.driveStart = Math.max(1, Phaser.Math.Distance.Between(car.img.x, car.img.y, this.marker.x, this.marker.y));
     this.chaseAt = this.s.time.now + 7000;
-    this.s.hud?.bark('DEZ', this.driveDef?.farStart ? "City limits. Long way in. W to drive, A and D to steer - follow the star." : 'W to drive, steer with A and D. Follow the star.');
+    this.s.hud?.bark('DEZ', this.driveDef?.fromPrison ? 'Free air. Get us away from this place. W to drive, A and D to steer - follow the star.' : 'W to drive, steer with A and D. Follow the star.');
   }
 
   private updateDrive(time: number, dt: number): void {
