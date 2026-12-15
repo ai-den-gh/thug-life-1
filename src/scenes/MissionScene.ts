@@ -1601,7 +1601,11 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       if (!semi || !this.mouseWasDown) {
         const r = w.tryFire(time);
         if (r === 'ok') this.fire(a, w, a.aim, 0);
-        else if (r === 'empty' && !this.mouseWasDown) audio.empty();
+        else if (r === 'empty' && !this.mouseWasDown) {
+          // click on an empty gun: hear it, then the reload starts on its own (if there's a spare magazine)
+          audio.empty();
+          if (w.startReload(time)) audio.reload();
+        }
       }
     }
     this.mouseWasDown = fireDown;
