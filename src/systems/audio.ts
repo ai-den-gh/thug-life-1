@@ -1,3 +1,4 @@
+import { settings } from './settings';
 /** Tiny WebAudio synth: placeholder SFX and character themes. No asset files needed. */
 type Wave = OscillatorType;
 
@@ -37,6 +38,8 @@ class Audio {
   ctx: AudioContext | null = null;
   master!: GainNode;
   music!: GainNode;
+  /** Everything that isn't the score goes through here. */
+  sfx!: GainNode;
   muted = false;
   private theme: string | null = null;
   private step = 0;
@@ -60,6 +63,9 @@ class Audio {
       this.music = this.ctx.createGain();
       this.music.gain.value = 1;
       this.music.connect(this.master);
+      this.sfx = this.ctx.createGain();
+      this.sfx.connect(this.master);
+      this.applyVolumes();
       const len = this.ctx.sampleRate * 2;
       this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noiseBuf.getChannelData(0);
@@ -70,8 +76,16 @@ class Audio {
 
   toggleMute(): boolean {
     this.muted = !this.muted;
-    if (this.ctx) this.master.gain.value = this.muted ? 0 : 0.8;
+    this.applyVolumes();
     return this.muted;
+  }
+
+  /** Music and sound-effect levels from the settings screen (and mute). */
+  applyVolumes(): void {
+    if (!this.ctx) return;
+    this.master.gain.value = this.muted ? 0 : 0.8;
+    this.music.gain.value = settings.music;
+    this.sfx.gain.value = settings.sfx;
   }
 
   private tone(freq: number, dur: number, wave: Wave, vol: number, when = 0, cutoff = 4000, dest?: AudioNode, slideTo?: number): void {
@@ -89,7 +103,7 @@ class Audio {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(f).connect(g).connect(dest ?? this.master);
+    o.connect(f).connect(g).connect(dest ?? this.sfx);
     o.start(t);
     o.stop(t + dur + 0.05);
   }
@@ -106,7 +120,7 @@ class Audio {
     const g = c.createGain();
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(g).connect(this.master);
+    s.connect(f).connect(g).connect(this.sfx);
     s.start(t, Math.random());
     s.stop(t + dur + 0.05);
   }
@@ -184,7 +198,7 @@ class Audio {
     f.Q.value = 0.4;
     const g = c.createGain();
     g.gain.value = 0.05;
-    s.connect(f).connect(g).connect(this.master);
+    s.connect(f).connect(g).connect(this.sfx);
     s.start();
     this.rainNode = s;
     this.rainFilter = f;

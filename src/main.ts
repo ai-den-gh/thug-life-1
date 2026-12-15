@@ -9,6 +9,8 @@ import { DialogueScene } from './scenes/DialogueScene';
 import { DriveScene } from './scenes/DriveScene';
 import { PauseScene } from './scenes/PauseScene';
 import { DebugScene } from './scenes/DebugScene';
+import { SettingsScene } from './scenes/SettingsScene';
+import { settings } from './systems/settings';
 import { MinigameScene } from './scenes/MinigameScene';
 import { ShopScene } from './scenes/ShopScene';
 import { ArsenalScene } from './scenes/ArsenalScene';
@@ -17,6 +19,12 @@ import { CorkboardScene } from './scenes/CorkboardScene';
 import { EndingScene } from './scenes/EndingScene';
 import { CinemaScene } from './scenes/CinemaScene';
 import { session } from './systems/session';
+
+// Screen shake can be turned off in Settings: every camera's shake goes through here.
+const shake = Phaser.Cameras.Scene2D.Camera.prototype.shake;
+Phaser.Cameras.Scene2D.Camera.prototype.shake = function (this: Phaser.Cameras.Scene2D.Camera, ...args: Parameters<typeof shake>) {
+  return settings.shake ? shake.apply(this, args) : this;
+};
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -31,7 +39,7 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { gamepad: true },
   disableContextMenu: true,
-  scene: [BootScene, TitleScene, ChapterCardScene, MissionScene, HudScene, CinemaScene, DialogueScene, DriveScene, PauseScene, MinigameScene, ShopScene, ArsenalScene, ControlsScene, CorkboardScene, EndingScene, DebugScene],
+  scene: [BootScene, TitleScene, ChapterCardScene, MissionScene, HudScene, CinemaScene, DialogueScene, DriveScene, PauseScene, MinigameScene, ShopScene, ArsenalScene, ControlsScene, SettingsScene, CorkboardScene, EndingScene, DebugScene],
 });
 
 // Player accounts and cloud saves (only when a Firebase project is configured; see .env.example)

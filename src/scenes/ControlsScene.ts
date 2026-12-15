@@ -2,42 +2,47 @@ import Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../config';
 import { audio } from '../systems/audio';
 import { txt } from '../systems/ui';
+import { keyLabel, settings, type Action } from '../systems/settings';
+
+const B = (a: Action): string => keyLabel(settings.keys[a]);
 
 /** Which keys do what, by section: each line is its keys (drawn as keycaps) and what they do. */
-const SECTIONS: { title: string; rows: [string[], string][] }[] = [
+const sections = (): { title: string; rows: [string[], string][] }[] => [
   { title: 'ON FOOT', rows: [
     [['W', 'A', 'S', 'D'], 'move'],
     [['SHIFT'], 'sprint'],
     [['SPACE'], 'slide (Mo)'],
-    [['E'], 'use, talk, open'],
+    [[B('use')], 'use, talk, open'],
     [['TAB', '1', '2', '3'], 'switch brother'],
   ] },
   { title: 'FIGHTING', rows: [
     [['MOUSE'], 'aim'],
     [['CLICK'], 'shoot'],
-    [['F', 'R-CLICK'], 'punch / melee'],
-    [['R'], 'reload'],
-    [['V'], 'gun wheel'],
-    [['X'], 'gun away / out'],
-    [['C', 'WHEEL'], 'next gun'],
-    [['Q'], 'special ability'],
-    [['H'], 'first-aid kit'],
-    [['G'], 'Molotov'],
+    [[B('melee'), 'R-CLICK'], 'punch / melee'],
+    [[B('reload')], 'reload'],
+    [[B('wheel')], 'gun wheel'],
+    [[B('holster')], 'gun away / out'],
+    [[B('swap'), 'WHEEL'], 'next gun'],
+    [[B('ability')], 'special ability'],
+    [[B('medkit')], 'first-aid kit'],
+    [[B('molotov')], 'Molotov'],
+    [[B('cover')], 'take cover'],
+    [[B('takedown')], 'takedown / grab'],
   ] },
   { title: 'DRIVING', rows: [
     [['W'], 'gas'],
     [['S'], 'brake / reverse'],
     [['A', 'D'], 'steer'],
-    [['E'], 'get in / out'],
+    [[B('use')], 'get in / out'],
   ] },
   { title: 'IN TOWN', rows: [
-    [['E'], 'go inside, steal a car'],
-    [['HOLD E'], 'pickpocket (from behind)'],
+    [[B('use')], 'go inside, steal a car'],
+    [['HOLD ' + B('use')], 'pickpocket (from behind)'],
+    [[B('map')], 'map'],
   ] },
   { title: 'GAME', rows: [
     [['ESC'], 'pause'],
-    [['M'], 'mute'],
-    [['F1'], 'debug overlay'],
+    [['F4'], 'mute'],
   ] },
 ];
 
@@ -50,6 +55,7 @@ export class ControlsScene extends Phaser.Scene {
     txt(this, WIDTH / 2, 10, 'CONTROLS', 0xffb347, 2).setOrigin(0.5, 0);
     // two columns: on foot and fighting on the left, the rest on the right
     // each column: its left edge, where the descriptions start, and its sections
+    const SECTIONS = sections();
     const cols: [number, number, typeof SECTIONS][] = [[20, 84, SECTIONS.slice(0, 2)], [262, 312, SECTIONS.slice(2)]];
     for (const [x0, dx, secs] of cols) {
       let y = 34;

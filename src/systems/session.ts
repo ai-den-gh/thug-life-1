@@ -16,6 +16,7 @@ function roamsBefore(id: string): boolean {
 
 const OVERLAYS = ['Hud', 'Cinema', 'Dialogue', 'Pause', 'Minigame', 'Shop', 'Arsenal'];
 const COMPLETED_KEY = 'thuglife1.completedGame';
+const CHAPTER_KEY = 'brickrow.chapterStart.';
 const STEP_SCENES: Record<StepType, string> = { mission: 'Mission', drive: 'Drive', corkboard: 'Corkboard', minigame: 'Minigame', ending: 'Ending' };
 export const TOP_SCENES = Object.values(STEP_SCENES);
 
@@ -92,6 +93,19 @@ class Session {
     try { return localStorage.getItem(COMPLETED_KEY) === '1'; } catch { return false; }
   }
 
+  /** The state you had when you last started this chapter, if you've reached it. */
+  chapterSnapshot(id: string): GameState | null {
+    try { const raw = localStorage.getItem(CHAPTER_KEY + id); return raw ? (JSON.parse(raw) as GameState) : null; } catch { return null; }
+  }
+
+  /** Chapter Select: replay a chapter with the choices and meters you had there, or fresh if you never got that far. */
+  replayChapter(scene: Phaser.Scene, id: string): void {
+    const snap = this.chapterSnapshot(id);
+    if (snap) { this.state = cloneState(snap); this.startChapter(scene, id); return; }
+    this.newGame('standard');
+    this.startChapter(scene, id);
+  }
+
   markGameComplete(): void {
     try { localStorage.setItem(COMPLETED_KEY, '1'); } catch { /* ignore */ }
   }
@@ -102,6 +116,8 @@ class Session {
     this.state.step = 0;
     this.checkpoint = cloneState(this.state);
     this.saves.save('auto', this.state, this.label());
+    // remembered for Chapter Select: replaying from here keeps your choices and meters
+    try { localStorage.setItem(CHAPTER_KEY + id, JSON.stringify(this.state)); } catch { /* ignore */ }
     this.goto(scene, 'ChapterCard', { chapter: id });
   }
 

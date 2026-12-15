@@ -29,7 +29,7 @@ export class DebugScene extends Phaser.Scene {
       const cur = TOP_SCENES.find((k) => mgr.isActive(k));
       if (cur) session.completeStep(mgr.getScene(cur));
     });
-    kb.on('keydown-M', () => audio.toggleMute());
+    kb.on('keydown-F4', () => audio.toggleMute());
   }
 
   update(): void {

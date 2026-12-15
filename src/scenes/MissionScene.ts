@@ -8,6 +8,7 @@ import { updateEnemy, VISION, type AIWorld } from '../entities/enemyAI';
 import { findPath } from '../systems/pathfinding';
 import { session } from '../systems/session';
 import { audio } from '../systems/audio';
+import { settings } from '../systems/settings';
 import { Lighting, DARK_DEPTH, type Cone, type Light } from '../systems/Lighting';
 import { castLook, charKey, makeCharacter, makeProp, makeTileset, makeVehicle } from '../systems/textures';
 import { checkCondition } from '../core/meters';
@@ -194,20 +195,23 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (this.m.fog) this.addFog();
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('W,A,S,D,SHIFT,SPACE,E,R,Q,F,H,C,X,TAB,ONE,TWO,THREE,ESC,UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
-    kb.on('keydown-X', () => this.controllable() && this.toggleHolster());
-    // free roam: choose what to carry
-    kb.on('keydown-V', () => { if (this.controllable() && !this.city?.driving) void this.openArsenal(); });
+    const K = settings.keys;
+    this.keys = kb.addKeys('W,A,S,D,SHIFT,SPACE,TAB,ONE,TWO,THREE,ESC,UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
+    // the rebindable ones, under their action names
+    for (const a of Object.keys(K) as (keyof typeof K)[]) this.keys[a] = kb.addKey(K[a]);
+    kb.on(`keydown-${K.holster}`, () => this.controllable() && this.toggleHolster());
+    // choose what to carry
+    kb.on(`keydown-${K.wheel}`, () => { if (this.controllable() && !this.city?.driving) void this.openArsenal(); });
     kb.on('keydown-ESC', () => this.pause());
     kb.on('keydown-TAB', () => this.cycleChar());
     kb.on('keydown-ONE', () => this.switchTo('dez'));
     kb.on('keydown-TWO', () => this.switchTo('mo'));
     kb.on('keydown-THREE', () => this.switchTo('julian'));
-    kb.on('keydown-R', () => this.reload());
-    kb.on('keydown-Q', () => this.useAbility());
-    kb.on('keydown-H', () => this.useMedkit());
-    kb.on('keydown-C', () => this.controllable() && this.active.cycleWeapon());
-    kb.on('keydown-G', () => this.throwMolotov());
+    kb.on(`keydown-${K.reload}`, () => this.reload());
+    kb.on(`keydown-${K.ability}`, () => this.useAbility());
+    kb.on(`keydown-${K.medkit}`, () => this.useMedkit());
+    kb.on(`keydown-${K.swap}`, () => this.controllable() && this.active.cycleWeapon());
+    kb.on(`keydown-${K.molotov}`, () => this.throwMolotov());
     this.input.on('wheel', () => this.controllable() && this.active.cycleWeapon());
     this.input.setDefaultCursor('none');
     this.events.once('shutdown', () => { this.input.setDefaultCursor('default'); audio.rain(false); });
@@ -1594,7 +1598,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     // fire
     const p = this.input.activePointer;
     const fireDown = p.leftButtonDown() || (pad?.R2 ?? 0) > 0.3;
-    const meleeDown = p.rightButtonDown() || Phaser.Input.Keyboard.JustDown(k.F) || this.padPressed(5);
+    const meleeDown = p.rightButtonDown() || Phaser.Input.Keyboard.JustDown(k.melee) || this.padPressed(5);
     const w = a.weapon;
     if (w && fireDown && time >= a.slideUntil) {
       const semi = !w.melee && !w.def.auto;
@@ -1952,8 +1956,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     }
     const c = this.interactionCandidates()[0] ?? null;
     this.prompt = c;
-    const eDown = this.keys.E.isDown || this.padDown(0);
-    const ePressed = Phaser.Input.Keyboard.JustDown(this.keys.E) || this.padPressed(0);
+    const eDown = this.keys.use.isDown || this.padDown(0);
+    const ePressed = Phaser.Input.Keyboard.JustDown(this.keys.use) || this.padPressed(0);
     if (!c) { this.holdProgress = 0; this.holdKey = null; return; }
     if (c.hold > 0) {
       if (eDown && (this.holdKey === c.key || this.holdKey === null)) {

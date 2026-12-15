@@ -39,6 +39,7 @@ export class PauseScene extends Phaser.Scene {
       { label: 'Load Game', action: () => this.slots('load') },
       { label: 'Retry Scene', action: () => session.retryStep(this) },
       { label: 'Controls', action: () => this.controls() },
+      { label: 'Settings', action: () => { this.scene.launch('Settings', { from: this.scene.key }); this.scene.pause(); } },
       { label: 'Quit to Title', action: () => session.goto(this, 'Title', {}) },
     ]);
   }

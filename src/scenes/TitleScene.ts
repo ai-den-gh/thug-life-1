@@ -44,6 +44,7 @@ export class TitleScene extends Phaser.Scene {
       { label: 'Chapter Select', action: () => this.chapterMenu(), disabled: !session.completedGame },
       { label: `Achievements (${unlocked().size}/${ACHIEVEMENTS.length})`, action: () => this.achievementsMenu() },
       { label: 'Controls', action: () => { this.scene.launch('Controls', { from: this.scene.key }); this.scene.pause(); } },
+      { label: 'Settings', action: () => { this.scene.launch('Settings', { from: this.scene.key }); this.scene.pause(); } },
     ];
     if (cloud.enabled) {
       // accounts: sign in to keep your saves and endings in the cloud, across devices
@@ -59,7 +60,7 @@ export class TitleScene extends Phaser.Scene {
       this.events.once('shutdown', () => { off(); this.game.events.off('cloud-saves', onSaves); });
     }
     this.menu = new Menu(this, 52, 130, items);
-    txt(this, 8, HEIGHT - 11, 'WASD move - mouse aim - click shoot - E use - Esc pause - F1 debug - M mute', 0x5a5448);
+    txt(this, 8, HEIGHT - 11, 'WASD move - mouse aim - click shoot - E use - Esc pause - F4 mute', 0x5a5448);
 
     const unlock = (): void => { audio.unlock(); audio.playTheme('title'); };
     this.input.once('pointerdown', unlock);
@@ -119,13 +120,16 @@ export class TitleScene extends Phaser.Scene {
 
   private chapterMenu(): void {
     this.clearSub();
-    this.sub.push(txt(this, 52, 116, 'CHAPTER SELECT', 0x8a8070));
+    // the list is long: cover the tagline and the key hint so it has the screen to itself
+    this.sub.push(this.add.rectangle(0, 100, WIDTH, HEIGHT - 100, 0x0b0a0c, 0.9).setOrigin(0));
+    this.sub.push(txt(this, 52, 104, 'CHAPTER SELECT', 0x8a8070));
+    this.sub.push(txt(this, 230, 104, '* = your own run (choices kept)', 0x6a6458));
     const items: MenuItem[] = playableChapters().map((c) => ({
-      label: `${c.id === 'P' ? 'Prologue' : 'Chapter ' + c.id} - ${c.title}`,
-      action: () => { audio.unlock(); session.newGame('standard'); session.startChapter(this, c.id); },
+      label: `${session.chapterSnapshot(c.id) ? '* ' : '  '}${c.id === 'P' ? 'Prologue' : c.id === 'E' ? 'Epilogue' : 'Chapter ' + c.id}${c.id === 'E' ? '' : ' - ' + c.title}`,
+      action: () => { audio.unlock(); session.replayChapter(this, c.id); },
     }));
     items.push({ label: 'Back', action: () => this.back() });
-    this.menu = new Menu(this, 52, 130, items);
+    this.menu = new Menu(this, 52, 115, items, 8);
   }
 
   private loadSlot(slot: SlotId): void {

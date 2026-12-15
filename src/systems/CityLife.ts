@@ -8,6 +8,7 @@ import { drawCityBuildings, drawRoadMarkings } from './cityArt';
 import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, MAP_COLS, HWY_Y, PRISON, ROAD, STREET_ROWS, markerFor, landmarks, BANK_KIND, POLICE_KIND, CELL, type Building, type Destination, type Lane, type Room } from './cityMap';
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
+import { settings } from './settings';
 import { session } from './session';
 import { RADIO } from '../data/index';
 import { runDialogue } from '../scenes/DialogueScene';
@@ -227,7 +228,7 @@ export class CityLife {
     this.jobText = txt(s, 8, 58, '', 0x8ac0f0).setScrollFactor(0).setDepth(DARK_DEPTH + 21);
     this.hint = txt(s, 0, HEIGHT - 12, '', 0xa89c84).setScrollFactor(0).setDepth(DARK_DEPTH + 20);
     this.ui.push(this.hudG, this.hint);
-    this.eKey = s.input.keyboard!.addKey('E');
+    this.eKey = s.input.keyboard!.addKey(settings.keys.use);
     this.quietSince = s.time.now;
     this.streetBounds();
     for (const c of s.crew()) c.holstered = true;
