@@ -37,7 +37,7 @@ const body = (a: Actor): Phaser.Physics.Arcade.Body => a.body as Phaser.Physics.
  * and lead moving targets.
  */
 export function updateEnemy(w: AIWorld, e: Actor, time: number, dt: number): boolean {
-  if (!e.alive || e.state === 'dead' || e.state === 'down' || e.state === 'fled') return false;
+  if (!e.alive || e.state === 'dead' || e.state === 'down' || e.state === 'fled' || e.state === 'held') return false;
   const ts = w.enemyTime;
   const b = body(e);
   if (time < e.stunnedUntil) { b.velocity.scale(0.88); return false; }

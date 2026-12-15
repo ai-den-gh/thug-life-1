@@ -39,6 +39,9 @@ export class WeaponState {
     return false;
   }
 
+  /** A gun that hasn't been cleaned can jam; R clears it. */
+  jammed = false;
+
   startReload(now: number): boolean {
     if (this.melee || this.reloading || this.mag >= (this.def.magazine ?? 0) || this.reserve <= 0) return false;
     this.reloadUntil = now + (this.def.reload ?? 1500);

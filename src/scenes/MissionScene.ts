@@ -189,6 +189,13 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.physics.world.setBounds(0, 0, this.cols * TILE, this.rows * TILE);
     this.setActiveChar(this.party.find((p) => p.joined)!);
     cam.fadeIn(500);
+    // a cleaning kit bought at Izzy's gets used on the way in: every gun runs clean again
+    const items = session.state.items;
+    if ((items.cleaningKit ?? 0) > 0) {
+      items.cleaningKit--;
+      for (const k of Object.keys(items)) if (k.startsWith('wear_')) delete items[k];
+      this.time.delayedCall(1200, () => this.hud?.toast('Cleaned and oiled every gun'));
+    }
 
     this.lighting = new Lighting(this, this.m.ambient, this.lamps);
     this.overlay = this.add.graphics().setDepth(DARK_DEPTH + 10);
@@ -212,6 +219,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     kb.on(`keydown-${K.medkit}`, () => this.useMedkit());
     kb.on(`keydown-${K.swap}`, () => this.controllable() && this.active.cycleWeapon());
     kb.on(`keydown-${K.molotov}`, () => this.throwMolotov());
+    kb.on(`keydown-${K.cover}`, () => this.toggleCover());
+    kb.on(`keydown-${K.takedown}`, () => this.takedown());
     this.input.on('wheel', () => this.controllable() && this.active.cycleWeapon());
     this.input.setDefaultCursor('none');
     this.events.once('shutdown', () => { this.input.setDefaultCursor('default'); audio.rain(false); });
@@ -1248,13 +1257,19 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.time.delayedCall(45, () => this.physics.world.resume());
   }
 
-  private knockOut(e: Actor): void {
+  private knockOut(e: Actor, by?: Actor): void {
     e.state = 'down';
     e.aware = false;
     (e.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).enable = false;
     e.setRotation(Math.PI / 2).setTint(0x8a8a8a);
     e.setIcon('zz', 0x9a9a9a);
-    this.hud?.bark('JULIAN', Phaser.Utils.Array.GetRandom(['Sleep it off.', 'Shh.', 'Nothing personal.']));
+    const who = by?.charId ?? 'julian';
+    const lines: Record<string, string[]> = {
+      julian: ['Sleep it off.', 'Shh.', 'Nothing personal.'],
+      dez: ['Night night.', 'Stay down.', "That's for Brick Row."],
+      mo: ['Sorry, pal.', 'Down you go.', 'Shoulda stayed home.'],
+    };
+    this.hud?.bark(who.toUpperCase(), Phaser.Utils.Array.GetRandom(lines[who] ?? lines.julian));
   }
 
   private inCover(target: Actor, fx: number, fy: number): boolean {
@@ -1262,8 +1277,97 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const check = (x: number, y: number, reach: number): boolean =>
       Phaser.Math.Distance.Between(target.x, target.y + 8, x, y) < reach &&
       Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(target.x, target.y + 8, x, y) - toShooter)) < 0.9;
-    return this.crates.some((c) => c.img.active && check(c.img.x, c.img.y, 42)) ||
+    const wall = !this.los(target.x, target.y + 8, target.x + Math.cos(toShooter) * 22, target.y + 8 + Math.sin(toShooter) * 22);
+    return wall || this.crates.some((c) => c.img.active && check(c.img.x, c.img.y, 42)) ||
       this.vehicles.some((v) => v.shown && check(v.img.x, v.img.y, v.img.width / 2 + 26));
+  }
+
+  /** Is there something to crouch behind right here (a wall, a crate or a car within reach)? */
+  private coverNear(a: Actor): boolean {
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      if (!this.los(a.x, a.y + 8, a.x + Math.cos(ang) * 20, a.y + 8 + Math.sin(ang) * 20)) return true;
+    }
+    return this.crates.some((c) => c.img.active && Phaser.Math.Distance.Between(a.x, a.y + 8, c.img.x, c.img.y) < 40) ||
+      this.vehicles.some((v) => v.shown && Phaser.Math.Distance.Between(a.x, a.y + 8, v.img.x, v.img.y) < v.img.width / 2 + 24);
+  }
+
+  /** Every shot dirties the gun; past a few hundred rounds it can jam. A cleaning kit (pawnshop) resets them all. */
+  private wearGun(w: WeaponState): void {
+    if (w.melee) return;
+    const items = session.state.items;
+    const key = `wear_${w.id}`;
+    const n = (items[key] ?? 0) + 1;
+    items[key] = n;
+    if (Math.random() < Math.min(0.03, Math.max(0, (n - 300) / 30000))) {
+      w.jammed = true;
+      audio.empty();
+      this.hud.toast(`Jammed! ${settings.keys.reload} to clear it - a cleaning kit would help`);
+    }
+  }
+
+  /** Z: crouch behind whatever's close, or stand back up. */
+  toggleCover(): void {
+    if (!this.controllable() || this.city?.driving) return;
+    const a = this.active;
+    if (a.crouched) { a.crouched = false; a.setIcon(null); return; }
+    if (!this.coverNear(a)) { this.hud.toast('Nothing to get behind here.'); return; }
+    a.crouched = true;
+    (a.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
+    audio.click();
+    this.hud.toast('In cover - move to break it');
+  }
+
+  /**
+   * T: an enemy who hasn't seen you, or has his back to you, gets put to sleep. One who's looking
+   * at you gets grabbed as a human shield: his friends won't shoot through him. T again shoves him off.
+   */
+  takedown(): void {
+    if (!this.controllable() || this.city?.driving) return;
+    const a = this.active;
+    const now = this.time.now;
+    if (a.shield) { this.releaseShield(a, true); return; }
+    const e = this.enemies
+      .filter((o) => o.alive && !['down', 'dead', 'fled', 'held', 'surrender'].includes(o.state) && Phaser.Math.Distance.Between(a.x, a.y, o.x, o.y) < 28)
+      .sort((p, q) => Phaser.Math.Distance.Between(a.x, a.y, p.x, p.y) - Phaser.Math.Distance.Between(a.x, a.y, q.x, q.y))[0];
+    if (!e) { this.hud.toast('Get right up close.'); return; }
+    a.crouched = false;
+    const fromBehind = Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(e.x, e.y, a.x, a.y) - e.aim)) > 1.9;
+    if (!e.aware || fromBehind) {
+      audio.punch();
+      this.impact((a.x + e.x) / 2, (a.y + e.y) / 2 + 6, false);
+      this.knockOut(e, a);
+      return;
+    }
+    a.shield = e;
+    a.shieldUntil = now + 7000;
+    e.state = 'held';
+    (e.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).enable = false;
+    e.setIcon('!!', 0xd8343a);
+    audio.punch();
+    this.hud.toast('Human shield - T to shove him off');
+    this.hud.bark(a.charId === 'mo' ? 'MO' : a.charId === 'dez' ? 'DEZ' : 'JULIAN', Phaser.Utils.Array.GetRandom(['Nobody move!', 'Back off or he gets it!', 'Easy... easy.']));
+  }
+
+  private releaseShield(a: Actor, shove: boolean): void {
+    const e = a.shield;
+    a.shield = null;
+    if (!e || !e.alive) return;
+    e.setIcon(null);
+    e.state = 'combat';
+    (e.body as Phaser.Physics.Arcade.Body).enable = true;
+    e.stunnedUntil = this.time.now + (shove ? 1400 : 300);
+    if (shove) (e.body as Phaser.Physics.Arcade.Body).setVelocity(Math.cos(a.aim) * 240, Math.sin(a.aim) * 240);
+  }
+
+  /** The held man stays in front of you, where you aim. */
+  private updateShield(a: Actor, time: number): void {
+    const e = a.shield;
+    if (!e) return;
+    if (!e.alive || !a.alive || time > a.shieldUntil) { this.releaseShield(a, false); return; }
+    e.setPosition(a.x + Math.cos(a.aim) * 13, a.y + Math.sin(a.aim) * 10 - 1);
+    e.aim = a.aim;
+    e.setDepth(Math.sin(a.aim) > 0 ? a.depth + 1 : a.depth - 1);
   }
 
   damage(t: Actor, amount: number, fx: number, fy: number, src: Actor | null): void {
@@ -1278,7 +1382,14 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       if (t.state === 'surrender' && src?.faction === 'crew') { this.killEnemy(t, true); return; }
       amount *= session.damageDealtMul();
     }
-    if (this.inCover(t, fx, fy) && now > t.stunnedUntil) amount *= 0.5;
+    // a human shield in the way takes it instead
+    if (t.shield?.alive && src && src !== t.shield && Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(t.x, t.y, fx, fy) - t.aim)) < 1.1) {
+      this.damage(t.shield, amount, fx, fy, src);
+      return;
+    }
+    const covered = this.inCover(t, fx, fy) && now > t.stunnedUntil;
+    if (t.crouched && !src?.weapon?.melee) amount *= covered ? 0.2 : 0.65;
+    else if (covered) amount *= 0.5;
     t.hp -= amount;
     t.hurtUntil = now + 70;
     t.hitAt = now;
@@ -1469,6 +1580,14 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   }
 
   private reload(): void {
+    const jw = this.active?.weapon;
+    if (jw?.jammed) {
+      jw.jammed = false;
+      jw.reloadUntil = this.time.now + 900;
+      audio.reload();
+      this.hud.toast('Cleared the jam');
+      return;
+    }
     if (!this.controllable()) return;
     const w = this.active.weapons[this.active.weaponIndex];
     if (w?.startReload(this.time.now)) audio.reload();
@@ -1556,6 +1675,9 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (pad && Math.hypot(pad.leftStick.x, pad.leftStick.y) > 0.2) { mx = pad.leftStick.x; my = pad.leftStick.y; }
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
+    if (a.crouched && len > 0.2) { a.crouched = false; }
+    if (a.crouched) { mx = 0; my = 0; }
+    this.updateShield(a, time);
     // A / D (or stick left/right) show the side view; W shows the back, S the front. The last one sticks.
     if (mx < -0.1) a.face = 'left';
     else if (mx > 0.1) a.face = 'right';
@@ -1590,7 +1712,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         audio.whoosh();
       } else {
         const sprint = k.SHIFT.isDown || (pad?.L2 ?? 0) > 0.3 || this.padDown(10);
-        const sp = def.speed * (sprint ? def.sprintMul : 1) * (this.city?.carrying ? 0.65 : 1);
+        const sp = def.speed * (sprint && !a.shield ? def.sprintMul : 1) * (this.city?.carrying ? 0.65 : 1) * (a.shield ? 0.5 : 1);
         body.setVelocity(mx * sp, my * sp);
       }
     }
@@ -1603,8 +1725,9 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (w && fireDown && time >= a.slideUntil) {
       const semi = !w.melee && !w.def.auto;
       if (!semi || !this.mouseWasDown) {
-        const r = w.tryFire(time);
-        if (r === 'ok') this.fire(a, w, a.aim, 0);
+        const r = w.jammed ? 'jammed' : w.tryFire(time);
+        if (r === 'jammed') { if (!this.mouseWasDown) { audio.empty(); this.hud.toast(`Jammed! ${settings.keys.reload} to clear it`); } }
+        else if (r === 'ok') { this.fire(a, w, a.aim, 0); this.wearGun(w); }
         else if (r === 'empty' && !this.mouseWasDown) {
           // click on an empty gun: hear it, then the reload starts on its own (if there's a spare magazine)
           audio.empty();

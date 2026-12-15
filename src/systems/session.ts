@@ -64,7 +64,7 @@ class Session {
   }
 
   damageTakenMul(): number {
-    return { story: 0.5, standard: 1, noir: 999 }[this.state.difficulty];
+    return { story: 0.35, standard: 0.65, noir: 999 }[this.state.difficulty];
   }
 
   damageDealtMul(): number {

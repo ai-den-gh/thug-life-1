@@ -5,7 +5,7 @@ import { WeaponState } from './Weapon';
 import type { CharacterId } from '../core/types';
 
 export type Faction = 'crew' | 'cop' | 'ferro' | 'outfit' | 'fed' | 'npc';
-export type EnemyState = 'idle' | 'patrol' | 'combat' | 'retreat' | 'surrender' | 'down' | 'dead' | 'fled';
+export type EnemyState = 'idle' | 'patrol' | 'combat' | 'retreat' | 'surrender' | 'down' | 'dead' | 'fled' | 'held';
 
 /** Any character on the map: player characters, enemies, NPCs and cutscene actors. */
 /** How long a punch animation runs; the hit lands at full extension (PUNCH_HIT_MS). */
@@ -32,6 +32,11 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
   arm!: Phaser.GameObjects.Image;
   arm2!: Phaser.GameObjects.Image;
   stunnedUntil = 0;
+  /** Crouched behind cover (Z): can't move, most gunfire from the far side is stopped. */
+  crouched = false;
+  /** An enemy held in front of you as a human shield (T), and when he breaks free. */
+  shield: Actor | null = null;
+  shieldUntil = 0;
   hurtUntil = 0;
   baseKey: string;
   icon: Phaser.GameObjects.BitmapText | null = null;
@@ -183,6 +188,7 @@ export class Actor extends Phaser.Physics.Arcade.Sprite {
   }
 
   syncVisuals(time: number, moving: boolean): void {
+    this.setScale(1, this.crouched && this.alive ? 0.8 : 1);
     const left = Math.cos(this.aim) < 0;
     // Which way the body faces: the player's A/D choice, NPCs face the camera when standing, everyone else faces their aim.
     const punching = time < this.punchUntil && this.texture.frameTotal > 10;
