@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyC3, brothersGate, moSurvives, resolveEnding, type EndingInput } from '../src/core/endings';
+import { applyC3, brothersGate, moSurvives, nobodyGate, resolveEnding, type EndingInput } from '../src/core/endings';
 import { createNewState } from '../src/core/gameState';
 
 const make = (o: Partial<{ trust: number; hope: number; flags: Record<string, boolean>; choices: EndingInput['choices'] }> = {}): EndingInput => ({
@@ -98,5 +98,26 @@ describe('C3 and gate', () => {
     expect(brothersGate(make({ hope: 60, flags: { JULIAN_CONFESSED: true } }))).toBe(true);
     expect(brothersGate(make({ hope: 59, flags: { JULIAN_CONFESSED: true } }))).toBe(false);
     expect(brothersGate(make({ hope: 99 }))).toBe(false);
+  });
+});
+
+describe('Ending 6: Nobody Walks Away', () => {
+  const betrayed = { C1: 'REAL', C3: 'ACCUSE', C4: 'WALK' } as const;
+  it('wins when every betrayal lines up, before Rat', () => {
+    expect(resolveEnding(make({ trust: 19, hope: 19, choices: { ...betrayed } }))).toBe('NOBODY');
+  });
+  it('needs both meters below 20', () => {
+    expect(resolveEnding(make({ trust: 20, hope: 10, choices: { ...betrayed } }))).toBe('RAT');
+    expect(resolveEnding(make({ trust: 10, hope: 20, choices: { ...betrayed } }))).toBe('RAT');
+  });
+  it('needs the real ledger and the accusation', () => {
+    expect(resolveEnding(make({ trust: 5, hope: 5, choices: { C1: 'FORGED', C3: 'ACCUSE', C4: 'WALK' } }))).toBe('PRICE_OF_SILENCE');
+    expect(resolveEnding(make({ trust: 5, hope: 5, choices: { C1: 'REAL', C3: 'BURY', C4: 'WALK' } }))).toBe('RAT');
+  });
+  it('holds once Chapter 13 has marked the path', () => {
+    expect(resolveEnding(make({ trust: 30, hope: 30, flags: { NOBODY_PATH: true }, choices: { ...betrayed } }))).toBe('NOBODY');
+  });
+  it('nobodyGate checks all four conditions', () => {
+    expect(nobodyGate({ meters: { CREW_TRUST: 0, MO_HOPE: 0 }, flags: {}, choices: { ...betrayed } })).toBe(true);
   });
 });

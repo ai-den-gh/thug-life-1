@@ -155,6 +155,12 @@ class Audio {
   slowmo(): void { this.tone(400, 0.8, 'sine', 0.12, 0, 2000, undefined, 80); }
   crash(): void { this.noise(0.5, 0.5, 900); this.tone(60, 0.4, 'square', 0.15, 0, 300, undefined, 30); }
   whoosh(): void { this.noise(0.4, 0.15, 1200, 0, 'bandpass'); }
+  /** A church bell: a low strike and its long ring. */
+  bell(): void {
+    this.tone(196, 3.2, 'sine', 0.12, 0, 1800);
+    this.tone(392.8, 2.4, 'sine', 0.05, 0, 2400);
+    this.tone(523, 1.6, 'triangle', 0.025, 0, 3000);
+  }
   tear(): void { for (let i = 0; i < 6; i++) this.noise(0.05, 0.15, 3000 + i * 200, i * 0.04, 'highpass'); }
   siren(): void {
     for (let i = 0; i < 4; i++) {

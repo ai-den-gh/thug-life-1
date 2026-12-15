@@ -1,0 +1,62 @@
+{
+ "ch14_nobody_out": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "NARRATOR",
+    "text": "Nicky Ferro. Sal Ferro. The Ferro family ends on the casino carpet, under the chandeliers.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "RADIO",
+    "text": "...the President will address a joint session of Congress tomorrow at noon...",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "NARRATOR",
+    "text": "Dez walks out of the Lakeshore Casino alone, holding his side. Nobody stops him. There's nobody left to.",
+    "effects": {
+     "flags": {
+      "CH14_DONE": true,
+      "MO_DEAD": true,
+      "JULIAN_DEAD": true
+     }
+    }
+   }
+  }
+ },
+ "ch15_nobody_morrow": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MORROW",
+    "text": "Desmond. You're bleeding on my rug.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MORROW",
+    "text": "The Ferros. The Rossi boy. The bookkeeper. All of it tidy, in one night. No rat. No loose ends.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "Except me.",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "MORROW",
+    "text": "Except you. ...You were always like a son to me.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "DEZ",
+    "text": "That's the problem, Gus.",
+    "effects": {
+     "flags": {
+      "CH15_DONE": true
+     }
+    }
+   }
+  }
+ }
+}

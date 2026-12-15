@@ -56,7 +56,7 @@ export interface MissionData {
   flashback?: boolean;
 }
 interface CutsceneStep { type: string; [k: string]: unknown }
-interface CutsceneData { actors: Record<string, { x: number; y: number; color?: string; hat?: string; cast?: string; hidden?: boolean; gun?: string; kneel?: boolean }>; steps: CutsceneStep[] }
+interface CutsceneData { actors: Record<string, { x: number; y: number; color?: string; hat?: string; cast?: string; character?: string; hidden?: boolean; gun?: string; kneel?: boolean }>; steps: CutsceneStep[] }
 
 interface BulletInfo { dmg: number; crew: boolean; sx: number; sy: number; range: number; owner: Actor; vx: number; vy: number }
 interface Crate { img: Phaser.Physics.Arcade.Image; hp: number }
@@ -2004,7 +2004,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     for (const n of this.npcs) if (n.npcId) this.cutActors[n.npcId] = n;
     for (const [name, def] of Object.entries(cs.actors ?? {})) {
       let key: string;
-      if (def.cast) key = this.lookKey(name, undefined, def.cast);
+      if (def.character) key = charKey(def.character);
+      else if (def.cast) key = this.lookKey(name, undefined, def.cast);
       else {
         key = `char_cut_${name}`;
         makeCharacter(this, key, { body: '#e8e0d0', coat: def.color ?? '#6a6a7a', skin: '#e0a878', hat: def.hat ?? '#2a2a30', hatStyle: name.startsWith('cop') ? 'cap' : 'fedora', extra: name.startsWith('cop') ? 'badge' : 'mustache' });
@@ -2047,6 +2048,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         case 'say': await runDialogue(this, line(step.speaker as string, step.text as string)); break;
         case 'move': {
           const a = this.cutActors[step.actor as string];
+          if (!a?.active) break;
           const tx = tileCenter(step.x as number);
           const ty = actorY(step.y as number);
           a.aim = Math.atan2(ty - a.y, tx - a.x);
@@ -2061,6 +2063,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         case 'shoot': {
           const from = this.cutActors[step.from as string];
           const to = this.cutActors[step.to as string];
+          if (!from?.active || !to?.active) break;
           from.aim = Phaser.Math.Angle.Between(from.x, from.y, to.x, to.y);
           const g = this.add.graphics().setDepth(DARK_DEPTH + 4);
           g.lineStyle(1, 0xfff2b0, 1).lineBetween(from.x + Math.cos(from.aim) * 12, from.y + 8, to.x, to.y + 4);
@@ -2072,6 +2075,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         }
         case 'kill': {
           const a = this.cutActors[step.actor as string];
+          if (!a?.active) break;
           a.setScale(1).setRotation(Math.PI / 2).setTint(0x8a7070);
           a.anims.stop();
           a.gun.setVisible(false);

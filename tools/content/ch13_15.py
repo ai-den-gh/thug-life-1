@@ -2,6 +2,9 @@
 from kit import Map, seq, say, ch, fx, npc, enemy, prop, write
 
 BROTHERS_GATE = [{'flag': 'JULIAN_CONFESSED'}, {'meter': 'MO_HOPE', 'gte': 60}]
+# Ending 6, Nobody Walks Away: everybody betrayed everybody. Checked before every other path.
+NOBODY_GATE = [{'choice': 'C1', 'eq': 'REAL'}, {'choice': 'C3', 'eq': 'ACCUSE'},
+               {'meter': 'CREW_TRUST', 'lt': 20}, {'meter': 'MO_HOPE', 'lt': 20}]
 RAT_PATH = [{'choice': 'C1', 'eq': 'REAL'}, {'notFlag': 'JULIAN_CONFESSED'}, {'meter': 'CREW_TRUST', 'lt': 40}]
 
 # ================= CHAPTER 13 - Union Station =================
@@ -32,6 +35,7 @@ station = {
         {'text': 'Show the conductor your papers', 'until': 'CH13_DONE'},
     ],
     'completeOn': 'CH13_DONE',
+    'onComplete': {'cutscenes': [{'if': {'flag': 'NOBODY_PATH'}, 'id': 'ch13_empty_bench'}]},
 }
 
 rosa13 = seq(
@@ -52,7 +56,7 @@ lena13 = seq(
 conductor = seq(
     ('CONDUCTOR', "Papers, son. Inductees board car four."),
     say('NARRATOR', "Footsteps on the platform. Fast ones.",
-        branch=[{'if': BROTHERS_GATE, 'next': 'gate'}, {'if': {'flag': 'SPARED_JOEY'}, 'next': 'joey'}]),
+        branch=[{'if': NOBODY_GATE, 'next': 'nobody'}, {'if': BROTHERS_GATE, 'next': 'gate'}, {'if': {'flag': 'SPARED_JOEY'}, 'next': 'joey'}]),
     # no gate: Mo learns about tonight and goes
     say('NARRATOR', "A Morrow gunman Mo knows from the club hurries past, buttoning his coat over a Thompson. Then another.", next='nogate'),
     say('MO', "Nine o'clock. The casino. Dez is gonna be there. They're all gonna be there.", id='nogate'),
@@ -80,6 +84,14 @@ conductor = seq(
     say('NARRATOR', "The 7:00 to Fort Dix pulls out. Mo hangs out the window until he can't see them anymore.", end=True),
     say('DEZ', "...Then stay close and do what I say.", id='go'),
     say('NARRATOR', "The 7:00 to Fort Dix leaves without Private Rossi.", effects=fx(['CH13_DONE', 'MO_AT_CASINO']), end=True),
+    # Nobody Walks Away: nobody comes
+    say('NARRATOR', "The footsteps go past. A sailor, late for something.", id='nobody'),
+    ('NARRATOR', "6:55. The big clock over the concourse. Mo sits on the bench with his ticket and watches the doors."),
+    ('MO', "...Come on, Dez."),
+    ('NARRATOR', "Dez doesn't come. Nobody comes."),
+    ('MO', "Yeah. Okay. That's okay."),
+    say('NARRATOR', "Mo tears the ticket in half, sets the halves on the bench, and walks out into the rain.",
+        effects=fx(['CH13_DONE', 'MO_AT_CASINO', 'NOBODY_PATH'], choices={'C2': 'GO'})),
 )
 
 # ================= CHAPTER 14 - Lakeshore Casino =================

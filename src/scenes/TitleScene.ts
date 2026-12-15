@@ -1,3 +1,4 @@
+import { ACHIEVEMENTS, unlocked } from '../systems/achievements';
 import Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../config';
 import { Menu, txt, type MenuItem } from '../systems/ui';
@@ -41,6 +42,7 @@ export class TitleScene extends Phaser.Scene {
       { label: 'Continue (autosave)', action: () => this.loadSlot('auto'), disabled: !saves.peek('auto') },
       { label: 'Load Game', action: () => this.loadMenu(), disabled: !MANUAL_SLOTS.some((s) => saves.peek(s)) },
       { label: 'Chapter Select', action: () => this.chapterMenu(), disabled: !session.completedGame },
+      { label: `Achievements (${unlocked().size}/${ACHIEVEMENTS.length})`, action: () => this.achievementsMenu() },
     ];
     if (cloud.enabled) {
       // accounts: sign in to keep your saves and endings in the cloud, across devices
@@ -84,6 +86,22 @@ export class TitleScene extends Phaser.Scene {
       { label: 'Noir     - one hit kills, both ways', action: pick('noir') },
       { label: 'Back', action: () => this.back() },
     ]);
+  }
+
+  /** Every achievement; the hidden one stays a question mark until it's earned. */
+  private achievementsMenu(): void {
+    this.clearSub();
+    this.sub.push(txt(this, 52, 116, 'ACHIEVEMENTS', 0x8a8070));
+    const got = unlocked();
+    ACHIEVEMENTS.forEach((a, i) => {
+      const have = got.has(a.id);
+      const y = 130 + i * 18;
+      const name = have || !a.hidden ? a.name : '? ? ?';
+      const desc = have || !a.hidden ? a.desc : 'Hidden until you find it.';
+      this.sub.push(txt(this, 52, y, (have ? '* ' : '  ') + name, have ? 0xffb347 : 0x6a6458));
+      this.sub.push(txt(this, 64, y + 8, desc, have ? 0xa89c84 : 0x4a4438));
+    });
+    this.menu = new Menu(this, 52, 130 + ACHIEVEMENTS.length * 18 + 4, [{ label: 'Back', action: () => this.back() }]);
   }
 
   private loadMenu(): void {

@@ -1,0 +1,488 @@
+{
+ "ch13_empty_bench": {
+  "actors": {},
+  "steps": [
+   {
+    "type": "letterbox",
+    "on": true
+   },
+   {
+    "type": "freezeParty"
+   },
+   {
+    "type": "move",
+    "actor": "mo",
+    "x": 6,
+    "y": 11,
+    "duration": 1600
+   },
+   {
+    "type": "wait",
+    "ms": 1200
+   },
+   {
+    "type": "move",
+    "actor": "mo",
+    "x": 2,
+    "y": 14,
+    "duration": 2200
+   },
+   {
+    "type": "hide",
+    "actor": "mo"
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "7:00. The Great Lakes Limited pulls out of Union Station."
+   },
+   {
+    "type": "pan",
+    "actor": "lena",
+    "duration": 1200
+   },
+   {
+    "type": "move",
+    "actor": "lena",
+    "x": 24,
+    "y": 5,
+    "duration": 4200
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "Lena walks the length of the platform, searching every window for him."
+   },
+   {
+    "type": "pan",
+    "x": 6,
+    "y": 11,
+    "duration": 1800
+   },
+   {
+    "type": "zoom",
+    "zoom": 1.6,
+    "duration": 1200
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "On the bench: a ticket to Fort Dix, in two halves."
+   },
+   {
+    "type": "wait",
+    "ms": 2200
+   },
+   {
+    "type": "fadeOut",
+    "ms": 1600
+   }
+  ]
+ },
+ "ch14_nobody_mo": {
+  "actors": {
+   "mo2": {
+    "x": 19,
+    "y": 21,
+    "character": "mo",
+    "gun": "m1911"
+   },
+   "f1": {
+    "x": 15,
+    "y": 13,
+    "color": "#b0582c",
+    "hat": "#4a2a16",
+    "gun": "m1911"
+   },
+   "f2": {
+    "x": 24,
+    "y": 13,
+    "color": "#b0582c",
+    "hat": "#4a2a16",
+    "gun": "m1911"
+   }
+  },
+  "steps": [
+   {
+    "type": "letterbox",
+    "on": true
+   },
+   {
+    "type": "freezeParty"
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "Gus Morrow made two phone calls this afternoon. The second was to Sal Ferro."
+   },
+   {
+    "type": "pan",
+    "x": 19,
+    "y": 16,
+    "duration": 900
+   },
+   {
+    "type": "zoom",
+    "zoom": 1.2,
+    "duration": 400
+   },
+   {
+    "type": "move",
+    "actor": "mo2",
+    "x": 19,
+    "y": 16,
+    "duration": 2000
+   },
+   {
+    "type": "say",
+    "speaker": "MO",
+    "text": "Dez, it's empty. Where's the band? Where's -"
+   },
+   {
+    "type": "face",
+    "actor": "f1",
+    "to": "mo2"
+   },
+   {
+    "type": "face",
+    "actor": "f2",
+    "to": "mo2"
+   },
+   {
+    "type": "shoot",
+    "from": "f1",
+    "to": "mo2"
+   },
+   {
+    "type": "say",
+    "speaker": "MO",
+    "text": "IT'S A SETUP! Dez, get to cover! I got the door! I GOT IT!"
+   },
+   {
+    "type": "shoot",
+    "from": "mo2",
+    "to": "f1"
+   },
+   {
+    "type": "shoot",
+    "from": "f2",
+    "to": "mo2"
+   },
+   {
+    "type": "wait",
+    "ms": 300
+   },
+   {
+    "type": "shoot",
+    "from": "f1",
+    "to": "mo2"
+   },
+   {
+    "type": "flash"
+   },
+   {
+    "type": "kill",
+    "actor": "mo2"
+   },
+   {
+    "type": "wait",
+    "ms": 1400
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "No last words this time."
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "Only a matchstick on the casino carpet beside him."
+   },
+   {
+    "type": "hide",
+    "actor": "f1"
+   },
+   {
+    "type": "hide",
+    "actor": "f2"
+   },
+   {
+    "type": "effects",
+    "effects": {
+     "flags": {
+      "MO_DEAD": true
+     }
+    }
+   },
+   {
+    "type": "zoom",
+    "zoom": 1,
+    "duration": 500
+   },
+   {
+    "type": "letterbox",
+    "on": false
+   }
+  ]
+ },
+ "ch14_nobody_julian": {
+  "actors": {
+   "julian2": {
+    "x": 19,
+    "y": 22,
+    "character": "julian",
+    "hidden": true
+   },
+   "nicky2": {
+    "x": 26,
+    "y": 21,
+    "cast": "nicky",
+    "gun": "thompson",
+    "hidden": true
+   }
+  },
+  "steps": [
+   {
+    "type": "letterbox",
+    "on": true
+   },
+   {
+    "type": "freezeParty"
+   },
+   {
+    "type": "fadeOut",
+    "ms": 500
+   },
+   {
+    "type": "teleport",
+    "actor": "dez",
+    "x": 19,
+    "y": 12
+   },
+   {
+    "type": "pan",
+    "x": 19,
+    "y": 14,
+    "duration": 10
+   },
+   {
+    "type": "fadeIn",
+    "ms": 700
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "Smoke. Broken glass. Somebody running up the front steps, alone."
+   },
+   {
+    "type": "show",
+    "actor": "julian2"
+   },
+   {
+    "type": "move",
+    "actor": "julian2",
+    "x": 19,
+    "y": 15,
+    "duration": 2400
+   },
+   {
+    "type": "face",
+    "actor": "dez",
+    "to": "julian2"
+   },
+   {
+    "type": "pan",
+    "x": 19,
+    "y": 15,
+    "duration": 600
+   },
+   {
+    "type": "zoom",
+    "zoom": 1.2,
+    "duration": 700
+   },
+   {
+    "type": "say",
+    "speaker": "JULIAN",
+    "text": "I tried to fix it."
+   },
+   {
+    "type": "wait",
+    "ms": 700
+   },
+   {
+    "type": "say",
+    "speaker": "DEZ",
+    "text": "I know."
+   },
+   {
+    "type": "show",
+    "actor": "nicky2"
+   },
+   {
+    "type": "move",
+    "actor": "nicky2",
+    "x": 21,
+    "y": 20,
+    "duration": 900
+   },
+   {
+    "type": "shoot",
+    "from": "nicky2",
+    "to": "julian2",
+    "gun": "smg"
+   },
+   {
+    "type": "shoot",
+    "from": "nicky2",
+    "to": "julian2",
+    "gun": "smg"
+   },
+   {
+    "type": "flash"
+   },
+   {
+    "type": "kill",
+    "actor": "julian2"
+   },
+   {
+    "type": "move",
+    "actor": "nicky2",
+    "x": 30,
+    "y": 6,
+    "duration": 1400,
+    "remove": true
+   },
+   {
+    "type": "wait",
+    "ms": 900
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "Nicky Ferro shoots Julian Price in the back."
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "His father's pocket watch stops at 9:14."
+   },
+   {
+    "type": "effects",
+    "effects": {
+     "flags": {
+      "JULIAN_DEAD": true
+     }
+    }
+   },
+   {
+    "type": "wait",
+    "ms": 1200
+   },
+   {
+    "type": "fadeOut",
+    "ms": 1200
+   }
+  ]
+ },
+ "ch15_nobody_chair": {
+  "actors": {},
+  "steps": [
+   {
+    "type": "letterbox",
+    "on": true
+   },
+   {
+    "type": "freezeParty"
+   },
+   {
+    "type": "face",
+    "actor": "dez",
+    "to": "morrow"
+   },
+   {
+    "type": "face",
+    "actor": "morrow",
+    "to": "dez"
+   },
+   {
+    "type": "zoom",
+    "zoom": 2,
+    "duration": 900
+   },
+   {
+    "type": "wait",
+    "ms": 1400
+   },
+   {
+    "type": "shoot",
+    "from": "dez",
+    "to": "morrow"
+   },
+   {
+    "type": "shoot",
+    "from": "morrow",
+    "to": "dez"
+   },
+   {
+    "type": "flash"
+   },
+   {
+    "type": "kill",
+    "actor": "morrow"
+   },
+   {
+    "type": "wait",
+    "ms": 1600
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "They fire at the same moment. Gus Morrow falls."
+   },
+   {
+    "type": "move",
+    "actor": "dez",
+    "x": 37,
+    "y": 2,
+    "duration": 3200
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "Dez sits down in Morrow's chair. The chair he could have had."
+   },
+   {
+    "type": "wait",
+    "ms": 1500
+   },
+   {
+    "type": "kill",
+    "actor": "dez"
+   },
+   {
+    "type": "say",
+    "speaker": "NARRATOR",
+    "text": "He dies in it."
+   },
+   {
+    "type": "zoom",
+    "zoom": 0.6,
+    "duration": 4000
+   },
+   {
+    "type": "fadeOut",
+    "ms": 2000
+   },
+   {
+    "type": "effects",
+    "effects": {
+     "flags": {
+      "MORROW_DEAD": true,
+      "DEZ_DEAD": true
+     }
+    }
+   }
+  ]
+ }
+}

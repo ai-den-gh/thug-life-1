@@ -142,7 +142,17 @@
     "until": "CH13_DONE"
    }
   ],
-  "completeOn": "CH13_DONE"
+  "completeOn": "CH13_DONE",
+  "onComplete": {
+   "cutscenes": [
+    {
+     "if": {
+      "flag": "NOBODY_PATH"
+     },
+     "id": "ch13_empty_bench"
+    }
+   ]
+  }
  },
  "ch14_casino": {
   "title": "The Lakeshore Casino - Sunday night",

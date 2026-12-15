@@ -1,0 +1,634 @@
+{
+ "ch14_nobody_door": {
+  "title": "The Lakeshore Casino - Sunday night",
+  "district": "Lakeshore",
+  "radioDate": "1941-12-07",
+  "radioTicker": true,
+  "ambient": 0.45,
+  "rain": true,
+  "music": "swing",
+  "medkits": 3,
+  "map": [
+   "########################################",
+   "###########;;;;;;;;;;;;;;;;;;;##########",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;L;;;;;;;;;;;;L;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;c;;;;;;;;;;c;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "######;####;;;;;;;;;;;;;;;;;;;####;#####",
+   "#;;;;;;;;;;;;;;;;;;cc;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;c;;;;;;;;;;c;;;;;;;;;;;;;#",
+   "#;;;;;;;c;;;;;;;;;;;;;;;;;;;;;;c;;;;;;;#",
+   "#;;;;;;;;;;;;L;;;;;;;;;;;;L;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "##################;;;;##################",
+   "#......................................#",
+   "#......................................#",
+   "#......................................#",
+   "#......................................#",
+   "########################################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 18,
+    "y": 21
+   }
+  ],
+  "props": [
+   {
+    "key": "roulette",
+    "x": 15,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "roulette",
+    "x": 23,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "cards",
+    "x": 15,
+    "y": 11,
+    "solid": true
+   },
+   {
+    "key": "cards",
+    "x": 23,
+    "y": 11,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 2,
+    "y": 15,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 5,
+    "y": 15,
+    "solid": true
+   },
+   {
+    "key": "piano",
+    "x": 35,
+    "y": 12,
+    "solid": true
+   },
+   {
+    "key": "safe",
+    "x": 2,
+    "y": 2,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "mk1",
+    "x": 3,
+    "y": 5,
+    "pickup": "medkit"
+   },
+   {
+    "id": "am1",
+    "x": 9,
+    "y": 11,
+    "pickup": "ammo"
+   },
+   {
+    "id": "am2",
+    "x": 30,
+    "y": 11,
+    "pickup": "ammo"
+   }
+  ],
+  "enemies": [
+   {
+    "type": "ferro",
+    "x": 14,
+    "y": 8,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "ferroTommy",
+    "x": 25,
+    "y": 8,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "ferro",
+    "x": 10,
+    "y": 12,
+    "group": "floor",
+    "alert": true,
+    "role": "flanker"
+   },
+   {
+    "type": "ferro",
+    "x": 29,
+    "y": 12,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "thugBlackjack",
+    "x": 19,
+    "y": 13,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "ferro",
+    "x": 5,
+    "y": 5,
+    "group": "floor",
+    "alert": true
+   },
+   {
+    "type": "ferroTommy",
+    "x": 34,
+    "y": 4,
+    "group": "floor",
+    "alert": true
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "Mo. MO. ...Somebody's gonna pay for that door.",
+    "delay": 600
+   },
+   {
+    "speaker": "NICKY",
+    "text": "Gus says hello, Carter! He called ahead!",
+    "delay": 5000
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Survive the casino floor",
+    "until": "CLEARED_floor"
+   }
+  ],
+  "onStart": {
+   "cutscene": "ch14_nobody_mo"
+  },
+  "completeOn": "CLEARED_floor",
+  "onComplete": {
+   "cutscene": "ch14_nobody_julian"
+  }
+ },
+ "ch14_nobody_bosses": {
+  "title": "The Lakeshore Casino - 9:14 PM",
+  "district": "Lakeshore",
+  "radioDate": "1941-12-07",
+  "radioTicker": true,
+  "ambient": 0.4,
+  "rain": true,
+  "medkits": 2,
+  "map": [
+   "########################################",
+   "###########;;;;;;;;;;;;;;;;;;;##########",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;L;;;;;;;;;;;;L;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;c;;;;;;;;;;c;;;;#,,,,,,,##",
+   "##,,,,,,,,#;;;;;;;;;;;;;;;;;;;#,,,,,,,##",
+   "######;####;;;;;;;;;;;;;;;;;;;####;#####",
+   "#;;;;;;;;;;;;;;;;;;cc;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;c;;;;;;;;;;c;;;;;;;;;;;;;#",
+   "#;;;;;;;c;;;;;;;;;;;;;;;;;;;;;;c;;;;;;;#",
+   "#;;;;;;;;;;;;L;;;;;;;;;;;;L;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "#;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;#",
+   "##################;;;;##################",
+   "#......................................#",
+   "#......................................#",
+   "#......................................#",
+   "#......................................#",
+   "########################################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 19,
+    "y": 15
+   }
+  ],
+  "props": [
+   {
+    "key": "roulette",
+    "x": 15,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "roulette",
+    "x": 23,
+    "y": 4,
+    "solid": true
+   },
+   {
+    "key": "cards",
+    "x": 15,
+    "y": 11,
+    "solid": true
+   },
+   {
+    "key": "cards",
+    "x": 23,
+    "y": 11,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 2,
+    "y": 15,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 5,
+    "y": 15,
+    "solid": true
+   },
+   {
+    "key": "piano",
+    "x": 35,
+    "y": 12,
+    "solid": true
+   },
+   {
+    "key": "safe",
+    "x": 2,
+    "y": 2,
+    "solid": true
+   }
+  ],
+  "interactables": [
+   {
+    "id": "mk2",
+    "x": 36,
+    "y": 16,
+    "pickup": "medkit"
+   },
+   {
+    "id": "am3",
+    "x": 19,
+    "y": 17,
+    "pickup": "ammo"
+   }
+  ],
+  "enemies": [
+   {
+    "type": "nicky",
+    "x": 33,
+    "y": 3,
+    "group": "bosses",
+    "alert": true
+   },
+   {
+    "type": "sal",
+    "x": 3,
+    "y": 3,
+    "group": "bosses",
+    "alert": true
+   },
+   {
+    "type": "ferroTommy",
+    "x": 36,
+    "y": 5,
+    "group": "bosses",
+    "alert": true
+   },
+   {
+    "type": "ferro",
+    "x": 6,
+    "y": 6,
+    "group": "bosses",
+    "alert": true,
+    "role": "flanker"
+   },
+   {
+    "type": "ferro",
+    "x": 37,
+    "y": 20,
+    "group": "bosses",
+    "alert": true,
+    "delay": 4000,
+    "role": "flanker"
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "NARRATOR",
+    "text": "The band has stopped playing. The radio hasn't.",
+    "delay": 400
+   },
+   {
+    "speaker": "RADIO",
+    "text": "...we interrupt this program. The Japanese have attacked Pearl Harbor, Hawaii, by air...",
+    "delay": 2600
+   },
+   {
+    "speaker": "SAL",
+    "text": "Desmond! It's just you now! Just you!",
+    "delay": 7000
+   },
+   {
+    "speaker": "DEZ",
+    "text": "Yeah, Sal. Just me.",
+    "delay": 9400
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Nicky and Sal Ferro",
+    "until": "CLEARED_bosses"
+   }
+  ],
+  "completeOn": "CLEARED_bosses",
+  "onComplete": {
+   "dialogue": "ch14_nobody_out"
+  }
+ },
+ "ch15_nobody": {
+  "title": "The Olive Branch - Monday, December 8, 1941",
+  "district": "Little Calabria",
+  "radioDate": "1941-12-08",
+  "radioTicker": true,
+  "ambient": 0.55,
+  "rain": true,
+  "medkits": 1,
+  "map": [
+   "##########################################",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,###########",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,#,,,,,,,,##",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,#,,,,,,,,##",
+   "#,,,,L,,,,,,,,,,,#;;;c;;c;;;#,,#,,,,,,,,##",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,D,,,,,,,,##",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,#,,,,L,,,##",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,#,,,,,,,,##",
+   "#,,,,,,,,,,,,,,,,#;;;;L;;;;;#,,#,,,,,,,,##",
+   "#,,,,,,,,,,,,,,,,D;;;;;;;;;;D,,###########",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;c;;#,,,,c,,,,c,,#",
+   "#,,,,,,,,,L,,,,,,#;;;c;;;;;;#,,,,,,L,,,,,#",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,,,,,,,,,,,#",
+   "#,,,,,,,,,,,,,,,,#;;;;;;;;;;#,,,,,,,,,,,,#",
+   "##########################################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 3,
+    "y": 15
+   }
+  ],
+  "doors": [
+   {
+    "x": 17,
+    "y": 9,
+    "requiresFlag": "CLEARED_dining",
+    "lockedText": "They're holding the kitchen door."
+   },
+   {
+    "x": 28,
+    "y": 9,
+    "requiresFlag": "CLEARED_kitchen",
+    "lockedText": "Somebody's leaning on the other side."
+   },
+   {
+    "x": 31,
+    "y": 5,
+    "requiresFlag": "CLEARED_hall",
+    "lockedText": "Not with them still out here."
+   }
+  ],
+  "npcs": [
+   {
+    "id": "morrow",
+    "speaker": "MORROW",
+    "x": 37,
+    "y": 3,
+    "cast": "morrow",
+    "dialogue": "ch15_nobody_morrow",
+    "once": true,
+    "face": 180
+   }
+  ],
+  "props": [
+   {
+    "key": "bar",
+    "x": 2,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "bar",
+    "x": 5,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 5,
+    "y": 7,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 10,
+    "y": 10,
+    "solid": true
+   },
+   {
+    "key": "table",
+    "x": 13,
+    "y": 5,
+    "solid": true
+   },
+   {
+    "key": "piano",
+    "x": 9,
+    "y": 1,
+    "solid": true
+   },
+   {
+    "key": "desk",
+    "x": 35,
+    "y": 3,
+    "solid": true
+   },
+   {
+    "key": "safe",
+    "x": 39,
+    "y": 1,
+    "solid": true
+   }
+  ],
+  "enemies": [
+   {
+    "type": "goon",
+    "x": 8,
+    "y": 5,
+    "group": "dining",
+    "alert": true
+   },
+   {
+    "type": "goonShotgun",
+    "x": 14,
+    "y": 3,
+    "group": "dining",
+    "alert": true
+   },
+   {
+    "type": "goon",
+    "x": 12,
+    "y": 12,
+    "group": "dining",
+    "alert": true,
+    "role": "flanker"
+   },
+   {
+    "type": "goon",
+    "x": 6,
+    "y": 10,
+    "group": "dining",
+    "alert": true
+   },
+   {
+    "type": "goonTommy",
+    "x": 22,
+    "y": 6,
+    "group": "kitchen"
+   },
+   {
+    "type": "goon",
+    "x": 25,
+    "y": 14,
+    "group": "kitchen"
+   },
+   {
+    "type": "goonShotgun",
+    "x": 20,
+    "y": 15,
+    "group": "kitchen"
+   },
+   {
+    "type": "goon",
+    "x": 33,
+    "y": 14,
+    "group": "hall"
+   },
+   {
+    "type": "goonTommy",
+    "x": 38,
+    "y": 15,
+    "group": "hall"
+   },
+   {
+    "type": "goon",
+    "x": 36,
+    "y": 11,
+    "group": "hall",
+    "role": "flanker"
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "DEZ",
+    "text": "(Every breath hurts.) One room at a time, Desmond. One room at a time.",
+    "delay": 800
+   },
+   {
+    "speaker": "RADIO",
+    "text": "\"Yesterday, December 7th, 1941 - a date which will live in infamy...\"",
+    "delay": 6000
+   },
+   {
+    "when": {
+     "flag": "CLEARED_dining"
+    },
+    "speaker": "DEZ",
+    "text": "Kitchen.",
+    "delay": 300
+   },
+   {
+    "when": {
+     "flag": "CLEARED_kitchen"
+    },
+    "speaker": "DEZ",
+    "text": "...Hall. Then Gus.",
+    "delay": 300
+   },
+   {
+    "when": {
+     "flag": "CLEARED_hall"
+    },
+    "speaker": "MORROW",
+    "text": "(through the office door) Come in, Desmond. It's open now.",
+    "delay": 600
+   }
+  ],
+  "interactables": [
+   {
+    "id": "mk",
+    "x": 2,
+    "y": 12,
+    "pickup": "medkit"
+   },
+   {
+    "id": "am",
+    "x": 26,
+    "y": 2,
+    "pickup": "ammo"
+   },
+   {
+    "id": "am2",
+    "x": 30,
+    "y": 15,
+    "pickup": "ammo"
+   }
+  ],
+  "objectives": [
+   {
+    "text": "The dining room",
+    "until": "CLEARED_dining"
+   },
+   {
+    "text": "The kitchen",
+    "until": "CLEARED_kitchen"
+   },
+   {
+    "text": "The back hall",
+    "until": "CLEARED_hall"
+   },
+   {
+    "text": "Gus Morrow",
+    "until": "CH15_DONE"
+   }
+  ],
+  "completeOn": "CH15_DONE",
+  "onComplete": {
+   "cutscene": "ch15_nobody_chair"
+  }
+ }
+}

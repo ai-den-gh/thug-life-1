@@ -383,7 +383,24 @@
       "steps": [
         {
           "type": "mission",
-          "id": "ch14_casino"
+          "id": "ch14_casino",
+          "if": {
+            "notFlag": "NOBODY_PATH"
+          }
+        },
+        {
+          "type": "mission",
+          "id": "ch14_nobody_door",
+          "if": {
+            "flag": "NOBODY_PATH"
+          }
+        },
+        {
+          "type": "mission",
+          "id": "ch14_nobody_bosses",
+          "if": {
+            "flag": "NOBODY_PATH"
+          }
         }
       ],
       "if": {
@@ -406,7 +423,17 @@
       "steps": [
         {
           "type": "mission",
-          "id": "ch15_crown"
+          "id": "ch15_crown",
+          "if": {
+            "notFlag": "NOBODY_PATH"
+          }
+        },
+        {
+          "type": "mission",
+          "id": "ch15_nobody",
+          "if": {
+            "flag": "NOBODY_PATH"
+          }
         }
       ],
       "if": {

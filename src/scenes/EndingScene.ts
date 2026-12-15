@@ -9,9 +9,10 @@ import { castLook, charKey, filmRig, makeCharacter } from '../systems/textures';
 import { heldWeaponKey, type FilmRig } from '../systems/sprites';
 import { moSurvives, resolveEnding, type EndingId } from '../core/endings';
 import endings from '../data/endings.json';
+import { unlock } from '../systems/achievements';
 
 interface Panel { art: string; lines: string[]; year?: string }
-interface Ending { title: string; theme: string; panels: Panel[] }
+interface Ending { title: string; theme: string; card?: string; panels: Panel[] }
 
 /** The picture is drawn in a 480x186 space and shown between letterbox bars. */
 const ART_H = 186;
@@ -54,8 +55,9 @@ export class EndingScene extends Phaser.Scene {
     session.setFlag(`ENDING_${id}`);
     void cloud.recordEnding(id);
     const e = (endings as Record<string, Ending>)[id];
-    audio.rain(false);
-    audio.playTheme(e.theme);
+    // Nobody Walks Away has no score: just the rain, Rosa's bells and the radio, low
+    audio.rain(id === 'NOBODY');
+    audio.playTheme(e.theme || null);
     this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050405).setOrigin(0);
     this.layer = this.add.container(0, 0);
     void this.play(id, e);
@@ -77,7 +79,7 @@ export class EndingScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const t1 = txt(this, WIDTH / 2, 110, 'ENDING', 0x8a8070, 2).setOrigin(0.5);
     const t2 = txt(this, WIDTH / 2, 136, e.title, 0xe8dcc0, 3).setOrigin(0.5);
-    const t3 = txt(this, WIDTH / 2, 168, moSurvives(id) ? 'All three of them made it.' : 'Marco "Mo" Rossi  1919 - 1941', 0xd8343a).setOrigin(0.5);
+    const t3 = txt(this, WIDTH / 2, 168, id === 'NOBODY' ? 'Desmond Carter - Marco Rossi - Julian Price  1941' : moSurvives(id) ? 'All three of them made it.' : 'Marco "Mo" Rossi  1919 - 1941', 0xd8343a).setOrigin(0.5);
     cam.fadeIn(1200);
     await this.click();
     [t1, t2, t3].forEach((t) => t.destroy());
@@ -99,7 +101,66 @@ export class EndingScene extends Phaser.Scene {
       cam.fadeOut(500);
       await this.wait(550);
     }
-    await this.credits();
+    if (e.card) await this.card(e.card);
+    await this.credits(id);
+  }
+
+  /** A last title card on black. */
+  private async card(text: string): Promise<void> {
+    this.clearPanel();
+    this.cameras.main.fadeIn(1500);
+    const t = txt(this, WIDTH / 2, HEIGHT / 2 - 6, '"' + text + '"', 0xe8dcc0, 2).setOrigin(0.5).setAlpha(0);
+    this.layer.add(t);
+    this.tweens.add({ targets: t, alpha: 1, duration: 2200 });
+    await this.wait(2600);
+    await this.click();
+    this.cameras.main.fadeOut(900);
+    await this.wait(950);
+  }
+
+  /** After the credits of Nobody Walks Away: what led here, so the player knows what they did. */
+  private async ledger(): Promise<void> {
+    this.clearPanel();
+    this.cameras.main.fadeIn(800);
+    const s = session.state;
+    const rows: [string, string, number][] = [
+      ['Crew trust', `${Math.round(s.meters.CREW_TRUST)} / 100`, 0xd8343a],
+      ["Mo's hope", `${Math.round(s.meters.MO_HOPE)} / 100`, 0xd8343a],
+      ['The ledger', s.choices.C1 === 'REAL' ? 'Julian gave Haines the real one' : 'Julian forged it', 0xa89c84],
+      ['Chapter 10', s.choices.C3 === 'ACCUSE' ? 'Dez accused Julian in front of Morrow' : String(s.choices.C3 ?? '-'), 0xa89c84],
+    ];
+    this.layer.add(txt(this, WIDTH / 2, 40, 'WHAT LED HERE', 0xe8dcc0, 2).setOrigin(0.5));
+    rows.forEach(([k, v, c], i) => {
+      const y = 82 + i * 26;
+      this.layer.add(txt(this, 70, y, k, 0x8a8070));
+      this.layer.add(txt(this, 190, y, v, c));
+      if (i < 2) {
+        const n = i === 0 ? s.meters.CREW_TRUST : s.meters.MO_HOPE;
+        this.layer.add(this.add.rectangle(190, y + 12, 200, 4, 0x2a2420).setOrigin(0));
+        const bar = this.add.rectangle(190, y + 12, 0, 4, 0xd8343a).setOrigin(0);
+        this.layer.add(bar);
+        this.tweens.add({ targets: bar, width: 2 * Math.max(0, Math.min(100, n)), duration: 1200, delay: 300 + i * 300 });
+      }
+    });
+    this.layer.add(txt(this, WIDTH / 2, 200, 'Keep the crew together. Give Mo something to hope for.', 0x9fc27a).setOrigin(0.5));
+    this.layer.add(txt(this, WIDTH / 2, 214, 'There is a way where all three of them make it.', 0x9fc27a).setOrigin(0.5));
+    await this.wait(1600);
+    await this.click();
+  }
+
+  /** The achievement for this ending, as a banner, when it's new. */
+  private async achievement(id: EndingId): Promise<void> {
+    if (!unlock(id)) return;
+    const name = (endings as Record<string, Ending>)[id].title;
+    this.clearPanel();
+    this.cameras.main.fadeIn(500);
+    const box = this.add.rectangle(WIDTH / 2, HEIGHT / 2, 300, 54, 0x14100c).setStrokeStyle(2, 0xffb347);
+    this.layer.add(box);
+    this.layer.add(txt(this, WIDTH / 2, HEIGHT / 2 - 14, 'ACHIEVEMENT UNLOCKED', 0xffb347).setOrigin(0.5));
+    this.layer.add(txt(this, WIDTH / 2, HEIGHT / 2 + 6, name, 0xe8dcc0, 2).setOrigin(0.5));
+    audio.pickup();
+    await this.wait(1200);
+    await this.click();
   }
 
   /** The film frame: the picture, grain and a vignette over it, black bars above and below. */
@@ -142,15 +203,18 @@ export class EndingScene extends Phaser.Scene {
     this.layer.removeAll(true);
   }
 
-  private async credits(): Promise<void> {
+  private async credits(id: EndingId): Promise<void> {
     this.clearPanel();
     this.cameras.main.fadeIn(800);
-    const lines = ['BRICK ROW', '', 'Port Ashby, 1939 - 1946', '', 'Desmond "Dez" Carter', 'Marco "Mo" Rossi', 'Julian Price', '', 'Deaths are permanent.', 'There are four other endings.', '', 'Thanks for playing.'];
+    const lines = ['BRICK ROW', '', 'Port Ashby, 1939 - 1946', '', 'Desmond "Dez" Carter', 'Marco "Mo" Rossi', 'Julian Price', '', 'Deaths are permanent.', 'There are five other endings.', '', 'Thanks for playing.'];
     const c = this.add.container(0, HEIGHT);
+    this.layer.add(c);
     lines.forEach((l, i) => c.add(txt(this, WIDTH / 2, i * 18, l, i === 0 ? 0xe8dcc0 : 0xa89c84, i === 0 ? 3 : 1).setOrigin(0.5, 0)));
     this.tweens.add({ targets: c, y: 40, duration: 9000 });
     await this.wait(9500);
     await this.click();
+    if (id === 'NOBODY') await this.ledger();
+    await this.achievement(id);
     session.markGameComplete();
     session.goto(this, 'Title', {});
   }
@@ -509,6 +573,137 @@ export class EndingScene extends Phaser.Scene {
   private drawArt(key: string): void {
     const R = this.rect.bind(this);
     switch (key) {
+      case 'chair': {
+        // from the street in the rain: Dez in Morrow's chair behind the lit window; pull back; the neon goes out
+        R(0, 0, WIDTH, ART_H, 0x3a2220);
+        for (let y = 3; y < ART_H; y += 7) R(0, y, WIDTH, 1, 0x2a1616);
+        for (let y = 0; y < ART_H; y += 14) for (let x = (y / 14) % 2 ? 0 : 12; x < WIDTH; x += 24) R(x, y, 1, 7, 0x2a1616);
+        R(146, 66, 188, 104, 0x1a1210);
+        R(152, 72, 176, 92, 0x6a4a2a);
+        const lamp = this.add.circle(250, 92, 56, 0xffc070, 0.2);
+        this.art.add(lamp);
+        this.flicker(lamp, 0.2, 0.03, 160);
+        R(204, 134, 96, 10, 0x4a2a18); R(212, 144, 8, 20, 0x3a2010); R(284, 144, 8, 20, 0x3a2010);
+        R(236, 96, 32, 40, 0x5a1a1a);                      // the chair's high back
+        const dez = this.actor('dez', 252, 138, { sit: true, face: -1 });
+        this.tweens.add({ targets: dez.c, angle: -10, y: 141, duration: 3000, delay: 2200, ease: 'Sine.easeIn' });
+        R(238, 72, 4, 92, 0x1a1210); R(152, 114, 176, 4, 0x1a1210);
+        const glow = this.add.rectangle(240, 40, 232, 26, 0x40ff80, 0.16);
+        const neon = txt(this, 240, 40, 'THE OLIVE BRANCH', 0x70ffa0, 2).setOrigin(0.5);
+        this.art.add([glow, neon]);
+        // the sign stutters, then dies
+        [6400, 6700, 6800, 7300, 7500].forEach((t, i) => this.at(t, () => { const on = i % 2 === 1; neon.setAlpha(on ? 1 : 0.15); glow.setAlpha(on ? 0.16 : 0); audio.click(); }));
+        this.at(8200, () => { neon.setAlpha(0.08); glow.setAlpha(0); });
+        this.rain(1);
+        this.shot(250, 116, 3.2);
+        this.at(700, () => this.shot(240, 92, 1, 7000));
+        break;
+      }
+      case 'haines_box': {
+        // the Bureau office: the ledger goes in a box, the lamp goes off
+        R(0, 0, WIDTH, ART_H, 0x2a2a30); R(0, 130, WIDTH, 56, 0x3a2e26);
+        R(330, 26, 96, 70, 0x6a7088);
+        for (let i = 0; i < 11; i++) R(330, 28 + i * 6, 96, 3, 0x9a9ab0);
+        R(110, 120, 240, 12, 0x5a3a22); R(120, 132, 10, 40, 0x4a2a18); R(330, 132, 10, 40, 0x4a2a18);
+        const haines = this.actor('haines', 250, 122, { sit: true, face: -1 });
+        void haines;
+        R(140, 96, 70, 24, 0xb08a5a); R(140, 96, 70, 4, 0x8a6a40);
+        this.art.add(txt(this, 146, 106, 'CLOSED - 1946', 0x3a2a1a));
+        R(158, 86, 30, 10, 0x2a1a10);                     // the ledger, going in
+        const glow = this.add.circle(312, 104, 70, 0xffd890, 0.22);
+        this.art.add(glow);
+        R(304, 96, 16, 8, 0x2a5a3a); R(311, 104, 2, 16, 0x8a8a70);
+        const dark = this.add.rectangle(0, 0, WIDTH, ART_H, 0x000000, 0).setOrigin(0);
+        this.art.add(dark);
+        this.at(5600, () => { glow.setAlpha(0); dark.setFillStyle(0x000000, 0.82); audio.click(); });
+        this.shot(240, 110, 1.2);
+        this.at(1200, () => this.shot(175, 104, 3, 1400));
+        this.at(3600, () => this.shot(240, 110, 1.3, 1600));
+        break;
+      }
+      case 'candle': {
+        // St. Anthony's: Rosa lights the same candle; the bells
+        R(0, 0, WIDTH, ART_H, 0x12101c);
+        R(206, 10, 68, 96, 0x2a3a6a); R(238, 10, 4, 96, 0x12101c); R(206, 56, 68, 3, 0x12101c);
+        R(140, 132, 200, 8, 0x5a4a3a); R(150, 140, 6, 40, 0x3a2a20); R(324, 140, 6, 40, 0x3a2a20);
+        for (let i = 0; i < 9; i++) {
+          const x = 152 + i * 21;
+          R(x, 118, 5, 14, 0xf0e8d0);
+          const f = this.add.circle(x + 2.5, 114, 2.5, 0xffc060).setAlpha(i === 4 ? 0 : 1);
+          const h = this.add.circle(x + 2.5, 114, 10, 0xffa030, i === 4 ? 0 : 0.18);
+          this.art.add([h, f]);
+          if (i === 4) this.at(2600, () => { f.setAlpha(1); h.setAlpha(0.2); this.flicker(f, 0.95, 0.05, 90); this.flicker(h, 0.2, 0.06, 120); });
+          else { this.flicker(f, 0.9, 0.1, 80 + i * 11); this.flicker(h, 0.17, 0.05, 120 + i * 9); }
+        }
+        this.actor('rosa', 340, 182, { back: true, scale: 0.8 });
+        [0, 2600, 5200, 7800].forEach((t) => this.at(t, () => audio.bell()));
+        this.shot(240, 100, 1);
+        this.at(1600, () => this.shot(240, 116, 3.4, 900));
+        this.at(4400, () => this.shot(240, 100, 1.1, 3000));
+        break;
+      }
+      case 'letter_ca': {
+        // a letter from California, on Rosa's kitchen table
+        R(0, 0, WIDTH, ART_H, 0x5a3a22);
+        for (let y = 0; y < ART_H; y += 18) R(0, y, WIDTH, 1, 0x4a2e1a);
+        const env = this.add.rectangle(240, 96, 220, 120, 0xf0e6d0).setAngle(-4);
+        this.art.add(env);
+        this.art.add(txt(this, 176, 70, 'Mrs. R. Rossi', 0x3a2a1a).setAngle(-4));
+        this.art.add(txt(this, 176, 84, 'Mulberry St., Port Ashby', 0x3a2a1a).setAngle(-4));
+        this.art.add(this.add.circle(318, 64, 16, 0x000000, 0).setStrokeStyle(1, 0x6a3a6a));
+        this.art.add(txt(this, 304, 60, 'LOS ANGELES', 0x6a3a6a).setAngle(-12));
+        R(300, 42, 22, 26, 0x2a6a9a);
+        this.art.add(txt(this, 150, 128, 'from L. Kowalski', 0x5a4a3a).setAngle(-4));
+        this.shot(240, 96, 1.2);
+        this.at(500, () => this.shot(300, 64, 2.6, 6000));
+        break;
+      }
+      case 'graves': {
+        // snow; three headstones side by side; Lucy leaves the king on her father's
+        this.sky(0x6a6a7a, 0xb8b8c8);
+        R(0, 128, WIDTH, 58, 0xe8e8f0);
+        const names = ['CARTER', 'ROSSI', 'PRICE'];
+        names.forEach((n, i) => {
+          const x = 180 + i * 64;
+          R(x, 92, 40, 42, 0x6a6a74); R(x, 92, 40, 4, 0x8a8a94);
+          this.art.add(txt(this, x + 20, 104, n, 0x2a2a30).setOrigin(0.5, 0));
+          R(x - 2, 132, 44, 4, 0xd0d0dc);
+        });
+        const lucy = this.actor('lucy', 60, 178);
+        this.walk(lucy, 196, 3600, 400);
+        const king = this.add.container(196, 92).setAlpha(0);
+        king.add([this.add.rectangle(-3, -2, 6, 2, 0x1a1a1a).setOrigin(0), this.add.rectangle(-2, -8, 4, 6, 0x1a1a1a).setOrigin(0),
+          this.add.rectangle(-3, -10, 6, 2, 0x1a1a1a).setOrigin(0), this.add.rectangle(-1, -14, 2, 4, 0x1a1a1a).setOrigin(0)]);
+        this.art.add(king);
+        this.at(4600, () => this.tweens.add({ targets: king, alpha: 1, duration: 400 }));
+        this.every(60, () => {
+          const f = this.add.circle(Math.random() * WIDTH, -4, 1, 0xffffff, 0.9);
+          this.art.add(f);
+          this.tweens.add({ targets: f, y: ART_H, x: f.x - 20 + Math.random() * 40, duration: 4000 + Math.random() * 2000, onComplete: () => f.destroy() });
+        });
+        this.shot(240, 120, 1);
+        this.at(5200, () => this.shot(200, 92, 3.6, 900));
+        this.at(7600, () => this.shot(240, 120, 1, 3000));
+        break;
+      }
+      case 'for_rent': {
+        // the empty garage on Brick Row; a FOR RENT sign; the rain starts again
+        this.sky(0x3a3a48, 0x5a5a68);
+        R(60, 40, 360, 146, 0x6a3a2c);
+        for (let y = 44; y < 186; y += 7) R(60, y, 360, 1, 0x4a2a1e);
+        R(100, 90, 160, 96, 0x5a5a60);
+        for (let y = 94; y < 186; y += 10) R(100, y, 160, 2, 0x4a4a50);
+        R(290, 96, 90, 56, 0x1a1a22); R(334, 96, 3, 56, 0x3a2a20); R(290, 122, 90, 3, 0x3a2a20);
+        R(300, 104, 30, 16, 0xf0ece0);
+        this.art.add(txt(this, 315, 108, 'FOR RENT', 0xb02020).setOrigin(0.5, 0).setScale(0.5));
+        this.art.add(txt(this, 240, 54, 'BRICK ROW GARAGE', 0xc8b89a).setOrigin(0.5, 0));
+        R(0, 176, WIDTH, 10, 0x2a2a30);
+        this.at(3200, () => this.rain(1));
+        this.shot(240, 110, 1);
+        this.at(600, () => this.shot(315, 112, 3.4, 5000));
+        this.at(6400, () => this.shot(240, 110, 1, 3500));
+        break;
+      }
       case 'train': {
         // 7:00 PM, Union Station: the train pulls out with Mo hanging out of the window
         const g = this.sky(0x1a1a3a, 0x5a4a6a);

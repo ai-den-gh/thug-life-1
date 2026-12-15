@@ -243,8 +243,68 @@
      }
     }
    },
+   "nobody": {
+    "speaker": "NARRATOR",
+    "text": "The footsteps go past. A sailor, late for something.",
+    "next": "n22"
+   },
+   "n22": {
+    "speaker": "NARRATOR",
+    "text": "6:55. The big clock over the concourse. Mo sits on the bench with his ticket and watches the doors.",
+    "next": "n23"
+   },
+   "n23": {
+    "speaker": "MO",
+    "text": "...Come on, Dez.",
+    "next": "n24"
+   },
+   "n24": {
+    "speaker": "NARRATOR",
+    "text": "Dez doesn't come. Nobody comes.",
+    "next": "n25"
+   },
+   "n25": {
+    "speaker": "MO",
+    "text": "Yeah. Okay. That's okay.",
+    "next": "n26"
+   },
+   "n26": {
+    "speaker": "NARRATOR",
+    "text": "Mo tears the ticket in half, sets the halves on the bench, and walks out into the rain.",
+    "effects": {
+     "flags": {
+      "CH13_DONE": true,
+      "MO_AT_CASINO": true,
+      "NOBODY_PATH": true
+     },
+     "choices": {
+      "C2": "GO"
+     }
+    }
+   },
    "n1_b": {
     "branch": [
+     {
+      "if": [
+       {
+        "choice": "C1",
+        "eq": "REAL"
+       },
+       {
+        "choice": "C3",
+        "eq": "ACCUSE"
+       },
+       {
+        "meter": "CREW_TRUST",
+        "lt": 20
+       },
+       {
+        "meter": "MO_HOPE",
+        "lt": 20
+       }
+      ],
+      "next": "nobody"
+     },
      {
       "if": [
        {

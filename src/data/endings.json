@@ -42,5 +42,54 @@
       { "art": "shotgun", "lines": ["The shotgun was meant for Dez. Mo stepped into it.", "Over the bar radio: \"...the Japanese have attacked Pearl Harbor...\"", "\"Hey Dez,\" Mo said. \"You think... they'd have taken me? The army?\"", "\"They'd have been lucky to have you, kid.\""] },
       { "art": "beach", "year": "1946", "lines": ["The summer after the war, Dez took Lucy to the beach at Lakeshore. She beat him at chess on a towel.", "A postcard came from Sergeant Julian Price, somewhere in France: \"Still can't count past Mo. Look after each other.\""] }
     ]
+  },
+  "NOBODY": {
+    "title": "NOBODY WALKS AWAY",
+    "theme": "",
+    "card": "Everybody in this city owes somebody.",
+    "panels": [
+      {
+        "art": "chair",
+        "lines": [
+          "The Olive Branch, Monday morning. The snow has turned to rain.",
+          "Desmond Carter died in Gus Morrow's chair. Over the door, the neon sign flickers out."
+        ]
+      },
+      {
+        "art": "haines_box",
+        "year": "1946",
+        "lines": [
+          "Agent Haines files his final report: \"Case closed. No living defendants.\"",
+          "He puts the ledger in a box and turns off the light."
+        ]
+      },
+      {
+        "art": "candle",
+        "lines": [
+          "Rosa Rossi lights her candle at St. Anthony's, the same one she lit every Sunday.",
+          "There's no one left to pray for."
+        ]
+      },
+      {
+        "art": "letter_ca",
+        "lines": [
+          "Lena Kowalski writes from California. She never comes back."
+        ]
+      },
+      {
+        "art": "graves",
+        "lines": [
+          "Lucy Carter, nineteen, stands in the snow at three graves side by side. Ada paid for them.",
+          "She leaves a chess piece on her father's headstone: the king, from their games."
+        ]
+      },
+      {
+        "art": "for_rent",
+        "lines": [
+          "The garage on Brick Row was going to be Carter & Price Motors.",
+          "There's a FOR RENT sign in the window. The rain starts again."
+        ]
+      }
+    ]
   }
 }
