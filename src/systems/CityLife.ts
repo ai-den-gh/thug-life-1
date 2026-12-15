@@ -9,6 +9,7 @@ import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, ROAD, STREET_R
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
 import { session } from './session';
+import { RADIO } from '../data/index';
 import { runDialogue } from '../scenes/DialogueScene';
 import type { Dialogue, DialogueChoice } from '../core/dialogueRunner';
 import type { MissionScene } from '../scenes/MissionScene';
@@ -72,6 +73,10 @@ export class CityLife {
   private hudG: Phaser.GameObjects.Graphics;
   private hint: Txt;
   private arriving = false;
+  /** Street-corner business near where you start: a hot-dog cart, a phone booth, a newsboy. */
+  private corners: { kind: 'cart' | 'phone' | 'news'; x: number; y: number; a?: Actor }[] = [];
+  private shoutAt = 0;
+  private shoutIdx = 0;
   private cash!: Txt;
   /** The manhunt in chapter 5: twice the beat cops, and any of them knows Dez on sight. */
   hunted = false;
@@ -123,6 +128,7 @@ export class CityLife {
 
     // pedestrians
     for (let i = 0; i < PED_COUNT; i++) this.spawnPed(true);
+    if (!drive) this.setUpCorners(city.sidewalks, city.spawn);
     // Chapter 5: Dez's face is in every paper, and the whole force is out looking for him
     this.hunted = session.state.chapter === '5' && !drive;
     if (this.hunted) {
@@ -223,6 +229,80 @@ export class CityLife {
       out.push({ x: c.img.x + Math.cos(h) * (CAR_H / 2 - 4), y: c.img.y + Math.sin(h) * (CAR_H / 2 - 4), angle: h, len: c === this.driving ? 170 : 120 });
     }
     return out;
+  }
+
+  private setUpCorners(sidewalks: [number, number][], spawn: [number, number]): void {
+    const s = this.s;
+    makeCornerTextures(s);
+    const near = sidewalks.filter(([x, y]) => { const d = Math.hypot(x - spawn[0], y - spawn[1]); return d > 3 && d < 14; })
+      .sort((a, b) => (a[0] * 31 + a[1] * 17) % 23 - (b[0] * 31 + b[1] * 17) % 23);
+    const taken: [number, number][] = [];
+    const pick = (): [number, number] | null => {
+      const t = near.find(([x, y]) => taken.every(([u, v]) => Math.hypot(x - u, y - v) > 5));
+      if (t) taken.push(t);
+      return t ?? null;
+    };
+    for (const kind of ['cart', 'phone', 'news'] as const) {
+      const t = pick();
+      if (!t) continue;
+      const x = center(t[0]);
+      const y = center(t[1]);
+      if (kind === 'news') {
+        const a = new Actor(s, x, y - 10, s.lookKey('city_newsboy', undefined, 'ped_boy' in SPRITES ? 'ped_boy' : this.pedKeys[0]), 'npc');
+        a.face = 'front';
+        this.corners.push({ kind, x, y, a });
+        s.add.image(x + 12, y + 6, 'corner_papers').setDepth(y + 6);
+      } else {
+        const img = s.physics.add.staticImage(x, y - (kind === 'phone' ? 14 : 4), kind === 'cart' ? 'corner_cart' : 'corner_phone');
+        img.setDepth(y + 12);
+        s.physics.add.collider(s.crewGroup, img);
+        this.corners.push({ kind, x, y });
+      }
+    }
+  }
+
+  /** The newsboy hollers the day's headlines at anyone passing. */
+  private updateNewsboy(time: number): void {
+    const n = this.corners.find((c) => c.kind === 'news');
+    if (!n?.a) return;
+    n.a.syncVisuals(time, false);
+    const me = this.s.active;
+    if (time < this.shoutAt || Phaser.Math.Distance.Between(me.x, me.y, n.x, n.y) > 170) return;
+    this.shoutAt = time + 9000;
+    const lines = RADIO[this.s.m.radioDate ?? ''] ?? [];
+    const pool = lines.length ? lines.map((l) => l.text) : ['Read all about it!'];
+    const text = pool[this.shoutIdx++ % pool.length];
+    this.s.hud?.bark('NEWSBOY', `Extra! Extra! ${text.length > 70 ? text.slice(0, 67).replace(/\s+\S*$/, '') + '...' : text}`);
+  }
+
+  /** The cart and the booth: a hot dog for a dollar, a favour on the phone for fifteen. */
+  cornerPrompt(fx: number, fy: number): { key: object; label: string; x: number; y: number; run: () => void } | null {
+    if (this.driving || this.inside) return null;
+    const st = session.state;
+    for (const c of this.corners) {
+      if (Phaser.Math.Distance.Between(fx, fy, c.x, c.y + 8) > 30) continue;
+      if (c.kind === 'cart') {
+        return { key: c, label: st.money >= 1 ? 'Buy a hot dog ($1)' : 'Hot dogs, $1 (you\'re broke)', x: c.x, y: c.y - 12, run: () => {
+          if (st.money < 1) { this.s.hud?.bark('VENDOR', 'No dough, no dog, pal.'); return; }
+          st.money -= 1;
+          const me = this.s.active;
+          me.hp = Math.min(me.maxHp, me.hp + 40);
+          audio.pickup();
+          this.s.hud?.bark('VENDOR', Phaser.Utils.Array.GetRandom(['Mustard and onions. Enjoy.', 'Best dog in Port Ashby.', 'Eat it while it\'s hot.']));
+        } };
+      }
+      if (c.kind === 'phone') {
+        if (!this.wanted) return { key: c, label: 'Phone booth (nobody to call)', x: c.x, y: c.y - 30, run: () => this.s.hud?.toast('The line hums. Nobody to call.') };
+        return { key: c, label: st.money >= 15 ? 'Call in a favour: lose the cops ($15)' : 'Call in a favour ($15, you\'re short)', x: c.x, y: c.y - 30, run: () => {
+          if (st.money < 15) { this.s.hud?.toast('Not enough for a favour.'); return; }
+          st.money -= 15;
+          this.wanted = 0;
+          audio.click();
+          this.s.hud?.bark('RADIO', 'All units, disregard. Suspect description was wrong. Resume patrol.');
+        } };
+      }
+    }
+    return null;
   }
 
   /** Close behind someone on the street (and not in a car): lift their wallet. */
@@ -897,6 +977,7 @@ export class CityLife {
     if (this.driving && canControl) this.drive(dt);
     this.updatePeds(time);
     this.updatePatrol(time);
+    this.updateNewsboy(time);
     this.updateTraffic(dt);
     this.drawLights(time);
     // blood on your clothes dries and fades, a level a minute
@@ -1063,4 +1144,39 @@ function star(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, c
     pts.push(new Phaser.Math.Vector2(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr));
   }
   g.fillStyle(color, alpha).fillPoints(pts, true);
+}
+
+/** The cart and the phone booth, painted once. */
+function makeCornerTextures(s: Phaser.Scene): void {
+  if (!s.textures.exists('corner_cart')) {
+    const g = s.make.graphics({}, false);
+    g.fillStyle(0x1a1214).fillRect(0, 6, 30, 16);
+    g.fillStyle(0xd8d0c0).fillRect(1, 7, 28, 14); // white tin
+    g.fillStyle(0xc83a2a).fillRect(1, 13, 28, 3); // red stripe
+    g.fillStyle(0x1a1214).fillRect(2, 0, 26, 7);
+    g.fillStyle(0xe8b040).fillRect(3, 1, 12, 5).fillStyle(0xc83a2a).fillRect(15, 1, 12, 5); // the umbrella
+    g.fillStyle(0x1a1214).fillCircle(6, 23, 3).fillCircle(24, 23, 3);
+    g.generateTexture('corner_cart', 30, 26);
+    g.destroy();
+  }
+  if (!s.textures.exists('corner_phone')) {
+    const g = s.make.graphics({}, false);
+    g.fillStyle(0x1a1214).fillRect(0, 0, 18, 34);
+    g.fillStyle(0x6a1e1e).fillRect(1, 1, 16, 32); // red booth
+    g.fillStyle(0x8a2a2a).fillRect(1, 1, 16, 3);
+    g.fillStyle(0xb8c8d0).fillRect(3, 7, 12, 18); // glass
+    g.fillStyle(0xe8f0f4).fillRect(4, 8, 3, 6);
+    g.fillStyle(0x1a1214).fillRect(8, 12, 4, 6); // the phone inside
+    g.fillStyle(0xf0e0a0).fillRect(4, 2, 10, 2); // TELEPHONE
+    g.generateTexture('corner_phone', 18, 34);
+    g.destroy();
+  }
+  if (!s.textures.exists('corner_papers')) {
+    const g = s.make.graphics({}, false);
+    g.fillStyle(0x1a1214).fillRect(0, 0, 12, 9);
+    g.fillStyle(0xe0d8c4).fillRect(1, 1, 10, 7);
+    g.fillStyle(0x3a3430).fillRect(2, 2, 8, 1).fillRect(2, 4, 5, 1).fillRect(2, 6, 7, 1);
+    g.generateTexture('corner_papers', 12, 9);
+    g.destroy();
+  }
 }

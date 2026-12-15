@@ -1848,6 +1848,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const near = (x: number, y: number, r = 40): boolean => Phaser.Math.Distance.Between(fx, fy, x, y) < r;
     const door = this.city?.doorPrompt(fx, fy);
     if (door) out.push({ ...door, hold: 0 });
+    const corner = this.city?.cornerPrompt(fx, fy);
+    if (corner) out.push({ ...corner, hold: 0 });
     const pick = this.city?.pickPrompt(fx, fy);
     if (pick) out.push({ ...pick, hold: 0.7 });
     for (const n of this.npcs) {
