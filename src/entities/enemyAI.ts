@@ -17,6 +17,8 @@ export interface AIWorld {
   navTo(a: Actor, x: number, y: number, speedMul: number): boolean;
   /** Out on the street: cops arrest an unarmed man rather than shoot him. */
   arrestOnSight?(): boolean;
+  /** Free roam wanted level: at one star the police only want to take you in. */
+  wantedLevel?(): number;
   /** A nearby spot the target cannot see, for reloading or catching breath. */
   hidingSpot(e: Actor, tgt: Actor): Phaser.Math.Vector2 | null;
   /** True if another hostile stands in the line of fire. */
@@ -60,8 +62,9 @@ export function updateEnemy(w: AIWorld, e: Actor, time: number, dt: number): boo
   }
   e.target = tgt;
   const d = Phaser.Math.Distance.Between(e.x, e.y, tgt.x, tgt.y);
-  // a cop whose man has put his gun away walks up to cuff him instead of shooting
-  if (e.faction === 'cop' && w.arrestOnSight?.() && !tgt.armed) {
+  // a cop whose man has put his gun away walks up to cuff him instead of shooting;
+  // at one star he tries to take you in even with a gun in your hand
+  if (e.faction === 'cop' && w.arrestOnSight?.() && (!tgt.armed || w.wantedLevel?.() === 1)) {
     e.aim = Phaser.Math.Angle.Between(e.x, e.y, tgt.x, tgt.y);
     e.setIcon(null);
     return d > 18 ? w.navTo(e, tgt.x, tgt.y, 1.1) : (b.setVelocity(0, 0), false);
@@ -129,8 +132,11 @@ export function updateEnemy(w: AIWorld, e: Actor, time: number, dt: number): boo
 
   if (!weapon) return moving;
   if (melee) {
+    // a man you've just hit is off balance for a moment
+    if (time - e.hitAt < 500) e.nextShotAt = Math.max(e.nextShotAt, e.hitAt + 500);
     if (d < 34 && time >= e.nextShotAt) {
-      e.nextShotAt = time + (weapon.def.fireRate + 150) / ts;
+      // street fighters wind up: slower than the player's own fists, so a brawl is winnable
+      e.nextShotAt = time + (weapon.def.fireRate + Phaser.Math.Between(800, 1150)) / ts;
       if (weapon.tryFire(time) === 'ok') w.meleeAttack(e, weapon);
     }
     return moving;

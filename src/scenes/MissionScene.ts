@@ -1060,6 +1060,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
 
   arrestOnSight(): boolean { return !!this.city; }
 
+  wantedLevel(): number { return this.city?.wanted ?? 0; }
+
   /** Story drives: the others in the car climb out beside you (and fight with you). */
   ridersOut(x: number, y: number): void {
     this.party.forEach((c, i) => {
@@ -1285,6 +1287,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       return;
     }
     if (!t.aware && src) this.alert(t, src);
+    if (t.faction === 'cop' && src?.faction === 'crew') this.city?.copHurt();
     if (t.hp <= 0) {
       // the killer gets blood on them: more for melee and point-blank kills
       if (src?.faction === 'crew') {

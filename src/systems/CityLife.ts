@@ -569,7 +569,7 @@ export class CityLife {
   /** Gunfire or a fight: everyone nearby runs. */
   panic(x: number, y: number, radius: number, shooter?: Actor): void {
     const now = this.s.time.now;
-    if (shooter?.faction === 'crew' && !this.wanted && !this.selfDefense() && this.copSees(shooter.x, shooter.y + 8)) this.crime(1);
+    if (shooter?.faction === 'crew' && this.wanted < 2 && !this.selfDefense() && this.copSees(shooter.x, shooter.y + 8)) this.crime(1);
     for (const p of this.peds) {
       if (!p.a.alive) continue;
       if (Phaser.Math.Distance.Between(p.a.x, p.a.y, x, y) > radius) continue;
@@ -1215,7 +1215,11 @@ export class CityLife {
     const cops = this.s.enemies.filter((e) => e.alive && e.faction === 'cop');
     if (this.wanted > 0 && !this.driving && !this.s.inCutscene) {
       // a cop with his hands on you and no gun in yours: two seconds and the cuffs go on
-      const grabbed = !me.armed && cops.some((c) => Phaser.Math.Distance.Between(c.x, c.y, me.x, me.y) < 26);
+      const grabbed = (!me.armed || this.wanted === 1) && cops.some((c) => Phaser.Math.Distance.Between(c.x, c.y, me.x, me.y) < 26);
+      if (this.wanted === 1 && me.armed && time > this.dropGunAt && cops.some((c) => Phaser.Math.Distance.Between(c.x, c.y, me.x, me.y) < 140)) {
+        this.dropGunAt = time + 6000;
+        this.s.hud?.bark('COP', Phaser.Utils.Array.GetRandom(["Drop the gun! You're under arrest!", "Put it down, nice and slow. You're coming with me.", 'Hands where I can see them!']));
+      }
       if (!grabbed) this.cuffing = 0;
       else if (!this.cuffing) { this.cuffing = time; this.s.hud?.bark('COP', 'Got you! Hands behind your back!'); }
       else if (time - this.cuffing > 2000) { this.cuffing = 0; this.jail(); return; }
@@ -1237,6 +1241,14 @@ export class CityLife {
       }
     }
   }
+
+  /** Hitting a cop: whatever it was before, now they shoot back. */
+  copHurt(): void {
+    if (this.driveDef || this.wanted >= 2) return;
+    this.crime(2 - this.wanted);
+  }
+
+  private dropGunAt = 0;
 
   private spawnCop(): void {
     const me = this.s.active;
