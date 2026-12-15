@@ -38,47 +38,59 @@ export function drawDecor(scene: Phaser.Scene, data: number[][], district: strin
   const pal = DISTRICTS[district] ?? DISTRICTS['Brick Row'];
   const at = (x: number, y: number): number => (y < 0 || y >= rows || x < 0 || x >= cols ? WALL : data[y][x]);
   const isFloor = (k: number): boolean => k !== WALL && k !== WATER;
-  const rand = rng(seed);
-  const chunks: Phaser.GameObjects.Image[] = [];
-
-  for (let cy = 0; cy < rows; cy += CHUNK) {
-    for (let cx = 0; cx < cols; cx += CHUNK) {
-      const w = Math.min(CHUNK, cols - cx);
-      const h = Math.min(CHUNK, rows - cy);
-      const c = document.createElement('canvas');
-      c.width = w * TILE;
-      c.height = h * TILE;
-      const ctx = c.getContext('2d')!;
-      ctx.imageSmoothingEnabled = false;
-      let painted = false;
-      for (let ty = cy; ty < cy + h; ty++) {
-        for (let tx = cx; tx < cx + w; tx++) {
-          const k = data[ty][tx];
-          const px = (tx - cx) * TILE;
-          const py = (ty - cy) * TILE;
-          if (k === WALL) { wall(ctx, px, py, at, tx, ty, pal); painted = true; continue; }
-          if (k === WATER) { water(ctx, px, py, rand, at(tx, ty - 1)); painted = true; continue; }
-          floorTone(ctx, px, py, k, rand);
-          detail(ctx, px, py, k, rand, rain);
-          contactShadow(ctx, px, py, at, tx, ty, isFloor);
-          painted = true;
-        }
+  // Chunks are painted when the camera comes near and thrown away when it leaves, so a big city
+  // only ever holds the few around you. Each chunk's random detail is seeded by its position.
+  type Chunk = { cx: number; cy: number; img: Phaser.GameObjects.Image | null; key: string };
+  const chunks: Chunk[] = [];
+  for (let cy = 0; cy < rows; cy += CHUNK) for (let cx = 0; cx < cols; cx += CHUNK) chunks.push({ cx, cy, img: null, key: `decor_${seed}_${cx}_${cy}` });
+  const paintChunk = (ch: Chunk): void => {
+    const { cx, cy } = ch;
+    const rand = rng(`${seed}:${cx}:${cy}`);
+    const w = Math.min(CHUNK, cols - cx);
+    const h = Math.min(CHUNK, rows - cy);
+    const c = document.createElement('canvas');
+    c.width = w * TILE;
+    c.height = h * TILE;
+    const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingEnabled = false;
+    for (let ty = cy; ty < cy + h; ty++) {
+      for (let tx = cx; tx < cx + w; tx++) {
+        const k = data[ty][tx];
+        const px = (tx - cx) * TILE;
+        const py = (ty - cy) * TILE;
+        if (k === WALL) { wall(ctx, px, py, at, tx, ty, pal); continue; }
+        if (k === WATER) { water(ctx, px, py, rand, at(tx, ty - 1)); continue; }
+        floorTone(ctx, px, py, k, rand);
+        detail(ctx, px, py, k, rand, rain);
+        contactShadow(ctx, px, py, at, tx, ty, isFloor);
       }
-      if (!painted) continue;
-      const key = `decor_${seed}_${cx}_${cy}_${Math.random().toString(36).slice(2, 7)}`;
-      scene.textures.addCanvas(key, c);
-      chunks.push(scene.add.image(cx * TILE, cy * TILE, key).setOrigin(0).setDepth(-98));
     }
-  }
-  // only the chunks on screen get drawn
-  if (chunks.length > 1) {
-    const cull = (): void => {
-      const v = scene.cameras.main.worldView;
-      for (const c of chunks) c.setVisible(c.x < v.right && c.x + c.width > v.x && c.y < v.bottom && c.y + c.height > v.y);
-    };
-    scene.events.on('postupdate', cull);
-    scene.events.once('shutdown', () => scene.events.off('postupdate', cull));
-  }
+    if (scene.textures.exists(ch.key)) scene.textures.remove(ch.key);
+    scene.textures.addCanvas(ch.key, c);
+    ch.img = scene.add.image(cx * TILE, cy * TILE, ch.key).setOrigin(0).setDepth(-98);
+  };
+  const span = CHUNK * TILE;
+  const keep = (): void => {
+    const v = scene.cameras.main.worldView;
+    let painted = 0;
+    for (const ch of chunks) {
+      const x = ch.cx * TILE;
+      const y = ch.cy * TILE;
+      const near = x < v.right + span / 2 && x + span > v.x - span / 2 && y < v.bottom + span / 2 && y + span > v.y - span / 2;
+      const far = x > v.right + span * 1.5 || x + span < v.x - span * 1.5 || y > v.bottom + span * 1.5 || y + span < v.y - span * 1.5;
+      // at most one new chunk a frame, so walking into a new area never hitches
+      if (near && !ch.img && painted < 1) { paintChunk(ch); painted++; }
+      else if (far && ch.img) { ch.img.destroy(); ch.img = null; scene.textures.remove(ch.key); }
+      if (ch.img) ch.img.setVisible(x < v.right && x + span > v.x && y < v.bottom && y + span > v.y);
+    }
+  };
+  // paint what's around the start straight away
+  scene.events.on('postupdate', keep);
+  scene.events.once('shutdown', () => {
+    scene.events.off('postupdate', keep);
+    for (const ch of chunks) if (ch.img) { ch.img.destroy(); scene.textures.remove(ch.key); }
+  });
+  for (let i = 0; i < 4; i++) keep();
 }
 
 /** Walls in 3/4 view: a dark top on the mass of the wall, a brick face only where it faces the camera. */

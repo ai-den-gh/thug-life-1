@@ -1050,6 +1050,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     e.destroy();
   }
 
+  arrestOnSight(): boolean { return !!this.city; }
+
   /** Under a roof: a wood, carpet or tiled floor, or inside one of the city's rooms. */
   isIndoors(): boolean {
     if (this.city?.inside) return true;
@@ -1849,7 +1851,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const door = this.city?.doorPrompt(fx, fy);
     if (door) out.push({ ...door, hold: 0 });
     const corner = this.city?.cornerPrompt(fx, fy);
-    if (corner) out.push({ ...corner, hold: 0 });
+    if (corner) out.push({ ...corner, hold: corner.hold ?? 0 });
     const pick = this.city?.pickPrompt(fx, fy);
     if (pick) out.push({ ...pick, hold: 0.7 });
     for (const n of this.npcs) {

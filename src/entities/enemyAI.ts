@@ -15,6 +15,8 @@ export interface AIWorld {
   flag(name: string): boolean;
   /** Steer toward a point, pathfinding around walls. Returns false when already there. */
   navTo(a: Actor, x: number, y: number, speedMul: number): boolean;
+  /** Out on the street: cops arrest an unarmed man rather than shoot him. */
+  arrestOnSight?(): boolean;
   /** A nearby spot the target cannot see, for reloading or catching breath. */
   hidingSpot(e: Actor, tgt: Actor): Phaser.Math.Vector2 | null;
   /** True if another hostile stands in the line of fire. */
@@ -58,6 +60,12 @@ export function updateEnemy(w: AIWorld, e: Actor, time: number, dt: number): boo
   }
   e.target = tgt;
   const d = Phaser.Math.Distance.Between(e.x, e.y, tgt.x, tgt.y);
+  // a cop whose man has put his gun away walks up to cuff him instead of shooting
+  if (e.faction === 'cop' && w.arrestOnSight?.() && !tgt.armed) {
+    e.aim = Phaser.Math.Angle.Between(e.x, e.y, tgt.x, tgt.y);
+    e.setIcon(null);
+    return d > 18 ? w.navTo(e, tgt.x, tgt.y, 1.1) : (b.setVelocity(0, 0), false);
+  }
   const los = w.los(e.x, e.y + 8, tgt.x, tgt.centerY);
   if (los) { e.lastSeenX = tgt.x; e.lastSeenY = tgt.y; e.lastSeenAt = time; }
   const unseenFor = time - e.lastSeenAt;

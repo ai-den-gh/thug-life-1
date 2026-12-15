@@ -5,7 +5,7 @@ import { DARK_DEPTH } from './Lighting';
 import { SPRITES } from './spriteData';
 import { makeVehicle } from './textures';
 import { drawCityBuildings, drawRoadMarkings } from './cityArt';
-import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, ROAD, STREET_ROWS, markerFor, landmarks, type Building, type Destination, type Lane, type Room } from './cityMap';
+import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, ROAD, STREET_ROWS, markerFor, landmarks, BANK_KIND, POLICE_KIND, CELL, type Building, type Destination, type Lane, type Room } from './cityMap';
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
 import { session } from './session';
@@ -73,9 +73,13 @@ export class CityLife {
   private hudG: Phaser.GameObjects.Graphics;
   private hint: Txt;
   private arriving = false;
+  private cuffing = 0;
   /** Street-corner business near where you start: a hot-dog cart, a phone booth, a newsboy. */
   private corners: { kind: 'cart' | 'phone' | 'news'; x: number; y: number; a?: Actor }[] = [];
   private shoutAt = 0;
+  /** A bank job: 'held' once you've stuck up the counter, 'cleaned' once the vault's empty. */
+  private heist: 'held' | 'cleaned' | null = null;
+  private bankDone = false;
   /** A side job from the newsboy: run an envelope to a door across town before the time's up. */
   private job: { x: number; y: number; place: string; until: number; pay: number } | null = null;
   private jobText!: Txt;
@@ -111,6 +115,31 @@ export class CityLife {
 
     // the buildings themselves: rooftops and street fronts over the plain wall tiles; lit windows glow
     s.lamps.push(...drawCityBuildings(s, city.buildings, s.m.district));
+    // the bank, with its name in gold over the door
+    for (const b of city.buildings.filter((b) => b.kind === BANK_KIND)) {
+      const x = (b.x + b.door) * TILE + TILE / 2;
+      const y = (b.y + b.h) * TILE - 40;
+      const t = txt(s, x, y, 'PORT ASHBY SAVINGS BANK', 0xf0d060).setOrigin(0.5).setDepth(-88);
+      s.add.rectangle(x, y, t.width + 10, t.height + 6, 0x14202a, 0.95).setStrokeStyle(1, 0xc8a040).setDepth(-89);
+    }
+    // the precinct house: a blue sign, the globe lamps either side, and two prowl cars out front
+    for (const b of city.buildings.filter((b) => b.kind === POLICE_KIND)) {
+      const x = (b.x + b.door) * TILE + TILE / 2;
+      const y = (b.y + b.h) * TILE - 40;
+      const t = txt(s, x, y, 'POLICE - 3RD PRECINCT', 0xe8f0ff).setOrigin(0.5).setDepth(-88);
+      s.add.rectangle(x, y, t.width + 10, t.height + 6, 0x1a2a5a, 0.95).setStrokeStyle(1, 0x9ab0e0).setDepth(-89);
+      for (const dx of [-28, 28]) {
+        s.add.circle(x + dx, y + 12, 4, 0x6ab0ff).setDepth(-88);
+        s.lamps.push({ x: x + dx, y: y + 16, r: 46 });
+      }
+    }
+    // the cells' bars, over the front wall of the cell
+    const station = city.rooms[POLICE_KIND];
+    if (station) {
+      makeBarsTexture(s);
+      const by = (station.y + CELL.y + CELL.h - 1) * TILE;
+      for (let x = CELL.x + 1; x < CELL.x + CELL.w - 1; x++) s.add.image((station.x + x) * TILE, by, 'cell_bars').setOrigin(0).setDepth(by + 40);
+    }
     // the places from the story have their names up over the door
     for (const [place, b] of landmarks()) {
       const label = place.toUpperCase().replace(/^THE /, '').slice(0, 22);
@@ -279,6 +308,28 @@ export class CityLife {
     this.s.hud?.bark('NEWSBOY', `Extra! Extra! ${text.length > 70 ? text.slice(0, 67).replace(/\s+\S*$/, '') + '...' : text}`);
   }
 
+  /** "Everybody down! Nobody's a hero today." The alarm goes, and the guards come for you. */
+  private stickUp(r: { x: number; y: number }): void {
+    this.heist = 'held';
+    audio.alarm();
+    this.s.cameras.main.shake(200, 0.006);
+    this.s.hud?.bark(this.s.active.kind.toUpperCase(), Phaser.Utils.Array.GetRandom(["Everybody down! Nobody's a hero today!", 'This is a stick-up! Hands on the floor!', "Nobody moves, nobody bleeds!"]));
+    this.s.time.delayedCall(1400, () => this.s.hud?.bark('TELLER', "Please! Don't shoot! The vault's in the back!"));
+    // the guards come out of the back office, and one more from the lobby
+    for (const [dx, dy] of [[2, 1], [13, 7], [8, 8]] as const) this.s.spawnCityEnemy('guard', r.x + dx, r.y + dy);
+  }
+
+  private crackVault(): void {
+    const take = Phaser.Math.Between(140, 280);
+    session.state.money += take;
+    this.heist = 'cleaned';
+    this.bankDone = true;
+    audio.unlock();
+    audio.pickup();
+    this.s.hud?.toast(`The vault: +$${take}`);
+    this.s.hud?.bark(this.s.active.kind.toUpperCase(), "That's the lot. Out the front, now - the cops'll be on the way.");
+  }
+
   /** "Take this to the man at ___. Don't open it." */
   private offerJob(): void {
     const me = this.s.active;
@@ -312,9 +363,23 @@ export class CityLife {
   }
 
   /** The cart and the booth: a hot dog for a dollar, a favour on the phone for fifteen. */
-  cornerPrompt(fx: number, fy: number): { key: object; label: string; x: number; y: number; run: () => void } | null {
-    if (this.driving || this.inside) return null;
+  cornerPrompt(fx: number, fy: number): { key: object; label: string; x: number; y: number; hold?: number; run: () => void } | null {
+    if (this.driving) return null;
     const st = session.state;
+    // the bank: stick up the counter, then crack the vault
+    if (this.inside?.room.kind === BANK_KIND) {
+      const r = this.inside.room;
+      const counter = { x: center(r.keeper.x), y: (r.keeper.y + 2) * TILE + 20 };
+      const vault = { x: center(r.x + 13), y: (r.y + 2) * TILE + 16 };
+      const me1 = this.s.active;
+      if (!this.heist && !this.bankDone && Phaser.Math.Distance.Between(fx, fy, counter.x, counter.y) < 46) {
+        if (!me1.armed) return { key: r, label: 'Draw a gun (X) to stick up the bank', x: counter.x, y: counter.y - 20, run: () => this.s.hud?.toast('You need a gun out for this.') };
+        return { key: r, label: 'Stick up the bank', x: counter.x, y: counter.y - 20, run: () => this.stickUp(r) };
+      }
+      if (this.heist === 'held' && Phaser.Math.Distance.Between(fx, fy, vault.x, vault.y) < 40) {
+        return { key: vault, label: 'Crack the vault (hold E)', x: vault.x, y: vault.y - 24, hold: 3.5, run: () => this.crackVault() };
+      }
+    }
     // Ma's laundry gets blood out of anything, and doesn't ask
     const laundry = landmarks().get('Rossi Hand Laundry');
     const me0 = this.s.active;
@@ -350,9 +415,11 @@ export class CityLife {
       }
       if (c.kind === 'phone') {
         if (!this.wanted) return { key: c, label: 'Phone booth (nobody to call)', x: c.x, y: c.y - 30, run: () => this.s.hud?.toast('The line hums. Nobody to call.') };
-        return { key: c, label: st.money >= 15 ? 'Call in a favour: lose the cops ($15)' : 'Call in a favour ($15, you\'re short)', x: c.x, y: c.y - 30, run: () => {
-          if (st.money < 15) { this.s.hud?.toast('Not enough for a favour.'); return; }
-          st.money -= 15;
+        // the bigger the heat, the bigger the favour
+        const fee = 15 * this.wanted;
+        return { key: c, label: st.money >= fee ? `Call in a favour: lose the cops ($${fee})` : `Call in a favour ($${fee}, you're short)`, x: c.x, y: c.y - 30, run: () => {
+          if (st.money < fee) { this.s.hud?.toast('Not enough for a favour.'); return; }
+          st.money -= fee;
           this.wanted = 0;
           audio.click();
           this.s.hud?.bark('RADIO', 'All units, disregard. Suspect description was wrong. Resume patrol.');
@@ -428,16 +495,28 @@ export class CityLife {
     if (!this.inside) return;
     const [x, y] = this.inside.back;
     this.moveTo(x, y, () => {
+      const wasBank = this.inside?.room.kind === BANK_KIND;
       this.inside = null;
       this.streetBounds();
       this.marker.label.setVisible(true);
+      if (wasBank && this.heist) {
+        this.s.hud?.bark('RADIO', 'All units! Robbery at Port Ashby Savings! Shots fired!');
+        this.crime(this.heist === 'cleaned' ? 3 : 2);
+        this.heist = null;
+      }
     });
   }
 
   // ================= pedestrians =================
+  /** Where the street life gathers round: you, or the door you went in by. */
+  private get anchor(): { x: number; y: number } {
+    if (this.inside) return { x: this.inside.back[0], y: this.inside.back[1] };
+    return this.s.active;
+  }
+
   private spawnPed(anywhere: boolean): void {
     const city = cityMap();
-    const me = this.s.active;
+    const me = this.anchor;
     let tile: [number, number] | undefined;
     for (let tries = 0; tries < 40 && !tile; tries++) {
       const t = city.sidewalks[Math.floor(Math.random() * city.sidewalks.length)];
@@ -561,13 +640,13 @@ export class CityLife {
     // keep a crowd around the player: recycle anyone (or any body) left far behind
     for (let i = this.peds.length - 1; i >= 0; i--) {
       const a = this.peds[i].a;
-      if (Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) > 1100) {
+      if (Phaser.Math.Distance.Between(a.x, a.y, this.anchor.x, this.anchor.y) > 1100) {
         this.bodies = this.bodies.filter((b) => b.a !== a);
         a.destroy();
         this.peds.splice(i, 1);
       }
     }
-    while (this.peds.length < PED_COUNT) this.spawnPed(false);
+    for (let n = 0; this.peds.length < PED_COUNT && n < PED_COUNT; n++) this.spawnPed(false);
   }
 
   /** WANTED bills pasted up along the street fronts. */
@@ -589,7 +668,7 @@ export class CityLife {
   // ================= the beat cops =================
   private spawnPatrol(anywhere: boolean): void {
     const city = cityMap();
-    const me = this.s.active;
+    const me = this.anchor;
     for (let tries = 0; tries < 40; tries++) {
       const t = city.sidewalks[Math.floor(Math.random() * city.sidewalks.length)];
       const d = me ? Math.hypot(center(t[0]) - me.x, center(t[1]) - me.y) : 9999;
@@ -677,9 +756,9 @@ export class CityLife {
     }
     for (let i = this.patrol.length - 1; i >= 0; i--) {
       const a = this.patrol[i].a;
-      if (Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) > 1100) { a.destroy(); this.patrol.splice(i, 1); }
+      if (Phaser.Math.Distance.Between(a.x, a.y, this.anchor.x, this.anchor.y) > 1100) { a.destroy(); this.patrol.splice(i, 1); }
     }
-    while (this.patrol.length < this.patrolTarget) this.spawnPatrol(false);
+    for (let n = 0; this.patrol.length < this.patrolTarget && n < this.patrolTarget; n++) this.spawnPatrol(false);
   }
 
   /** "That blood on your coat yours?" Lie, pay, or run. A bad answer and he calls it in. */
@@ -880,6 +959,15 @@ export class CityLife {
       const a = ped as unknown as Actor;
       if (this.driving === car && Math.abs(car.speed) > 70 && a.alive) { this.hitPed(a, 999, me); audio.punch(); }
     });
+    // the cops on foot chasing you (and anyone else with a gun) go under the wheels too
+    this.s.physics.add.overlap(car.img, this.s.enemyGroup, (_c, other) => {
+      const e = other as unknown as Actor;
+      if (this.driving !== car || Math.abs(car.speed) < 70 || !e.alive || e.state === 'dead') return;
+      this.s.damage(e, 999, car.img.x, car.img.y, me);
+      audio.punch();
+      this.s.cameras.main.shake(90, 0.005);
+      car.speed *= 0.8;
+    });
     this.orient(car);
     me.setVisible(false);
     me.gun.setVisible(false);
@@ -970,6 +1058,13 @@ export class CityLife {
   private updatePolice(time: number): void {
     const me = this.s.active;
     const cops = this.s.enemies.filter((e) => e.alive && e.faction === 'cop');
+    if (this.wanted > 0 && !this.driving && !this.s.inCutscene) {
+      // a cop with his hands on you and no gun in yours: two seconds and the cuffs go on
+      const grabbed = !me.armed && cops.some((c) => Phaser.Math.Distance.Between(c.x, c.y, me.x, me.y) < 26);
+      if (!grabbed) this.cuffing = 0;
+      else if (!this.cuffing) { this.cuffing = time; this.s.hud?.bark('COP', 'Got you! Hands behind your back!'); }
+      else if (time - this.cuffing > 2000) { this.cuffing = 0; this.jail(); return; }
+    }
     if (this.wanted > 0) {
       // more stars, more cops; they come from the street, out of sight
       if (cops.length < this.wanted * 2 && Math.random() < 0.02) this.spawnCop();
@@ -1028,6 +1123,64 @@ export class CityLife {
     });
   }
 
+  /**
+   * Busted: a night in the cells at the 3rd Precinct. Half your cash goes on the fine, they keep your
+   * guns till morning (you get them back), and the sergeant lets you out the front.
+   */
+  jail(): void {
+    const s = this.s;
+    const me = s.active;
+    const city = cityMap();
+    const room = city.rooms[POLICE_KIND];
+    const station = city.buildings.find((b) => b.kind === POLICE_KIND);
+    if (!room || !station) { this.wanted = 0; this.wasted('WASTED'); return; }
+    if (this.driving) this.exitCar();
+    s.inCutscene = true;
+    const banner = txt(s, 0, 0, 'BUSTED', 0x6ab0ff, 3).setScrollFactor(0).setDepth(DARK_DEPTH + 30);
+    banner.setPosition(WIDTH / 2 - banner.width / 2, HEIGHT / 2 - 20);
+    audio.siren();
+    s.cameras.main.fadeOut(1400);
+    s.time.delayedCall(1600, () => {
+      banner.destroy();
+      this.wanted = 0;
+      this.heist = null;
+      for (const c of s.enemies.filter((e) => e.faction === 'cop')) s.removeEnemy(c);
+      // in the cell
+      const cx = center(room.x + CELL.x + 2);
+      const cy = center(room.y + CELL.y + 1);
+      this.inside = { room, back: [center(station.x + station.door), (station.y + station.h) * TILE + 18] };
+      s.cameras.main.setBounds(room.x * TILE, room.y * TILE, room.w * TILE, room.h * TILE);
+      this.marker.label.setVisible(false);
+      me.setPosition(cx, cy - 10);
+      (me.body as Phaser.Physics.Arcade.Body).enable = true;
+      (me.body as Phaser.Physics.Arcade.Body).reset(cx, cy - 10);
+      me.hp = me.maxHp;
+      me.state = 'idle';
+      me.setRotation(0).clearTint().setVisible(true).setIcon(null);
+      me.holstered = true;
+      me.face = 'front';
+      me.setBlood(0);
+      s.cameras.main.startFollow(me, true, 0.12, 0.12);
+      s.cameras.main.fadeIn(800);
+      const fine = Math.ceil(session.state.money / 2);
+      session.state.money -= fine;
+      s.time.delayedCall(1400, () => s.hud?.bark('DESK SERGEANT', Phaser.Utils.Array.GetRandom(['Rise and shine, sweetheart.', 'Had a nice nap? The city\'s still there.', 'Your lawyer called. Just kidding. Nobody called.'])));
+      s.time.delayedCall(4200, () => s.hud?.bark('DESK SERGEANT', fine > 0 ? `Fine's paid: $${fine} out of your pocket. Don't let me see you again.` : "You're broke, so it's a warning. Don't let me see you again."));
+      // let out into the front office
+      s.time.delayedCall(7200, () => {
+        s.cameras.main.fadeOut(300);
+        s.cameras.main.once('camerafadeoutcomplete', () => {
+          const ox = center(room.spawn[0]);
+          const oy = center(room.spawn[1]) - 26;
+          (me.body as Phaser.Physics.Arcade.Body).reset(ox, oy - 10);
+          s.cameras.main.fadeIn(400);
+          s.inCutscene = false;
+          s.hud?.toast('Out on the street again. Leave by the front door.');
+        });
+      });
+    });
+  }
+
   // ================= frame =================
   update(time: number, dt: number, canControl: boolean): void {
     const me0 = (): Actor => this.s.active;
@@ -1035,6 +1188,12 @@ export class CityLife {
     this.updatePeds(time);
     this.updatePatrol(time);
     this.updateNewsboy(time);
+    // only draw the traffic that's near the screen; the rest still drives, unseen
+    const v = this.s.cameras.main.worldView;
+    for (const c of this.cars) {
+      const on = c.img.x > v.x - 80 && c.img.x < v.right + 80 && c.img.y > v.y - 80 && c.img.y < v.bottom + 80;
+      if (c.img.visible !== on) c.img.setVisible(on);
+    }
     this.updateJob(time);
     this.updateTraffic(dt);
     this.drawLights(time);
@@ -1252,4 +1411,14 @@ function makeCornerTextures(s: Phaser.Scene): void {
     g.generateTexture('corner_papers', 12, 9);
     g.destroy();
   }
+}
+
+/** Iron bars across a cell's front: one tile wide, standing a little proud of the wall. */
+function makeBarsTexture(s: Phaser.Scene): void {
+  if (s.textures.exists('cell_bars')) return;
+  const g = s.make.graphics({}, false);
+  g.fillStyle(0x1a1a20).fillRect(0, 0, 32, 3).fillRect(0, 29, 32, 3);
+  for (let x = 2; x < 32; x += 6) { g.fillStyle(0x1a1a20).fillRect(x, 0, 3, 32); g.fillStyle(0x6a6a78).fillRect(x + 1, 1, 1, 30); }
+  g.generateTexture('cell_bars', 32, 32);
+  g.destroy();
 }

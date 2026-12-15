@@ -12,8 +12,8 @@ import { MISSIONS } from '../data/index';
 export const ROAD = 4;
 export const BLOCK_W = 17; // road (4) + sidewalk + 11 interior + sidewalk
 export const BLOCK_H = 15; // road (4) + sidewalk + 9 interior + sidewalk
-export const BX = 6;
-export const BY = 5;
+export const BX = 9;
+export const BY = 7;
 export const CITY_COLS = BLOCK_W * BX + ROAD;
 const ROAD_ROWS = BLOCK_H * BY + ROAD;
 /** Rows of the street grid (where the traffic runs), above the harbor. */
@@ -22,7 +22,14 @@ export const CITY_ROWS = ROAD_ROWS + 8;
 /** Interiors sit on a strip below the lake, out of sight of the street. */
 const ROOM_W = 16;
 const ROOM_H = 11;
-const MAP_ROWS = CITY_ROWS + 1 + ROOM_H + 1;
+/** Two strips of interiors below the harbor: the shops, and under them the bank. */
+const MAP_ROWS = CITY_ROWS + 1 + (ROOM_H + 1) * 2;
+/** The room kind of the Port Ashby Savings Bank (only one building in town opens onto it). */
+export const BANK_KIND = 6;
+/** The 3rd Precinct house, with the cells at the back. */
+export const POLICE_KIND = 7;
+/** The jail cell in the precinct room (offset from the room's top left), and where you stand in it. */
+export const CELL = { x: 10, y: 1, w: 5, h: 4 };
 
 /** What's behind a building's front door. Buildings of the same kind share one interior. */
 export interface Room {
@@ -71,6 +78,18 @@ const ROOM_KINDS: Omit<Room, 'kind' | 'x' | 'y' | 'w' | 'h' | 'spawn' | 'exit'>[
     keeper: { cast: 'ped_dockworker', x: 4, y: 3, greet: ["You lost? This ain't a public building, pal.", "If Morrow sent you, the crates are by the back wall."] },
     props: [{ key: 'lockers', x: 1, y: 1, solid: true }, { key: 'desk', x: 3, y: 4, solid: true }, { key: 'phone', x: 5, y: 4 }, { key: 'barrel', x: 13, y: 1, solid: true }, { key: 'barrel', x: 14, y: 1, solid: true }, { key: 'barrel', x: 13, y: 2, solid: true }, { key: 'crane', x: 9, y: 1, solid: true }, { key: 'ledger', x: 4, y: 4 }],
     crates: [[7, 4], [8, 4], [7, 5], [11, 4], [12, 4], [12, 5], [11, 7], [12, 7], [13, 7], [1, 7], [2, 7], [1, 8], [6, 8]],
+  },
+  {
+    // BANK_KIND: marble floor, a long teller counter, the vault at the back
+    name: 'Port Ashby Savings Bank', floor: ';',
+    keeper: { cast: 'ped_businessman', x: 7, y: 2, greet: ['Deposits on the left, withdrawals on the right.', 'Good afternoon. Do you have an account with us, sir?'] },
+    props: [{ key: 'bar', x: 2, y: 3, solid: true }, { key: 'bar', x: 5, y: 3, solid: true }, { key: 'bar', x: 8, y: 3, solid: true }, { key: 'safe', x: 13, y: 1, solid: true }, { key: 'lockers', x: 11, y: 1, solid: true }, { key: 'bench', x: 2, y: 7, solid: true }, { key: 'bench', x: 10, y: 7, solid: true }, { key: 'plant', x: 1, y: 8 }, { key: 'plant', x: 14, y: 8 }, { key: 'poster', x: 5, y: 1 }, { key: 'desk', x: 13, y: 5, solid: true }],
+  },
+  {
+    // POLICE_KIND: the desk sergeant up front, lockers and a bench, the cells at the back right
+    name: '3rd Precinct', floor: '_',
+    keeper: { cast: 'cop', x: 4, y: 3, greet: ['Name and business. Make it quick.', "Lost your dog? Fill out a form. Lost your wallet? Fill out two."] },
+    props: [{ key: 'desk', x: 3, y: 4, solid: true }, { key: 'desk', x: 5, y: 4, solid: true }, { key: 'phone', x: 6, y: 4 }, { key: 'lockers', x: 1, y: 1, solid: true }, { key: 'lockers', x: 2, y: 1, solid: true }, { key: 'bench', x: 2, y: 7, solid: true }, { key: 'bench', x: 11, y: 7, solid: true }, { key: 'poster', x: 6, y: 1 }, { key: 'poster', x: 8, y: 1 }, { key: 'ledger', x: 4, y: 4 }, { key: 'plant', x: 14, y: 8 }],
   },
 ];
 
@@ -127,7 +146,7 @@ export function cityMap(): CityMap {
       const left = x0 + w - x;
       const bw = left <= 6 ? left : 3 + Math.floor(rand() * Math.min(5, left - 3));
       const style = Math.floor(rand() * 1000);
-      buildings.push({ x, y: y0, w: bw, h, style, door: Math.floor(bw / 2), kind: style % ROOM_KINDS.length });
+      buildings.push({ x, y: y0, w: bw, h, style, door: Math.floor(bw / 2), kind: style % BANK_KIND });
       x += bw;
     }
   };
@@ -195,12 +214,21 @@ export function cityMap(): CityMap {
 
   // the interiors, side by side on their own strip
   const rooms: Room[] = ROOM_KINDS.map((k, kind) => {
-    const x0 = 1 + kind * ROOM_W;
-    const y0 = CITY_ROWS + 1;
+    const x0 = 1 + (kind % BANK_KIND) * ROOM_W;
+    const y0 = CITY_ROWS + 1 + (kind >= BANK_KIND ? ROOM_H + 1 : 0);
     for (let y = y0 + 1; y < y0 + ROOM_H - 1; y++) for (let x = x0 + 1; x < x0 + ROOM_W - 1; x++) put(x, y, k.floor);
     put(x0 + 3, y0 + 5, 'L');
     put(x0 + ROOM_W - 4, y0 + 5, 'L');
     for (const [cx, cy] of k.crates ?? []) put(x0 + cx, y0 + cy, 'c');
+    // the cells: walled in all round (the bars are drawn over the front wall)
+    if (kind === POLICE_KIND) {
+      for (let y = CELL.y; y < CELL.y + CELL.h; y++) {
+        for (let x = CELL.x; x < CELL.x + CELL.w; x++) {
+          const edge = x === CELL.x || x === CELL.x + CELL.w - 1 || y === CELL.y + CELL.h - 1;
+          put(x0 + x, y0 + y, edge ? '#' : ':');
+        }
+      }
+    }
     const ex = x0 + Math.floor(ROOM_W / 2);
     return {
       ...k, kind, x: x0, y: y0, w: ROOM_W, h: ROOM_H,
@@ -210,6 +238,17 @@ export function cityMap(): CityMap {
     };
   });
 
+  // the bank: a wide front a couple of blocks from where you start
+  {
+    const sp: [number, number] = [BLOCK_W * 2 + 6, BLOCK_H * 2 + ROAD];
+    const cands = buildings.filter((b) => b.w >= 4 && Math.hypot(b.x + b.door - sp[0], b.y + b.h - sp[1]) > 10)
+      .sort((p, q) => Math.hypot(p.x + p.door - sp[0], p.y + p.h - sp[1]) - Math.hypot(q.x + q.door - sp[0], q.y + q.h - sp[1]));
+    if (cands[0]) cands[0].kind = BANK_KIND;
+    // the precinct house: another wide front, a few blocks the other way
+    const pol = buildings.filter((b) => b.kind !== BANK_KIND && b.w >= 4 && Math.hypot(b.x + b.door - sp[0], b.y + b.h - sp[1]) > 24)
+      .sort((p, q) => Math.hypot(p.x + p.door - sp[0], p.y + p.h - sp[1]) - Math.hypot(q.x + q.door - sp[0], q.y + q.h - sp[1]));
+    if (pol[0]) pol[0].kind = POLICE_KIND;
+  }
   const sidewalks: [number, number][] = [];
   for (let y = 0; y < CITY_ROWS; y++) for (let x = 0; x < CITY_COLS; x++) if (g[y][x] === '.') sidewalks.push([x, y]);
 
@@ -274,7 +313,7 @@ export function landmarks(): Map<string, Building> {
     let h = 2166136261;
     for (const ch of p) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
     let i = h % buildings.length;
-    for (let n = 0; n < buildings.length && used.has(i); n++) i = (i + 1) % buildings.length;
+    for (let n = 0; n < buildings.length && (used.has(i) || buildings[i].kind >= BANK_KIND); n++) i = (i + 1) % buildings.length;
     if (used.has(i)) break;
     used.add(i);
     placeMap.set(p, buildings[i]);
