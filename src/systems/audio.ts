@@ -124,6 +124,8 @@ class Audio {
   hurt(): void { this.tone(220, 0.15, 'square', 0.06, 0, 900, undefined, 110); }
   click(): void { this.tone(1800, 0.03, 'square', 0.04, 0, 5000); }
   blip(): void { this.tone(660, 0.025, 'square', 0.015, 0, 3000); }
+  /** A spent case landing on the floor. */
+  tink(): void { this.tone(3400 + Math.random() * 600, 0.03, 'triangle', 0.01, 0, 8000); }
 
   /**
    * A synthetic voice blip for one typed character of dialogue: every speaker has their own pitch and

@@ -156,7 +156,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     Object.assign(this, {
       party: [], enemies: [], npcs: [], medkits: 1, enemyTime: 1, quickDrawUntil: 0, revealUntil: 0, inCutscene: false,
       completing: false, failed: false, holdProgress: 0, holdKey: null, prompt: null, crates: [], doors: [], interacts: [],
-      vehicles: [], radios: [], lamps: [], flashes: [], spawnQueue: [], barkQueue: [], cutActors: {}, prevPad: [], mouseWasDown: false,
+      vehicles: [], radios: [], lamps: [], casings: [], flashes: [], spawnQueue: [], barkQueue: [], cutActors: {}, prevPad: [], mouseWasDown: false,
     });
     this.firedTriggers = new Set();
     this.coverOwner = new Map();
@@ -754,11 +754,46 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.flashes.push({ x: ox, y: oy, r: d.silenced ? 26 : 70, a: 1, until: this.time.now + 60 });
     const flash = this.add.image(ox, oy, 'flash').setDepth(DARK_DEPTH + 3).setBlendMode(Phaser.BlendModes.ADD).setScale(d.silenced ? 0.4 : 0.8);
     this.time.delayedCall(50, () => flash.destroy());
+    this.gunSmoke(ox, oy, angle, d.silenced ? 1 : n > 1 ? 3 : 2);
+    if (w.id !== 'revolver') this.ejectCasing(a, angle, n > 1);
     const cam = this.cameras.main;
     const far = !isCrew && Phaser.Math.Distance.Between(a.x, a.y, cam.midPoint.x, cam.midPoint.y) > 260;
     audio.shot(w.soundKind(), far);
     if (isCrew && d.pellets) cam.shake(80, 0.004);
     if (!d.silenced) this.makeNoise(a, 380);
+  }
+
+  /** A little smoke hanging at the muzzle after the shot, drifting up and off. */
+  private gunSmoke(x: number, y: number, angle: number, puffs: number): void {
+    for (let i = 0; i < puffs; i++) {
+      const p = this.add.circle(x, y, 2 + Math.random() * 2, 0xb8b4ac, 0.38).setDepth(DARK_DEPTH - 3);
+      const drift = 6 + Math.random() * 10;
+      this.tweens.add({
+        targets: p, x: x + Math.cos(angle) * drift + (Math.random() - 0.5) * 6, y: y + Math.sin(angle) * drift - 8 - Math.random() * 8,
+        scale: 2.4 + Math.random(), alpha: 0, duration: 520 + Math.random() * 380, ease: 'Sine.easeOut', onComplete: () => p.destroy(),
+      });
+    }
+  }
+
+  private casings: Phaser.GameObjects.Rectangle[] = [];
+  /** The spent case flips out to the right of the gun, bounces once, and stays on the floor. */
+  private ejectCasing(a: Actor, angle: number, shell: boolean): void {
+    const side = angle + Math.PI / 2 * (Math.cos(angle) >= 0 ? -1 : 1) * -1;
+    const x0 = a.x + Math.cos(angle) * 6;
+    const y0 = a.y + 8;
+    const dist = 10 + Math.random() * 14;
+    const x1 = x0 + Math.cos(side) * dist + (Math.random() - 0.5) * 6;
+    const y1 = y0 + 6 + Math.abs(Math.sin(side)) * dist * 0.4 + Math.random() * 6;
+    const c = this.add.rectangle(x0, y0, shell ? 3 : 2, shell ? 2 : 1, shell ? 0xb02a20 : 0xd8b040).setDepth(y0 + 20);
+    const lift = 10 + Math.random() * 6;
+    const t = { k: 0 };
+    this.tweens.add({
+      targets: t, k: 1, duration: 360, ease: 'Linear',
+      onUpdate: () => { const k = t.k; c.setPosition(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(Math.PI * Math.min(1, k * 1.25)) * lift * (k < 0.8 ? 1 : 0.3)); c.setRotation(k * 9); },
+      onComplete: () => { c.setDepth(-96).setRotation(Math.random() * Math.PI).setAlpha(0.9); audio.tink(); },
+    });
+    this.casings.push(c);
+    if (this.casings.length > 160) this.casings.shift()?.destroy();
   }
 
   private makeNoise(src: Actor, radius: number): void {
@@ -2041,7 +2076,12 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const fx = this.cameras.main.postFX;
     if (!fx) return;
     fx.clear();
-    if (on) fx.addColorMatrix().sepia();
+    if (on) { fx.addColorMatrix().sepia(); return; }
+    // otherwise each part of town has its own light: a gentle colour cast and a touch more contrast
+    const [r, g, b] = GRADES[this.m.district] ?? [1, 1, 1];
+    const cm = fx.addColorMatrix();
+    cm.set([r, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0]);
+    cm.contrast(0.08, true);
   }
 
   // ================= molotov =================
@@ -2290,6 +2330,15 @@ function cityMission(nextId: string, driveTitle?: string): MissionData {
     }),
   };
 }
+
+/** Colour cast per district (red, green, blue gains). */
+const GRADES: Record<string, [number, number, number]> = {
+  'The Docks': [0.9, 0.98, 1.1], // cold, wet, blue
+  'Little Calabria': [1.08, 1.0, 0.86], // warm amber
+  'Brick Row': [1.05, 0.97, 0.9], // dusty brick
+  Lakeshore: [1.02, 1.04, 0.88], // green-gold money
+  'The Flats': [1.08, 0.95, 0.85], // rust and smoke
+};
 
 const STANDOFF: Record<'cop' | 'ferro' | 'outfit' | 'fed', { name: string; speaker: string; lines: string[] }> = {
   ferro: { name: 'THE FERRO BOYS', speaker: 'THUG', lines: ['Nicky Ferro sends his regards!', 'Ferro Street says hello!', "Get 'em! Nobody walks out!"] },
