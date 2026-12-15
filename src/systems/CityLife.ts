@@ -33,6 +33,10 @@ interface Car {
 }
 
 const PED_COUNT = 28;
+/** Hit points of a car: passing traffic, a chase car, and the one you're driving. */
+const TRAFFIC_HP = 120;
+const CHASER_HP = 170;
+const PLAYER_CAR_HP = 240;
 const PATROL_COUNT = 4;
 /** How far a cop can see a crime, a body or a bloodstain. */
 const COP_SIGHT = 230;
@@ -49,6 +53,8 @@ const center = (t: number): number => t * TILE + TILE / 2;
 /** A story drive (drives.json). */
 export interface DriveDef {
   title: string; length: number; district: string;
+  /** Start out at the edge of town, on the road in, as far from where you're going as it gets. */
+  farStart?: boolean;
   lines: { at: number; speaker: string; text: string }[];
   chase?: { every: number; max: number; speed: number; catch: number; color: string; label: string; siren: boolean; busted: string };
 }
@@ -96,6 +102,8 @@ export class CityLife {
   private driveStart = 1;
   private linesSaid = new Set<number>();
   private chasers: { img: Phaser.Physics.Arcade.Image; heading: number; speed: number; slowFor: number }[] = [];
+  /** Cars on fire or burnt out: smoke (and flames, near the end) until they go cold. */
+  private burning: { img: Phaser.Physics.Arcade.Image; next: number; until: number }[] = [];
   private chaseAt = 0;
   private sirenAt = 0;
   private caught = 0;
@@ -194,7 +202,7 @@ export class CityLife {
       s.killBullet(b as Phaser.GameObjects.GameObject);
       this.hitPed(a, info.dmg, info.owner);
     });
-    p.add.collider(s.bullets, this.carGroup, (b) => s.killBullet(b as Phaser.GameObjects.GameObject));
+    p.add.overlap(s.bullets, this.carGroup, (b, c) => this.shootCar(b as Phaser.Physics.Arcade.Image, c as Phaser.Physics.Arcade.Image));
 
     // the marker for the next job
     this.dest = drive ? markerFor(driveTo ?? `drive:${drive.title}`, driveTo ? nextTitle : drive.title, 34, 90) : markerFor(nextId, nextTitle);
@@ -955,6 +963,8 @@ export class CityLife {
     this.s.physics.add.collider(car.img, this.s.layer, () => { car.speed *= -0.3; });
     this.s.physics.add.collider(car.img, this.carGroup, () => { car.speed *= -0.3; audio.punch(); });
     this.s.physics.add.collider(car.img, this.s.solidGroup, () => { car.speed *= -0.3; });
+    this.shootable(car.img, PLAYER_CAR_HP);
+    this.s.ridersIn();
     this.s.physics.add.overlap(car.img, this.pedGroup, (_c, ped) => {
       const a = ped as unknown as Actor;
       if (this.driving === car && Math.abs(car.speed) > 70 && a.alive) { this.hitPed(a, 999, me); audio.punch(); }
@@ -1006,6 +1016,7 @@ export class CityLife {
     me.setVisible(true);
     (me.body as Phaser.Physics.Arcade.Body).enable = true;
     this.s.cameras.main.startFollow(me, true, 0.12, 0.12);
+    if (this.driveDef) this.s.ridersOut(me.x, me.y);
   }
 
   /** Player driving: W/S throttle and brake, A/D steer, E to get out. */
@@ -1027,11 +1038,14 @@ export class CityLife {
     this.orient(car);
     const me = this.s.active;
     me.setPosition(car.img.x, car.img.y - 10);
-    if (!this.driveDef && Phaser.Input.Keyboard.JustDown(this.eKey) && Math.abs(car.speed) < 60) this.exitCar();
+    // E gets out (in a chase too: slow down first, then make a run for it on foot)
+    if (Phaser.Input.Keyboard.JustDown(this.eKey) && Math.abs(car.speed) < 60) this.exitCar();
   }
 
   // ================= the police =================
   private crime(stars: number): void {
+    // a story drive has its own chase; the beat cops' wanted level stays out of it
+    if (this.driveDef) return;
     const before = this.wanted;
     this.wanted = Math.min(3, this.wanted + stars);
     this.quietSince = this.s.time.now;
@@ -1099,6 +1113,7 @@ export class CityLife {
 
   /** The player went down: wake up at the start of town, cops called off. */
   wasted(msg: string): void {
+    if (this.driveDef) { this.s.failDrive(this.driveDef.chase?.busted ?? 'WASTED'); return; }
     const me = this.s.active;
     if (this.driving) this.exitCar();
     const banner = txt(this.s, 0, 0, msg.includes('DEAD') ? 'WASTED' : msg, 0xd8343a, 3).setScrollFactor(0).setDepth(DARK_DEPTH + 30);
@@ -1208,6 +1223,7 @@ export class CityLife {
       this.panic(me1.x, me1.y, 110);
     }
     if (this.driveDef) this.updateDrive(time, dt);
+    this.updateBurning(time);
     this.drawMarker(time);
     this.drawHud(time);
     // the job: walk (or drive) up to the marker
@@ -1243,24 +1259,39 @@ export class CityLife {
   startDrive(): void {
     const [sx, sy] = cityMap().spawn;
     const laneY = (Math.floor(sy / BLOCK_H) * BLOCK_H + 2.5) * TILE;
-    const car = this.makeCar(center(sx), laneY, 0, null);
+    let [cx, cy, heading] = [center(sx), laneY, 0];
+    if (this.driveDef?.farStart) {
+      // the far edge of town: the end of an east-west road, in the lane heading into the city
+      let best = -1;
+      for (const lane of cityMap().lanes) {
+        if (lane.axis !== 'h' || lane.fixed * TILE > (CITY_ROWS - 4) * TILE) continue;
+        const x = lane.dir === 1 ? 3 * TILE : (CITY_COLS - 3) * TILE;
+        const y = lane.fixed * TILE;
+        const d = Phaser.Math.Distance.Between(x, y, this.marker.x, this.marker.y);
+        if (d > best) { best = d; [cx, cy, heading] = [x, y, lane.dir === 1 ? 0 : Math.PI]; }
+      }
+    }
+    const car = this.makeCar(cx, cy, heading, null);
     this.enterCar(car);
     this.driveStart = Math.max(1, Phaser.Math.Distance.Between(car.img.x, car.img.y, this.marker.x, this.marker.y));
     this.chaseAt = this.s.time.now + 7000;
-    this.s.hud?.bark('DEZ', 'W to drive, steer with A and D. Follow the star.');
+    this.s.hud?.bark('DEZ', this.driveDef?.farStart ? "City limits. Long way in. W to drive, A and D to steer - follow the star." : 'W to drive, steer with A and D. Follow the star.');
   }
 
   private updateDrive(time: number, dt: number): void {
     const d = this.driveDef!;
     const car = this.driving;
-    if (!car || this.arriving) return;
+    if (this.arriving) return;
+    const me = this.s.active;
+    const at = car ? car.img : me;
     // the lines come as the road goes by
-    const progress = 1 - Phaser.Math.Distance.Between(car.img.x, car.img.y, this.marker.x, this.marker.y) / this.driveStart;
+    const progress = 1 - Phaser.Math.Distance.Between(at.x, at.y, this.marker.x, this.marker.y) / this.driveStart;
     d.lines.forEach((l, i) => {
       if (!this.linesSaid.has(i) && l.at / d.length <= Math.max(0, progress) + 0.02) { this.linesSaid.add(i); this.s.hud?.bark(l.speaker, l.text); }
     });
     const ch = d.chase;
     if (!ch) return;
+    if (!car) { this.chaseOnFoot(dt, ch.label); return; }
     if (time > this.chaseAt && this.chasers.length < ch.max) { this.chaseAt = time + ch.every; this.spawnChaser(car); }
     if (ch.siren && time > this.sirenAt && this.chasers.length) { this.sirenAt = time + 1800; audio.siren(); }
     let close = false;
@@ -1292,7 +1323,142 @@ export class CityLife {
     this.s.physics.add.collider(img, this.carGroup);
     this.s.physics.add.collider(img, car.img, () => { car.speed *= 0.85; audio.punch(); this.s.cameras.main.shake(120, 0.006); });
     this.chasers.push({ img, heading: Phaser.Math.Angle.Between(img.x, img.y, car.img.x, car.img.y), speed: 80, slowFor: 0 });
+    this.shootable(img, CHASER_HP);
     this.s.hud?.toast(ch.label);
+  }
+
+  /**
+   * You got out: the chase cars run up on you and stop, and the men inside pile out after you on foot
+   * (police or Ferros). The cars stay where they stopped.
+   */
+  private chaseOnFoot(dt: number, label: string): void {
+    const me = this.s.active;
+    for (let i = this.chasers.length - 1; i >= 0; i--) {
+      const c = this.chasers[i];
+      const body = c.img.body as Phaser.Physics.Arcade.Body;
+      const d = Phaser.Math.Distance.Between(c.img.x, c.img.y, me.x, me.y);
+      if (d > 80) {
+        const want = Phaser.Math.Angle.Between(c.img.x, c.img.y, me.x, me.y);
+        c.heading = Phaser.Math.Angle.RotateTo(c.heading, want, 2.4 * dt);
+        c.speed = Math.min(MAX_SPEED * 0.7, c.speed + 120 * dt);
+        body.setVelocity(Math.cos(c.heading) * c.speed, Math.sin(c.heading) * c.speed);
+        c.img.setRotation(c.heading + Math.PI / 2).setDepth(c.img.y + 16);
+        c.slowFor = body.speed < 25 ? c.slowFor + dt : 0;
+        if (c.slowFor < 1.5) continue;
+      }
+      // pull up, doors open, out they come
+      body.setVelocity(0, 0).setImmovable(true);
+      this.chasers.splice(i, 1);
+      const type = /police/i.test(label) ? 'cop' : 'ferro';
+      for (const side of [1, -1]) {
+        const x = c.img.x + Math.cos(c.heading + side * Math.PI / 2) * 26;
+        const y = c.img.y + Math.sin(c.heading + side * Math.PI / 2) * 26;
+        this.s.spawnCityEnemy(type, Math.floor(x / TILE), Math.floor(y / TILE));
+      }
+      audio.unlock();
+      this.s.hud?.bark(type === 'cop' ? 'COP' : 'THUG', type === 'cop' ? 'Out of the car! Out! Hands up!' : "There they are! Out, out, get 'em!");
+    }
+  }
+
+  // ================= shooting cars =================
+  /** Give a car hit points and let bullets find it (traffic gets this through the car group). */
+  private shootable(img: Phaser.Physics.Arcade.Image, hp: number): void {
+    if (img.getData('hp') === undefined) img.setData('hp', hp);
+    if (img.getData('shot')) return;
+    img.setData('shot', true);
+    this.s.physics.add.overlap(this.s.bullets, img, (_i, b) => this.shootCar(b as Phaser.Physics.Arcade.Image, img));
+  }
+
+  /** A bullet into a car: sparks, the car's hit points down, smoke, then fire, then it goes up. */
+  private shootCar(b: Phaser.Physics.Arcade.Image, img: Phaser.Physics.Arcade.Image): void {
+    const info = this.s.bulletInfo.get(b);
+    if (!info || !b.active || !img.active) return;
+    // your own rounds don't hit the car you're sitting in, and shots from right beside a car go past it
+    if (this.driving?.img === img && info.crew) return;
+    if (Phaser.Math.Distance.Between(info.sx, info.sy, img.x, img.y) < 24) return;
+    this.s.killBullet(b);
+    if (img.getData('wreck')) return;
+    const spark = this.s.add.circle(b.x, b.y, 2, 0xfff0a0).setDepth(img.y + 30);
+    this.s.tweens.add({ targets: spark, alpha: 0, scale: 2, duration: 120, onComplete: () => spark.destroy() });
+    audio.tink();
+    this.hurtCar(img, info.dmg, info.owner);
+  }
+
+  hurtCar(img: Phaser.Physics.Arcade.Image, dmg: number, by: Actor | null): void {
+    if (img.getData('wreck')) return;
+    const max = img.getData('maxHp') ?? img.getData('hp') ?? TRAFFIC_HP;
+    if (img.getData('maxHp') === undefined) img.setData('maxHp', max);
+    const hp = (img.getData('hp') ?? TRAFFIC_HP) - dmg;
+    img.setData('hp', hp);
+    if (hp < max * 0.55 && !this.burning.some((f) => f.img === img)) this.burning.push({ img, next: 0, until: Infinity });
+    if (hp <= 0) this.explodeCar(img, by);
+  }
+
+  private explodeCar(img: Phaser.Physics.Arcade.Image, by: Actor | null): void {
+    img.setData('wreck', true);
+    const s = this.s;
+    const { x, y } = img;
+    const me = s.active;
+    if (this.driving?.img === img) { this.exitCar(); s.damage(me, 45, x, y, by); }
+    const ci = this.chasers.findIndex((c) => c.img === img);
+    if (ci >= 0) this.chasers.splice(ci, 1);
+    const car = this.cars.find((c) => c.img === img);
+    if (car) { car.lane = null; car.speed = 0; }
+    (img.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0).setImmovable(true);
+    img.setTint(0x3a2e2a);
+    // the blast
+    s.cameras.main.shake(320, 0.014);
+    audio.crash();
+    audio.shot('shotgun');
+    const ball = s.add.circle(x, y, 18, 0xffb040, 0.95).setBlendMode(Phaser.BlendModes.ADD).setDepth(DARK_DEPTH + 3);
+    s.tweens.add({ targets: ball, scale: 3.2, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => ball.destroy() });
+    const scorch = s.add.ellipse(x, y + 4, 70, 40, 0x000000, 0.45).setDepth(-94);
+    void scorch;
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const bit = s.add.rectangle(x, y, 3, 2, i % 3 ? 0x2a2a2e : 0xff9030).setDepth(y + 40);
+      s.tweens.add({ targets: bit, x: x + Math.cos(a) * (40 + Math.random() * 50), y: y + Math.sin(a) * (30 + Math.random() * 40), angle: 360, alpha: 0, duration: 700, onComplete: () => bit.destroy() });
+    }
+    // anyone close is hurt or killed, and the cars beside it catch
+    const R = 70;
+    for (const e of [...s.enemies, ...s.party.filter((p) => p.joined)]) {
+      if (!e.alive || !e.visible) continue;
+      const d = Phaser.Math.Distance.Between(x, y, e.x, e.y + 10);
+      if (d < R) s.damage(e, Math.round(140 * (1 - d / R)) + 20, x, y, by);
+    }
+    for (const p of [...this.peds]) if (p.a.alive && Phaser.Math.Distance.Between(x, y, p.a.x, p.a.y + 10) < R) this.hitPed(p.a, 999, by);
+    for (const other of [...this.cars.map((c) => c.img), ...this.chasers.map((c) => c.img)]) {
+      if (other !== img && other.active && Phaser.Math.Distance.Between(x, y, other.x, other.y) < 56) {
+        const o = other;
+        s.time.delayedCall(250, () => this.hurtCar(o, 90, by));
+      }
+    }
+    if (!this.driveDef && by?.faction === 'crew') this.crime(1);
+    const f = this.burning.find((b) => b.img === img);
+    if (f) f.until = s.time.now + 25000;
+    else this.burning.push({ img, next: 0, until: s.time.now + 25000 });
+  }
+
+  /** Smoke from a damaged car; flames from a badly hurt or burnt-out one. */
+  private updateBurning(time: number): void {
+    for (let i = this.burning.length - 1; i >= 0; i--) {
+      const f = this.burning[i];
+      if (!f.img.active || time > f.until) { this.burning.splice(i, 1); continue; }
+      if (time < f.next || !f.img.visible) continue;
+      const max = f.img.getData('maxHp') ?? TRAFFIC_HP;
+      const hp = f.img.getData('hp') ?? max;
+      const wreck = !!f.img.getData('wreck');
+      f.next = time + (wreck ? 140 : hp < max * 0.25 ? 120 : 260);
+      const x = f.img.x + (Math.random() - 0.5) * 14;
+      const y = f.img.y - 6 + (Math.random() - 0.5) * 10;
+      const fire = wreck || hp < max * 0.25;
+      if (fire) {
+        const fl = this.s.add.circle(x, y, 3 + Math.random() * 2, Math.random() < 0.5 ? 0xff9a30 : 0xffd060, 0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(DARK_DEPTH + 3);
+        this.s.tweens.add({ targets: fl, y: y - 14, scale: 0.3, alpha: 0, duration: 380, onComplete: () => fl.destroy() });
+      }
+      const sm = this.s.add.circle(x, y - 4, 4, wreck ? 0x222024 : 0x6a6a70, 0.55).setDepth(f.img.y + 60);
+      this.s.tweens.add({ targets: sm, y: y - 46, x: x - 14, scale: 3, alpha: 0, duration: 1600, onComplete: () => sm.destroy() });
+    }
   }
 
   /** A road tile some way behind the car, off screen. */

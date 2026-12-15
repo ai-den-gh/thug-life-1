@@ -151,7 +151,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.scripted = false;
     const driveDef = data.drive ? (drivesData as unknown as Record<string, DriveDef>)[data.drive] : undefined;
     this.m = data.id === '__city' ? cityMission(data.next!)
-      : data.id === '__drive' ? cityMission(data.base ?? 'payroll', driveDef!.title)
+      : data.id === '__drive' ? cityMission(data.base ?? 'payroll', driveDef!.title, driveDef!.lines.map((l) => l.speaker.toLowerCase()))
       : MISSIONS[data.id];
     if (!this.m) throw new Error(`Unknown mission ${data.id}`);
     Object.assign(this, {
@@ -352,6 +352,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       a.equip(def.weapons ?? p.weapons, melee);
       if (items.ammoBox && a.weapons.length) a.weapons.forEach((w) => w.addMagazine());
       a.joined = !def.joinFlag || session.flag(def.joinFlag);
+      if (def.joinFlag === RIDING) a.setData('rider', true);
       a.setVisible(a.joined).setActive(a.joined);
       (a.body as Phaser.Physics.Arcade.Body).enable = a.joined;
       a.setCollideWorldBounds(true);
@@ -1054,6 +1055,28 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   }
 
   arrestOnSight(): boolean { return !!this.city; }
+
+  /** Story drives: the others in the car climb out beside you (and fight with you). */
+  ridersOut(x: number, y: number): void {
+    this.party.forEach((c, i) => {
+      if (c === this.active || c.joined || !c.alive || c.getData('rider') !== true) return;
+      c.joined = true;
+      c.setPosition(x + (i % 2 ? 22 : -22), y + 6).setVisible(true).setActive(true);
+      (c.body as Phaser.Physics.Arcade.Body).enable = true;
+    });
+  }
+
+  /** ...and back in when you take a car again. */
+  ridersIn(): void {
+    for (const c of this.party) {
+      if (c === this.active || c.getData('rider') !== true || !c.joined) continue;
+      c.joined = false;
+      c.setVisible(false).setActive(false);
+      c.gun.setVisible(false);
+      c.gun2.setVisible(false);
+      (c.body as Phaser.Physics.Arcade.Body).enable = false;
+    }
+  }
 
   /** Under a roof: a wood, carpet or tiled floor, or inside one of the city's rooms. */
   isIndoors(): boolean {
@@ -2327,7 +2350,7 @@ function distToSegment(px: number, py: number, ax: number, ay: number, bx: numbe
 /**
  * Free roam: the open city, with the lead of the next mission (and their loadout) out on the street.
  */
-function cityMission(nextId: string, driveTitle?: string): MissionData {
+function cityMission(nextId: string, driveTitle?: string, speakers: string[] = []): MissionData {
   const next = MISSIONS[nextId];
   const city = cityMap();
   const lead = next.party.find((p) => !p.joinFlag) ?? next.party[0];
@@ -2341,7 +2364,10 @@ function cityMission(nextId: string, driveTitle?: string): MissionData {
     snow: next.snow,
     map: city.map,
     // in town everybody carries something, even in chapters where the job itself is unarmed (it starts put away)
-    party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1], weapons: (lead.weapons ?? PLAYABLE[lead.id].weapons).length ? lead.weapons ?? PLAYABLE[lead.id].weapons : ['m1911'] }],
+    party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1], weapons: (lead.weapons ?? PLAYABLE[lead.id].weapons).length ? lead.weapons ?? PLAYABLE[lead.id].weapons : ['m1911'] },
+      // on a drive, whoever has lines in the car is riding along (they get out when you do)
+      ...[...new Set(speakers)].filter((id): id is CharacterId => id !== lead.id && id in PLAYABLE)
+        .map((id) => ({ id, x: city.spawn[0], y: city.spawn[1], joinFlag: RIDING }))],
     objectives: [{ text: driveTitle ? `${driveTitle}: drive to the star` : session.state.chapter === '5' ? `Stay out of sight of the cops. Get to: ${next.title}` : `Head for the star: ${next.title}`, until: '__CITY_NEVER' }],
     medkits: 2,
     // inside the buildings: the furniture, whoever runs the place, and a word with them
@@ -2357,6 +2383,9 @@ function cityMission(nextId: string, driveTitle?: string): MissionData {
     }),
   };
 }
+
+/** The join flag of the people riding with you on a drive: never set, they join when you get out. */
+const RIDING = '__RIDING';
 
 /** Colour cast per district (red, green, blue gains). */
 const GRADES: Record<string, [number, number, number]> = {
