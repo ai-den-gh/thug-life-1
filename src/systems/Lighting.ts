@@ -26,8 +26,10 @@ export class Lighting {
     this.coneBrush = scene.make.image({ key: 'cone', add: false }).setOrigin(0, 0.5);
     for (const l of lamps) {
       const glow = scene.add.image(l.x, l.y, 'light').setScale((l.r * 2) / 256).setTint(0xffa040).setAlpha(0.22).setBlendMode(Phaser.BlendModes.ADD).setDepth(DARK_DEPTH + 1);
+      // a warm pool on the floor under it, below the people standing in it
+      const pool = scene.add.image(l.x, l.y + 6, 'light').setScale((l.r * 1.4) / 256, (l.r * 1.0) / 256).setTint(0xffb060).setAlpha(0.16).setBlendMode(Phaser.BlendModes.ADD).setDepth(-96);
       const post = scene.add.image(l.x, l.y - 2, 'lamp').setDepth(DARK_DEPTH + 2);
-      this.lampImages.push({ img: glow, x: l.x, y: l.y, r: l.r }, { img: post, x: l.x, y: l.y, r: 16 });
+      this.lampImages.push({ img: glow, x: l.x, y: l.y, r: l.r }, { img: pool, x: l.x, y: l.y, r: l.r }, { img: post, x: l.x, y: l.y, r: 16 });
     }
   }
 

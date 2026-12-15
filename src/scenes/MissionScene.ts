@@ -14,6 +14,7 @@ import { checkCondition } from '../core/meters';
 import type { CharacterId, Condition, Effects } from '../core/types';
 import { line, runDialogue } from './DialogueScene';
 import { CityLife, type DriveDef } from '../systems/CityLife';
+import { drawDecor } from '../systems/decor';
 import drivesData from '../data/drives.json';
 import type { Destination } from '../systems/cityMap';
 import { speakerInfo, type Txt } from '../systems/ui';
@@ -270,6 +271,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const tiles = map.addTilesetImage(key, key, TILE, TILE, 0, 0)!;
     this.layer = map.createLayer(0, tiles, 0, 0)!.setDepth(-100);
     this.layer.setCollision([1, 5]);
+    drawDecor(this, data, this.m.district, !!this.m.rain, this.missionId);
   }
 
   private buildProps(): void {
@@ -285,6 +287,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
           img.setDepth(cy + 14);
           (img.body as Phaser.Physics.Arcade.StaticBody).setSize(26, 22).setOffset(1, 9);
           this.crates.push({ img, hp: 70 });
+          this.add.ellipse(cx, cy + 15, 30, 9, 0x000000, 0.32).setDepth(-97);
         } else if (ch === 'L') {
           this.lamps.push({ x: cx, y: cy, r: 95 });
         } else if (ch === 'R') {
@@ -316,6 +319,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       if (p.solid) {
         const img = this.solidGroup.create(cx, cy, key) as Phaser.Physics.Arcade.Image;
         img.setDepth(cy + fr.height / 2);
+        this.add.ellipse(cx, cy + fr.height / 2 - 2, fr.width + 4, 8, 0x000000, 0.3).setDepth(-97);
         this.vehicles.push({ def: { id: 'prop', x: p.x, y: p.y, w: 1, h: 1, color: '' }, img, shown: true });
       } else {
         this.add.image(cx, cy, key).setDepth(cy + fr.height / 2 - 20);

@@ -51,6 +51,8 @@ export class HudScene extends Phaser.Scene {
     this.tint = this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x3a5a8a, 0).setOrigin(0);
     if (m.rain) {
       this.add.particles(0, -10, 'rain', { x: { min: -40, max: WIDTH + 80 }, speedY: { min: 280, max: 360 }, speedX: -50, lifespan: 900, quantity: 2, frequency: 16, rotate: 9, alpha: 0.7 });
+      // drops landing: little rings that open and fade on the ground
+      this.add.particles(0, 0, 'splash', { x: { min: 0, max: WIDTH }, y: { min: 20, max: HEIGHT }, lifespan: 260, quantity: 2, frequency: 30, scale: { start: 0.4, end: 1.3 }, alpha: { start: 0.55, end: 0 } });
     }
     if (m.snow) {
       this.add.particles(0, -10, 'snow', { x: { min: -40, max: WIDTH + 40 }, speedY: { min: 25, max: 55 }, speedX: { min: -20, max: 10 }, lifespan: 7000, quantity: 1, frequency: 70, alpha: { min: 0.5, max: 0.95 } });

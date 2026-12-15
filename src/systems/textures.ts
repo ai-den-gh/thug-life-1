@@ -392,6 +392,7 @@ export function makeCommonTextures(scene: Phaser.Scene): void {
     scene.textures.addCanvas(key, c);
   };
   simple('px', 1, 1, (x) => rect(x, '#ffffff', 0, 0, 1, 1));
+  simple('splash', 7, 3, (x) => { rect(x, '#dfe8f4', 1, 0, 5, 1); rect(x, '#dfe8f4', 0, 1, 1, 1); rect(x, '#dfe8f4', 6, 1, 1, 1); rect(x, '#dfe8f4', 1, 2, 5, 1); });
   simple('bullet', 5, 2, (x) => { rect(x, '#fff2b0', 0, 0, 5, 2); rect(x, '#ffffff', 3, 0, 2, 2); });
   simple('gun', 12, 3, (x) => { rect(x, '#1a1a1c', 0, 0, 12, 3); rect(x, '#4a3a2a', 0, 1, 4, 2); });
   simple('gun_long', 18, 3, (x) => { rect(x, '#1a1a1c', 0, 0, 18, 3); rect(x, '#5a3a22', 0, 0, 7, 3); });
@@ -411,7 +412,13 @@ export function makeCommonTextures(scene: Phaser.Scene): void {
   simple('radio', 20, 16, (x) => { rect(x, '#5a3a22', 0, 0, 20, 16); rect(x, '#c9a050', 2, 2, 10, 12); rect(x, '#2a1c12', 14, 3, 4, 4); rect(x, '#2a1c12', 14, 9, 4, 4); }, true);
   simple('alarmbox', 16, 18, (x) => { rect(x, '#3a3a3c', 0, 0, 16, 18); rect(x, '#b03a2e', 3, 3, 10, 6); rect(x, '#c9a050', 2, 12, 12, 2); }, true);
   simple('bags', 18, 14, (x) => { rect(x, '#b8a46a', 0, 2, 8, 12); rect(x, '#d0bc7a', 9, 0, 9, 14); rect(x, '#3a8a3a', 11, 5, 5, 3); rect(x, '#f4ecdc', 12, 6, 3, 1); }, true);
-  simple('lamp', 6, 6, (x) => { rect(x, '#ffd890', 1, 1, 4, 4); rect(x, '#3a3020', 0, 0, 6, 1); });
+  // a hanging lamp seen from above: an enamel shade with the bulb glowing under its rim
+  simple('lamp', 12, 12, (x) => {
+    rect(x, '#1a1612', 3, 0, 6, 1); rect(x, '#1a1612', 1, 1, 10, 1); rect(x, '#1a1612', 0, 2, 12, 8); rect(x, '#1a1612', 1, 10, 10, 1); rect(x, '#1a1612', 3, 11, 6, 1);
+    rect(x, '#2e4a3a', 2, 2, 8, 7); rect(x, '#3e6650', 3, 2, 5, 2); // green enamel, lit on top
+    rect(x, '#fff2c0', 4, 5, 4, 3); rect(x, '#ffffff', 5, 6, 2, 1); // the bulb
+    rect(x, '#ffd890', 2, 9, 8, 1);
+  });
   // A full-height door (taller than a person) in a stone frame; the bottom 32px sit on its tile.
   simple('door', 32, 52, (x) => {
     rect(x, '#1c1418', 0, 0, 32, 52); // outline
