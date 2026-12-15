@@ -1612,6 +1612,11 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   /** Free roam: the list of every gun the crew has carried so far; pick one (or fists). */
   private async openArsenal(): Promise<void> {
     const a = this.active;
+    // a job that starts you with no gun (the prison, a brawl) means no gun: you can't conjure one
+    if (!this.city && !a.weapons.length) {
+      this.hud.toast(this.missionId === 'prologue_prison' ? 'No guns in the joint.' : 'No gun on you for this one.');
+      return;
+    }
     // their own three guns, and nothing else
     const guns = a.charId ? PLAYABLE[a.charId].arsenal : a.weapons.map((w) => w.id);
     const current = a.holstered || !a.weapons.length ? null : a.weapons[a.weaponIndex].id;
