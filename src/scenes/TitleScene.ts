@@ -30,8 +30,8 @@ export class TitleScene extends Phaser.Scene {
     this.add.rectangle(0, HEIGHT - 12, WIDTH, 12, 0x0b0a0c).setOrigin(0);
     this.add.particles(0, -10, 'rain', { x: { min: 0, max: WIDTH + 80 }, speedY: { min: 260, max: 340 }, speedX: -60, lifespan: 1100, quantity: 3, frequency: 16, rotate: 12 });
 
-    txt(this, 40, 40, 'THUG LIFE', 0xe8dcc0, 4);
-    txt(this, 40 + 9 * 6 * 4 + 8, 40, '1', 0xd8343a, 4);
+    txt(this, 40, 40, 'BRICK', 0xe8dcc0, 4);
+    txt(this, 40 + 6 * 6 * 4, 40, 'ROW', 0xd8343a, 4);
     txt(this, 42, 80, 'PORT ASHBY  -  1939', 0xffb347);
     txt(this, 42, 92, 'A crime drama in three men', 0x8a8070);
 

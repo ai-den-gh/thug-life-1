@@ -145,7 +145,7 @@ export class EndingScene extends Phaser.Scene {
   private async credits(): Promise<void> {
     this.clearPanel();
     this.cameras.main.fadeIn(800);
-    const lines = ['THUG LIFE 1', '', 'Port Ashby, 1939 - 1946', '', 'Desmond "Dez" Carter', 'Marco "Mo" Rossi', 'Julian Price', '', 'Deaths are permanent.', 'There are four other endings.', '', 'Thanks for playing.'];
+    const lines = ['BRICK ROW', '', 'Port Ashby, 1939 - 1946', '', 'Desmond "Dez" Carter', 'Marco "Mo" Rossi', 'Julian Price', '', 'Deaths are permanent.', 'There are four other endings.', '', 'Thanks for playing.'];
     const c = this.add.container(0, HEIGHT);
     lines.forEach((l, i) => c.add(txt(this, WIDTH / 2, i * 18, l, i === 0 ? 0xe8dcc0 : 0xa89c84, i === 0 ? 3 : 1).setOrigin(0.5, 0)));
     this.tweens.add({ targets: c, y: 40, duration: 9000 });
