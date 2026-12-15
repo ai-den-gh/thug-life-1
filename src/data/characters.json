@@ -22,7 +22,12 @@
       },
       "theme": "blues",
       "hair": "#1c1410",
-      "hatStyle": "fedora"
+      "hatStyle": "fedora",
+      "arsenal": [
+        "m1911",
+        "thompson",
+        "shotgun"
+      ]
     },
     "mo": {
       "name": "Mo Rossi",
@@ -46,7 +51,12 @@
       },
       "theme": "swing",
       "hair": "#2a1a10",
-      "hatStyle": "cap"
+      "hatStyle": "cap",
+      "arsenal": [
+        "revolver",
+        "dualPistols",
+        "shotgun"
+      ]
     },
     "julian": {
       "name": "Julian Price",
@@ -72,7 +82,12 @@
       "theme": "piano",
       "hair": "#d0a050",
       "hatStyle": "fedora",
-      "extra": "glasses"
+      "extra": "glasses",
+      "arsenal": [
+        "silencedPistol",
+        "springfield",
+        "revolver"
+      ]
     }
   },
   "speakers": {

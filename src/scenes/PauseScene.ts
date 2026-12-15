@@ -73,7 +73,7 @@ export class PauseScene extends Phaser.Scene {
       'Q / Y .................... ability   E / A ...... use (hold)',
       'TAB, 1-3 / LB ............ switch character',
       'Space / B ................ slide (Mo)  C / wheel . weapon',
-      'X ........................ gun away / out   V ... pick any gun',
+      'X ........................ gun away / out   V ... choose your gun (3 each)',
       'H / dpad down ............ first-aid kit   G ... Molotov',
       'Esc / Start .............. pause     M .......... mute',
       'F1 ....................... debug overlay (F2 skip scene)',

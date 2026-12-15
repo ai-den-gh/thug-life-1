@@ -16,7 +16,6 @@ import { line, runDialogue } from './DialogueScene';
 import { CityLife, type DriveDef } from '../systems/CityLife';
 import { drawDecor } from '../systems/decor';
 import drivesData from '../data/drives.json';
-import weaponsData from '../data/weapons.json';
 import type { Destination } from '../systems/cityMap';
 import { speakerInfo, type Txt } from '../systems/ui';
 import type { CinemaScene } from './CinemaScene';
@@ -72,7 +71,11 @@ const CUTSCENES = CUTSCENE_DATA as unknown as Record<string, CutsceneData>;
 const PLAYABLE = charactersData.playable as Record<string, {
   name: string; short: string; hp: number; speed: number; sprintMul: number; weapons: string[]; melee: string;
   canSlide?: boolean; canLockpick?: boolean; ability: { id: string; name: string; cooldown: number }; theme: string;
+  /** The three guns that are theirs: all the gun menu offers them. */
+  arsenal: string[];
 }>;
+/** Most guns anyone carries at once. */
+const MAX_GUNS = 3;
 const ENEMIES = charactersData.enemies as Record<string, { name: string; hp: number; speed: number; weapon: string; faction: 'cop' | 'ferro' | 'outfit' | 'fed' }>;
 
 const TILE_OF: Record<string, number> = { '_': 0, '#': 1, '=': 2, '.': 3, ':': 4, '~': 5, ',': 6, ';': 7 };
@@ -1608,15 +1611,14 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   /** Free roam: the list of every gun the crew has carried so far; pick one (or fists). */
   private async openArsenal(): Promise<void> {
     const a = this.active;
-    // every gun there is, the ones you're carrying first
-    const all = Object.entries(weaponsData as Record<string, { melee?: boolean }>).filter(([id, w]) => !w.melee && !/enemy/i.test(id)).map(([id]) => id);
-    const guns = [...a.weapons.map((w) => w.id), ...all.filter((id) => !a.weapons.some((w) => w.id === id))];
+    // their own three guns, and nothing else
+    const guns = a.charId ? PLAYABLE[a.charId].arsenal : a.weapons.map((w) => w.id);
     const current = a.holstered || !a.weapons.length ? null : a.weapons[a.weaponIndex].id;
     await this.openOverlay('Arsenal', {
       guns, current,
       onPick: (id: string | null) => {
         if (!id) { a.holstered = true; return; }
-        if (!a.weapons.some((w) => w.id === id)) a.equip([id, ...a.weapons.map((w) => w.id)], a.melee?.id);
+        if (!a.weapons.some((w) => w.id === id)) a.equip([id, ...a.weapons.map((w) => w.id)].slice(0, MAX_GUNS), a.melee?.id);
         a.weaponIndex = Math.max(0, a.weapons.findIndex((w) => w.id === id));
         a.holstered = false;
         this.hud.toast(`${a.weapons[a.weaponIndex].def.name} out`);
@@ -2364,7 +2366,7 @@ function cityMission(nextId: string, driveTitle?: string, speakers: string[] = [
     snow: next.snow,
     map: city.map,
     // in town everybody carries something, even in chapters where the job itself is unarmed (it starts put away)
-    party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1], weapons: (lead.weapons ?? PLAYABLE[lead.id].weapons).length ? lead.weapons ?? PLAYABLE[lead.id].weapons : ['m1911'] },
+    party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1], weapons: (lead.weapons ?? PLAYABLE[lead.id].weapons).length ? lead.weapons ?? PLAYABLE[lead.id].weapons : [PLAYABLE[lead.id].arsenal[0]] },
       // on a drive, whoever has lines in the car is riding along (they get out when you do)
       ...[...new Set(speakers)].filter((id): id is CharacterId => id !== lead.id && id in PLAYABLE)
         .map((id) => ({ id, x: city.spawn[0], y: city.spawn[1], joinFlag: RIDING }))],
