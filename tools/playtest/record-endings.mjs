@@ -13,6 +13,7 @@ const ENDINGS = {
   KINGPIN: { flags: {}, meters: { MO_HOPE: 40, CREW_TRUST: 55 }, choices: { C1: 'FORGED', C2: 'GO', C3: 'BURY', C4: 'TAKE' } },
   PRICE_OF_SILENCE: { flags: { MORROW_HUNTS_JULIAN: true }, meters: { MO_HOPE: 40, CREW_TRUST: 55 }, choices: { C1: 'FORGED', C2: 'GO', C3: 'ACCUSE', C4: 'WALK' } },
   LAST_SUMMER: { flags: {}, meters: { MO_HOPE: 40, CREW_TRUST: 55 }, choices: { C1: 'FORGED', C2: 'GO', C3: 'BURY', C4: 'WALK' } },
+  NOBODY: { flags: { NOBODY_PATH: true }, meters: { MO_HOPE: 10, CREW_TRUST: 10 }, choices: { C1: 'REAL', C2: 'GO', C3: 'ACCUSE' } },
 };
 const only = process.argv.slice(2);
 const ffmpeg = execFileSync('python3', ['-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())']).toString().trim();

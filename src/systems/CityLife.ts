@@ -35,6 +35,14 @@ interface Car {
 const PED_COUNT = 28;
 /** Hit points of a car: passing traffic, a chase car, and the one you're driving. */
 const TRAFFIC_HP = 120;
+/** What the desk sergeant pays for each kind of street thug, and the citations for a run of them. */
+const BOUNTY: Record<string, number> = { thug: 20, thugBlackjack: 30, goon: 45 };
+const AWARDS = [
+  { at: 1, name: "CITIZEN'S COMMENDATION", cash: 10 },
+  { at: 3, name: 'PRECINCT CITATION', cash: 25 },
+  { at: 6, name: 'MEDAL OF VALOR', cash: 50 },
+  { at: 10, name: 'KEY TO THE CITY', cash: 100 },
+];
 const CHASER_HP = 170;
 const PLAYER_CAR_HP = 240;
 const PATROL_COUNT = 4;
@@ -561,7 +569,7 @@ export class CityLife {
   /** Gunfire or a fight: everyone nearby runs. */
   panic(x: number, y: number, radius: number, shooter?: Actor): void {
     const now = this.s.time.now;
-    if (shooter?.faction === 'crew' && !this.wanted && this.copSees(shooter.x, shooter.y + 8)) this.crime(1);
+    if (shooter?.faction === 'crew' && !this.wanted && !this.selfDefense() && this.copSees(shooter.x, shooter.y + 8)) this.crime(1);
     for (const p of this.peds) {
       if (!p.a.alive) continue;
       if (Phaser.Math.Distance.Between(p.a.x, p.a.y, x, y) > radius) continue;
@@ -721,13 +729,13 @@ export class CityLife {
           this.crime(2);
         }
         // a gun out on the street, in plain view: that's a fight
-        if (!this.wanted && !this.driving && !this.inside && me.armed && Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < COP_SIGHT && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) {
+        if (!this.wanted && !this.driving && !this.inside && me.armed && !this.selfDefense() && Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < COP_SIGHT && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) {
           a.setIcon('!', 0xd8343a);
           this.s.hud?.bark('COP', Phaser.Utils.Array.GetRandom(['Gun! He\'s got a gun!', 'Drop the iron! Drop it!', 'Police! Put it down - now!']));
           this.crime(1);
         }
         // blood on the player's clothes: walk over and ask about it
-        if (p.mode === 'beat' && me.blood > 0 && !this.driving && !this.wanted && !this.questioning && time - p.askedAt > 30000 &&
+        if (p.mode === 'beat' && me.blood > 0 && !this.carrying && !this.selfDefense() && !this.driving && !this.wanted && !this.questioning && time - p.askedAt > 30000 &&
             Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < 150 && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) {
           p.mode = 'stop';
           a.setIcon('?', 0xffd860);
@@ -1043,6 +1051,137 @@ export class CityLife {
     if (Phaser.Input.Keyboard.JustDown(this.eKey) && Math.abs(car.speed) < 60) this.exitCar();
   }
 
+  // ================= street thugs =================
+  // Port Ashby's small-timers jump you anywhere in town. Put one down and haul the body to the
+  // 3rd Precinct: the desk sergeant pays a bounty, and enough of them earns a citation. They were
+  // bad men, so none of this touches the crew's meters.
+
+  private thugs: Actor[] = [];
+  private thugAt = 0;
+  private corpses: { a: Actor; type: string }[] = [];
+  carrying: { a: Actor; type: string } | null = null;
+
+  private updateThugs(time: number, canControl: boolean): void {
+    if (this.driveDef) return;
+    const me = this.s.active;
+    if (!me.alive && this.carrying) this.dropBody(true);
+    this.thugs = this.thugs.filter((t) => {
+      if (!t.alive) return false;
+      if (Phaser.Math.Distance.Between(t.x, t.y, me.x, me.y) > 720) { this.s.removeEnemy(t); return false; }
+      return true;
+    });
+    if (!this.thugAt) this.thugAt = time + Phaser.Math.Between(25000, 45000);
+    if (time > this.thugAt && canControl && !this.inside && !this.driving && !this.wanted && !this.thugs.length && me.alive) {
+      this.thugAt = time + Phaser.Math.Between(45000, 90000);
+      this.spawnThugs();
+    }
+    // the body over your shoulder (in the trunk while you drive)
+    const c = this.carrying;
+    if (c) {
+      if (!c.a.active) { this.carrying = null; return; }
+      c.a.setVisible(!this.driving && !this.inside);
+      c.a.setPosition(me.x + (me.flipX ? 3 : -3), me.y - 9).setRotation(me.flipX ? -Math.PI / 2 : Math.PI / 2).setDepth(me.depth + 2);
+      if (!me.holstered) this.dropBody(false);
+    }
+  }
+
+  private spawnThugs(): void {
+    const me = this.s.active;
+    const g = cityMap().map;
+    for (let tries = 0; tries < 40; tries++) {
+      const ang = Math.random() * Math.PI * 2;
+      const tx = Math.floor((me.x + Math.cos(ang) * 270) / TILE);
+      const ty = Math.floor((me.y + Math.sin(ang) * 200) / TILE);
+      if (g[ty]?.[tx] !== '.' && g[ty]?.[tx] !== '=') continue;
+      const n = Phaser.Math.Between(1, 3);
+      for (let i = 0; i < n; i++) {
+        const type = Math.random() < 0.2 ? 'goon' : Math.random() < 0.5 ? 'thugBlackjack' : 'thug';
+        const e = this.s.spawnCityEnemy(type, tx, ty, 'thugs');
+        if (!e) continue;
+        e.setPosition(e.x + (i === 1 ? 16 : i === 2 ? -16 : 0), e.y + (i ? 6 : 0));
+        e.setData('street', type);
+        this.thugs.push(e);
+      }
+      this.s.hud?.bark('THUG', Phaser.Utils.Array.GetRandom(["Hey! Empty your pockets, pal!", 'Wrong street, friend.', 'That\'s one of the Brick Row boys. Get him!', 'Nice coat. Hand it over.']));
+      return;
+    }
+  }
+
+  /** Is the player fighting off a street thug right now? Then the cops call it self-defence. */
+  private selfDefense(): boolean {
+    const me = this.s.active;
+    return this.thugs.some((t) => t.alive && Phaser.Math.Distance.Between(t.x, t.y, me.x, me.y) < 380);
+  }
+
+  private thugKilled(e: Actor): void {
+    const type = e.getData('street') as string;
+    this.corpses.push({ a: e, type });
+    if (this.corpses.length > 6) {
+      const old = this.corpses.shift()!;
+      if (old !== this.carrying) this.s.removeEnemy(old.a);
+    }
+    if (!this.s.active.getData('bountyTold')) {
+      this.s.active.setData('bountyTold', true);
+      this.s.hud?.toast('Bounty: carry the body to the 3rd Precinct');
+    }
+  }
+
+  private dropBody(destroy: boolean): void {
+    const c = this.carrying;
+    if (!c) return;
+    this.carrying = null;
+    if (destroy) { this.corpses = this.corpses.filter((o) => o !== c); this.s.removeEnemy(c.a); return; }
+    const me = this.s.active;
+    c.a.setVisible(true).setPosition(me.x + (me.flipX ? -14 : 14), me.y + 2).setDepth(me.feetY - 20);
+  }
+
+  private stationDoor(): { x: number; y: number } | null {
+    const b = cityMap().buildings.find((o) => o.kind === POLICE_KIND);
+    return b ? { x: (b.x + b.door + 0.5) * TILE, y: (b.y + b.h) * TILE + 8 } : null;
+  }
+
+  /** E near a thug's body picks it up; E at the precinct door with one on your shoulder turns it in. */
+  bountyPrompt(fx: number, fy: number): { key: object; label: string; x: number; y: number; run: () => void } | null {
+    if (this.driving || this.inside || this.driveDef) return null;
+    const c = this.carrying;
+    if (c) {
+      const d = this.stationDoor();
+      if (!d || Phaser.Math.Distance.Between(fx, fy, d.x, d.y) > 44) return null;
+      if (this.wanted) return { key: c, label: 'Lose the cops before you walk in', x: d.x, y: d.y - 20, run: () => this.s.hud?.toast('Not with the cops after you.') };
+      return { key: c, label: `Turn in the body (+$${BOUNTY[c.type] ?? 20})`, x: d.x, y: d.y - 20, run: () => this.turnIn(c) };
+    }
+    for (const o of this.corpses) {
+      if (!o.a.active || Phaser.Math.Distance.Between(fx, fy, o.a.x, o.a.y + 10) > 28) continue;
+      return { key: o, label: 'Pick up the body (bounty)', x: o.a.x, y: o.a.y - 6, run: () => {
+        this.carrying = o;
+        this.s.active.holstered = true;
+        audio.punch();
+        this.s.hud?.toast('Take him to the 3rd Precinct. X drops him.');
+      } };
+    }
+    return null;
+  }
+
+  private turnIn(c: { a: Actor; type: string }): void {
+    const st = session.state;
+    const pay = BOUNTY[c.type] ?? 20;
+    this.carrying = null;
+    this.corpses = this.corpses.filter((o) => o !== c);
+    this.s.removeEnemy(c.a);
+    st.money += pay;
+    const n = (st.items.bounties ?? 0) + 1;
+    st.items.bounties = n;
+    audio.pickup();
+    this.s.hud?.bark('SERGEANT', Phaser.Utils.Array.GetRandom(['One less hood on my streets. Here.', "I don't ask how. Sign here.", 'He had paper on him in three precincts. Good riddance.']));
+    const award = AWARDS.find((a) => a.at === n);
+    if (award) {
+      st.money += award.cash;
+      audio.bell();
+      this.s.hud?.flashAbility(award.name);
+      this.s.hud?.toast(`${award.name}: +$${pay + award.cash}`);
+    } else this.s.hud?.toast(`Bounty paid: +$${pay}  (${n} turned in)`);
+  }
+
   // ================= the police =================
   private crime(stars: number): void {
     // a story drive has its own chase; the beat cops' wanted level stays out of it
@@ -1056,6 +1195,7 @@ export class CityLife {
 
   onEnemyKilled(e: Actor, by: Actor | null): void {
     if (by?.faction === 'crew' && e.faction === 'cop') this.crime(1);
+    if (e.getData('street')) this.thugKilled(e);
   }
 
   /** Once the police want you, the beat cops nearby join the chase as the real thing. */
@@ -1114,6 +1254,7 @@ export class CityLife {
 
   /** The player went down: wake up at the start of town, cops called off. */
   wasted(msg: string): void {
+    this.dropBody(true);
     if (this.driveDef) { this.s.failDrive(this.driveDef.chase?.busted ?? 'WASTED'); return; }
     const me = this.s.active;
     if (this.driving) this.exitCar();
@@ -1178,6 +1319,7 @@ export class CityLife {
       me.setBlood(0);
       s.cameras.main.startFollow(me, true, 0.12, 0.12);
       s.cameras.main.fadeIn(800);
+      this.dropBody(true);
       const fine = Math.ceil(session.state.money / 2);
       session.state.money -= fine;
       s.time.delayedCall(1400, () => s.hud?.bark('DESK SERGEANT', Phaser.Utils.Array.GetRandom(['Rise and shine, sweetheart.', 'Had a nice nap? The city\'s still there.', 'Your lawyer called. Just kidding. Nobody called.'])));
@@ -1204,6 +1346,7 @@ export class CityLife {
     this.updatePeds(time);
     this.updatePatrol(time);
     this.updateNewsboy(time);
+    this.updateThugs(time, canControl);
     // only draw the traffic that's near the screen; the rest still drives, unseen
     const v = this.s.cameras.main.worldView;
     for (const c of this.cars) {

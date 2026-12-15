@@ -1044,8 +1044,9 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
 
   // ---------- free roam ----------
   /** A police officer joining the chase in free roam (tile coordinates). */
-  spawnCityEnemy(type: string, tx: number, ty: number): void {
-    this.spawnEnemy({ type, x: tx, y: ty, alert: true, group: 'citycops' });
+  spawnCityEnemy(type: string, tx: number, ty: number, group = 'citycops'): Actor | undefined {
+    this.spawnEnemy({ type, x: tx, y: ty, alert: true, group });
+    return this.enemies[this.enemies.length - 1];
   }
 
   /** Take someone out of the scene entirely (cops giving up the chase). */
@@ -1582,7 +1583,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         audio.whoosh();
       } else {
         const sprint = k.SHIFT.isDown || (pad?.L2 ?? 0) > 0.3 || this.padDown(10);
-        const sp = def.speed * (sprint ? def.sprintMul : 1);
+        const sp = def.speed * (sprint ? def.sprintMul : 1) * (this.city?.carrying ? 0.65 : 1);
         body.setVelocity(mx * sp, my * sp);
       }
     }
@@ -1882,6 +1883,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (corner) out.push({ ...corner, hold: corner.hold ?? 0 });
     const pick = this.city?.pickPrompt(fx, fy);
     if (pick) out.push({ ...pick, hold: 0.7 });
+    const bounty = this.city?.bountyPrompt(fx, fy);
+    if (bounty) out.push({ ...bounty, hold: 0 });
     for (const n of this.npcs) {
       if (!n.dialogueId || (n.talkOnce && n.talked) || !near(n.x, n.y + 10, 52)) continue;
       const name = n.kind === 'MO' ? 'Mo' : n.kind === 'CLERK' ? 'the clerk' : n.kind === 'GUARD' ? 'Hollis' : n.kind;
