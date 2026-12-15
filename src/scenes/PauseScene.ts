@@ -65,21 +65,8 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private controls(): void {
-    this.reset();
-    const lines = [
-      'WASD / left stick ........ move      Shift ...... sprint',
-      'Mouse / right stick ...... aim       Click / RT . shoot',
-      'F / right click / RB ..... melee     R .......... reload',
-      'Q / Y .................... ability   E / A ...... use (hold)',
-      'TAB, 1-3 / LB ............ switch character',
-      'Space / B ................ slide (Mo)  C / wheel . weapon',
-      'X ........................ gun away / out   V ... choose your gun (3 each)',
-      'H / dpad down ............ first-aid kit   G ... Molotov',
-      'Esc / Start .............. pause     M .......... mute',
-      'F1 ....................... debug overlay (F2 skip scene)',
-    ];
-    lines.forEach((l, i) => this.extra.push(txt(this, 40, 70 + i * 11, l, 0xc8bca0)));
-    this.menu = new Menu(this, 52, 180, [{ label: 'Back', action: () => this.main() }]);
+    this.scene.launch('Controls', { from: this.scene.key });
+    this.scene.pause();
   }
 
   private resume(): void {

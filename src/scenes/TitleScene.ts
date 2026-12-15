@@ -43,6 +43,7 @@ export class TitleScene extends Phaser.Scene {
       { label: 'Load Game', action: () => this.loadMenu(), disabled: !MANUAL_SLOTS.some((s) => saves.peek(s)) },
       { label: 'Chapter Select', action: () => this.chapterMenu(), disabled: !session.completedGame },
       { label: `Achievements (${unlocked().size}/${ACHIEVEMENTS.length})`, action: () => this.achievementsMenu() },
+      { label: 'Controls', action: () => { this.scene.launch('Controls', { from: this.scene.key }); this.scene.pause(); } },
     ];
     if (cloud.enabled) {
       // accounts: sign in to keep your saves and endings in the cloud, across devices
