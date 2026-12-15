@@ -21,7 +21,7 @@ import type { Destination } from '../systems/cityMap';
 import { speakerInfo, type Txt } from '../systems/ui';
 import type { CinemaScene } from './CinemaScene';
 import { arsenalUpTo, getChapter } from '../core/flow';
-import { cityMap } from '../systems/cityMap';
+import { CITY_ROWS, cityMap } from '../systems/cityMap';
 import type { HudScene } from './HudScene';
 
 // ---------- mission data types ----------
@@ -290,7 +290,10 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
           this.crates.push({ img, hp: 70 });
           this.add.ellipse(cx, cy + 15, 30, 9, 0x000000, 0.32).setDepth(-97);
         } else if (ch === 'L') {
-          this.lamps.push({ x: cx, y: cy, r: 95 });
+          // on the pavement it's a lamppost; inside, a lamp hanging from the ceiling
+          const outside = this.missionId === '__city' || this.missionId === '__drive' ? y < CITY_ROWS
+            : [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => '.='.includes(this.m.map[y + dy]?.[x + dx] ?? '#'));
+          this.lamps.push({ x: cx, y: cy, r: 95, street: outside });
         } else if (ch === 'R') {
           this.radios.push(this.add.image(cx, cy, 'radio').setDepth(cy));
           this.lamps.push({ x: cx, y: cy, r: 40 });
@@ -2337,7 +2340,8 @@ function cityMission(nextId: string, driveTitle?: string): MissionData {
     rain: next.rain,
     snow: next.snow,
     map: city.map,
-    party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1] }],
+    // in town everybody carries something, even in chapters where the job itself is unarmed (it starts put away)
+    party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1], weapons: (lead.weapons ?? PLAYABLE[lead.id].weapons).length ? lead.weapons ?? PLAYABLE[lead.id].weapons : ['m1911'] }],
     objectives: [{ text: driveTitle ? `${driveTitle}: drive to the star` : session.state.chapter === '5' ? `Stay out of sight of the cops. Get to: ${next.title}` : `Head for the star: ${next.title}`, until: '__CITY_NEVER' }],
     medkits: 2,
     // inside the buildings: the furniture, whoever runs the place, and a word with them

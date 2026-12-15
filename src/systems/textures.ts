@@ -356,6 +356,13 @@ const PROP_DRAW: Record<string, [number, number, (x: Ctx) => void]> = {
   lockers: [64, 30, (x) => { for (let i = 0; i < 4; i++) { rect(x, '#5a7a6a', i * 16, 0, 15, 30); rect(x, '#7a9a8a', i * 16 + 2, 2, 11, 1); rect(x, '#2a3a32', i * 16 + 11, 14, 2, 4); } }],
   crane: [40, 40, (x) => { rect(x, '#e0a030', 16, 0, 8, 40); rect(x, '#e0a030', 0, 4, 40, 6); for (let i = 0; i < 5; i++) rect(x, '#1c1622', 18, 12 + i * 6, 4, 2); rect(x, '#3a3a44', 2, 10, 2, 18); rect(x, '#3a3a44', 0, 26, 6, 4); }],
   newsstand: [44, 30, (x) => { rect(x, '#2a5a3a', 0, 0, 44, 30); rect(x, '#3a7a4a', 0, 0, 44, 6); for (let i = 0; i < 4; i++) { rect(x, '#f4f0e8', 4 + i * 10, 10, 8, 10); rect(x, '#1c1622', 5 + i * 10, 12, 6, 2); } }],
+  // a galvanised washtub on legs, suds on top, a washboard leaning in it
+  washtub: [26, 20, (x) => { rect(x, '#8a949c', 1, 4, 24, 12); rect(x, '#b8c2ca', 1, 4, 24, 2); rect(x, '#e8eef4', 3, 2, 20, 4); rect(x, '#ffffff', 6, 1, 6, 2); rect(x, '#ffffff', 15, 2, 5, 2);
+    rect(x, '#5a646c', 3, 16, 2, 4); rect(x, '#5a646c', 21, 16, 2, 4); rect(x, '#b08a5a', 17, 0, 5, 10); for (let i = 1; i < 9; i += 2) rect(x, '#8a6a40', 17, i, 5, 1); }],
+  // a line of washing: sheets, a shirt, a towel, pegged on a rope between two posts
+  linen: [44, 26, (x) => { rect(x, '#4a3a2a', 0, 0, 2, 26); rect(x, '#4a3a2a', 42, 0, 2, 26); rect(x, '#d8d0c0', 2, 2, 40, 1);
+    rect(x, '#f4f0e8', 4, 3, 12, 16); rect(x, '#dcd6c8', 4, 17, 12, 2); rect(x, '#8ab0d8', 18, 3, 10, 9); rect(x, '#8ab0d8', 16, 3, 3, 4); rect(x, '#8ab0d8', 27, 3, 3, 4);
+    rect(x, '#d86a5a', 31, 3, 9, 12); rect(x, '#f4f0e8', 31, 6, 9, 1); rect(x, '#f4f0e8', 31, 10, 9, 1); }],
   pump: [18, 30, (x) => { rect(x, '#e04050', 0, 4, 18, 26); rect(x, '#f4f0e8', 3, 8, 12, 8); rect(x, '#f0c040', 3, 0, 12, 5); rect(x, '#1c1622', 14, 18, 4, 2); }],
 };
 
@@ -419,6 +426,19 @@ export function makeCommonTextures(scene: Phaser.Scene): void {
     rect(x, '#fff2c0', 4, 5, 4, 3); rect(x, '#ffffff', 5, 6, 2, 1); // the bulb
     rect(x, '#ffd890', 2, 9, 8, 1);
   });
+  // a cast-iron street lamp: a lantern on a fluted post, a collar halfway up, a heavy base
+  simple('streetlamp', 14, 48, (x) => {
+    const iron = '#22202a'; const hi = '#4a4856';
+    rect(x, iron, 6, 0, 2, 2); rect(x, iron, 3, 2, 8, 2); rect(x, hi, 4, 2, 4, 1);        // finial and cap
+    rect(x, iron, 2, 4, 10, 10); rect(x, '#f4d888', 3, 5, 8, 8); rect(x, '#fff6d0', 4, 6, 6, 5);
+    rect(x, iron, 6, 5, 2, 8); rect(x, iron, 3, 9, 8, 1);                                // the glass in its frame
+    rect(x, iron, 4, 14, 6, 2); rect(x, iron, 5, 16, 4, 1);                              // under the lantern
+    rect(x, iron, 6, 17, 2, 23); rect(x, hi, 6, 17, 1, 23);                              // the post
+    rect(x, iron, 5, 26, 4, 2); rect(x, hi, 5, 26, 1, 1);                                // collar
+    rect(x, iron, 4, 40, 6, 3); rect(x, iron, 3, 43, 8, 5); rect(x, hi, 3, 43, 8, 1); rect(x, hi, 4, 40, 1, 3);
+  }, true);
+  // the lit glass alone, drawn over the darkness so a lamp reads as lit at night
+  simple('streetlamp_glass', 8, 8, (x) => { rect(x, '#ffe8a0', 0, 0, 8, 8); rect(x, '#fff8e0', 1, 1, 6, 5); rect(x, '#5a4a30', 3, 0, 2, 8); rect(x, '#5a4a30', 0, 4, 8, 1); });
   // A full-height door (taller than a person) in a stone frame; the bottom 32px sit on its tile.
   simple('door', 32, 52, (x) => {
     rect(x, '#1c1418', 0, 0, 32, 52); // outline

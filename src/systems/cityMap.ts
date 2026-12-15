@@ -28,6 +28,8 @@ const MAP_ROWS = CITY_ROWS + 1 + (ROOM_H + 1) * 2;
 export const BANK_KIND = 6;
 /** The 3rd Precinct house, with the cells at the back. */
 export const POLICE_KIND = 7;
+/** Ma Rossi's laundry: only the Rossi Hand Laundry opens onto it. */
+export const LAUNDRY_KIND = 8;
 /** The jail cell in the precinct room (offset from the room's top left), and where you stand in it. */
 export const CELL = { x: 10, y: 1, w: 5, h: 4 };
 
@@ -90,6 +92,12 @@ const ROOM_KINDS: Omit<Room, 'kind' | 'x' | 'y' | 'w' | 'h' | 'spawn' | 'exit'>[
     name: '3rd Precinct', floor: '_',
     keeper: { cast: 'cop', x: 4, y: 3, greet: ['Name and business. Make it quick.', "Lost your dog? Fill out a form. Lost your wallet? Fill out two."] },
     props: [{ key: 'desk', x: 3, y: 4, solid: true }, { key: 'desk', x: 5, y: 4, solid: true }, { key: 'phone', x: 6, y: 4 }, { key: 'lockers', x: 1, y: 1, solid: true }, { key: 'lockers', x: 2, y: 1, solid: true }, { key: 'bench', x: 2, y: 7, solid: true }, { key: 'bench', x: 11, y: 7, solid: true }, { key: 'poster', x: 6, y: 1 }, { key: 'poster', x: 8, y: 1 }, { key: 'ledger', x: 4, y: 4 }, { key: 'plant', x: 14, y: 8 }],
+  },
+  {
+    // LAUNDRY_KIND: Ma's counter up front, washtubs and lines of washing behind, steam and soap
+    name: 'Rossi Hand Laundry', floor: ':',
+    keeper: { cast: 'rosa', x: 7, y: 2, greet: ["Marco? No - one of his friends. Sit, I'll get you coffee.", "You smell like the docks. Give me that shirt.", 'Wine. Whatever it is, it was wine. I get it out.'] },
+    props: [{ key: 'desk', x: 5, y: 3, solid: true }, { key: 'desk', x: 8, y: 3, solid: true }, { key: 'washtub', x: 2, y: 5, solid: true }, { key: 'washtub', x: 2, y: 7, solid: true }, { key: 'washtub', x: 13, y: 5, solid: true }, { key: 'linen', x: 4, y: 6 }, { key: 'linen', x: 10, y: 6 }, { key: 'linen', x: 10, y: 1 }, { key: 'barrel', x: 1, y: 1, solid: true }, { key: 'plant', x: 14, y: 8 }, { key: 'poster', x: 3, y: 1 }, { key: 'record', x: 13, y: 1 }],
   },
 ];
 
@@ -318,6 +326,9 @@ export function landmarks(): Map<string, Building> {
     used.add(i);
     placeMap.set(p, buildings[i]);
   }
+  // the laundry opens onto Ma's laundry, not whatever shop that front happened to be
+  const laundry = placeMap.get('Rossi Hand Laundry');
+  if (laundry) laundry.kind = LAUNDRY_KIND;
   return placeMap;
 }
 
