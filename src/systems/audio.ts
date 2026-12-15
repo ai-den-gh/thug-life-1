@@ -43,6 +43,9 @@ class Audio {
   private nextTime = 0;
   private timer: number | null = null;
   private rainNode: AudioBufferSourceNode | null = null;
+  private rainFilter: BiquadFilterNode | null = null;
+  private rainGain: GainNode | null = null;
+  private rainIn = false;
   private noiseBuf: AudioBuffer | null = null;
 
   /** Must be called from a user gesture at least once. */
@@ -178,6 +181,17 @@ class Audio {
     s.connect(f).connect(g).connect(this.master);
     s.start();
     this.rainNode = s;
+    this.rainFilter = f;
+    this.rainGain = g;
+  }
+
+  /** Indoors the rain is a dull drumming on the roof: quieter, and only the low end. */
+  rainMuffled(on: boolean): void {
+    if (!this.rainFilter || !this.rainGain || this.rainIn === on || !this.ctx) return;
+    this.rainIn = on;
+    const t = this.ctx.currentTime;
+    this.rainFilter.frequency.setTargetAtTime(on ? 380 : 1800, t, 0.15);
+    this.rainGain.gain.setTargetAtTime(on ? 0.025 : 0.05, t, 0.15);
   }
 
   playTheme(name: string | null): void {

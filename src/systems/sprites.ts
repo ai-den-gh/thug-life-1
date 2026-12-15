@@ -750,7 +750,63 @@ export function makeSpriteVehicle(scene: Phaser.Scene, key: string, w: number, h
     for (let i = 0; i < row.length; i++) if (row[i] !== '.') ctx.fillRect(i * px, j * px, px + 2, px + 2);
   });
   paint(ctx, s, 1, 1, px);
+  shadeVehicle(c);
   scene.textures.addCanvas(key, c);
+}
+
+/**
+ * Give a flat sheet car some volume: a bevel lit from the top left, a shine along the paint, a glint
+ * across the glass, and a soft shadow on the road. Works on the finished (already turned) canvas.
+ */
+function shadeVehicle(c: HTMLCanvasElement): void {
+  const ctx = c.getContext('2d')!;
+  const W = c.width;
+  const H = c.height;
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  const at = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? -1 : (y * W + x) * 4);
+  const solid = (x: number, y: number): boolean => { const i = at(x, y); return i >= 0 && d[i + 3] > 0; };
+  const lum = (i: number): number => d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+  const dark = (x: number, y: number): boolean => { const i = at(x, y); return i < 0 || d[i + 3] === 0 || lum(i) < 40; };
+  const out = new Uint8ClampedArray(d);
+  const add = (i: number, v: number): void => { out[i] = d[i] + v; out[i + 1] = d[i + 1] + v; out[i + 2] = d[i + 2] + v; };
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = at(x, y);
+      if (d[i + 3] === 0 || lum(i) < 40) continue;
+      const glass = d[i + 2] > d[i] + 12 && lum(i) > 90;
+      // bevel: light falls from the top left
+      if (dark(x, y - 1) || dark(x - 1, y)) add(i, 38);
+      else if (dark(x, y + 1) || dark(x + 1, y)) add(i, -40);
+      else if (dark(x, y - 2) || dark(x - 2, y)) add(i, 16);
+      // a glint running diagonally across the glass
+      if (glass && (x + y) % 9 === 0) add(i, 55);
+    }
+  }
+  // a long soft shine down the paint, one third of the way across
+  const horizontal = W > H;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = at(x, y);
+      if (d[i + 3] === 0 || lum(i) < 40 || d[i + 2] > d[i] + 12) continue;
+      const k = horizontal ? y / H : x / W;
+      if (k > 0.26 && k < 0.33) add(i, 24);
+    }
+  }
+  img.data.set(out);
+  ctx.putImageData(img, 0, 0);
+  // the shadow it throws on the road, a little down and to the right
+  const sh = document.createElement('canvas');
+  sh.width = W; sh.height = H;
+  const sctx = sh.getContext('2d')!;
+  sctx.drawImage(c, 0, 0);
+  sctx.globalCompositeOperation = 'source-in';
+  sctx.fillStyle = 'rgba(0,0,0,0.38)';
+  sctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.drawImage(sh, 2, 3);
+  ctx.globalCompositeOperation = 'source-over';
+  void solid;
 }
 
 const BLOOD = ['#8a1018', '#a8141c', '#6a0c10'];

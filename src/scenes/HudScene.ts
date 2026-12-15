@@ -32,6 +32,7 @@ export class HudScene extends Phaser.Scene {
   private cross!: Phaser.GameObjects.Image;
   private bars: Phaser.GameObjects.Rectangle[] = [];
   private tint!: Phaser.GameObjects.Rectangle;
+  private weather: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
   private ticker?: Txt;
   private tickerLines: string[] = [];
   private tickerIdx = 0;
@@ -49,13 +50,14 @@ export class HudScene extends Phaser.Scene {
     const m = this.mission.m;
 
     this.tint = this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x3a5a8a, 0).setOrigin(0);
+    this.weather = [];
     if (m.rain) {
-      this.add.particles(0, -10, 'rain', { x: { min: -40, max: WIDTH + 80 }, speedY: { min: 280, max: 360 }, speedX: -50, lifespan: 900, quantity: 2, frequency: 16, rotate: 9, alpha: 0.7 });
+      this.weather.push(this.add.particles(0, -10, 'rain', { x: { min: -40, max: WIDTH + 80 }, speedY: { min: 280, max: 360 }, speedX: -50, lifespan: 900, quantity: 2, frequency: 16, rotate: 9, alpha: 0.7 }));
       // drops landing: little rings that open and fade on the ground
-      this.add.particles(0, 0, 'splash', { x: { min: 0, max: WIDTH }, y: { min: 20, max: HEIGHT }, lifespan: 260, quantity: 2, frequency: 30, scale: { start: 0.4, end: 1.3 }, alpha: { start: 0.55, end: 0 } });
+      this.weather.push(this.add.particles(0, 0, 'splash', { x: { min: 0, max: WIDTH }, y: { min: 20, max: HEIGHT }, lifespan: 260, quantity: 2, frequency: 30, scale: { start: 0.4, end: 1.3 }, alpha: { start: 0.55, end: 0 } }));
     }
     if (m.snow) {
-      this.add.particles(0, -10, 'snow', { x: { min: -40, max: WIDTH + 40 }, speedY: { min: 25, max: 55 }, speedX: { min: -20, max: 10 }, lifespan: 7000, quantity: 1, frequency: 70, alpha: { min: 0.5, max: 0.95 } });
+      this.weather.push(this.add.particles(0, -10, 'snow', { x: { min: -40, max: WIDTH + 40 }, speedY: { min: 25, max: 55 }, speedX: { min: -20, max: 10 }, lifespan: 7000, quantity: 1, frequency: 70, alpha: { min: 0.5, max: 0.95 } }));
     }
     if (m.flashback) {
       const grain = this.add.graphics();
@@ -177,6 +179,13 @@ export class HudScene extends Phaser.Scene {
   update(time: number): void {
     const ms = this.mission;
     if (!ms || !ms.active) return;
+    // no rain under a roof: it stops (and the last drops clear) when you step inside
+    const indoors = ms.isIndoors();
+    for (const w of this.weather) {
+      if (indoors && w.emitting) w.stop();
+      else if (!indoors && !w.emitting) w.start();
+    }
+    audio.rainMuffled(indoors);
     // party
     ms.party.forEach((c, i) => {
       const s = this.slots[i];

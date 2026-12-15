@@ -16,6 +16,7 @@ import { line, runDialogue } from './DialogueScene';
 import { CityLife, type DriveDef } from '../systems/CityLife';
 import { drawDecor } from '../systems/decor';
 import drivesData from '../data/drives.json';
+import weaponsData from '../data/weapons.json';
 import type { Destination } from '../systems/cityMap';
 import { speakerInfo, type Txt } from '../systems/ui';
 import type { CinemaScene } from './CinemaScene';
@@ -193,7 +194,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.keys = kb.addKeys('W,A,S,D,SHIFT,SPACE,E,R,Q,F,H,C,X,TAB,ONE,TWO,THREE,ESC,UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
     kb.on('keydown-X', () => this.controllable() && this.toggleHolster());
     // free roam: choose what to carry
-    kb.on('keydown-V', () => { if (this.city && this.controllable() && !this.city.wanted) void this.openArsenal(); });
+    kb.on('keydown-V', () => { if (this.controllable() && !this.city?.driving) void this.openArsenal(); });
     kb.on('keydown-ESC', () => this.pause());
     kb.on('keydown-TAB', () => this.cycleChar());
     kb.on('keydown-ONE', () => this.switchTo('dez'));
@@ -1049,6 +1050,16 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     e.destroy();
   }
 
+  /** Under a roof: a wood, carpet or tiled floor, or inside one of the city's rooms. */
+  isIndoors(): boolean {
+    if (this.city?.inside) return true;
+    if (this.city?.driving) return false;
+    const a = this.active;
+    if (!a || !this.layer) return false;
+    const k = this.layer.getTileAtWorldXY(a.x, a.y + 14)?.index;
+    return k === 4 || k === 6 || k === 7;
+  }
+
   /** A scripted walk is moving the player: leave their velocity alone. */
   scripted = false;
 
@@ -1569,8 +1580,9 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   /** Free roam: the list of every gun the crew has carried so far; pick one (or fists). */
   private async openArsenal(): Promise<void> {
     const a = this.active;
-    const guns = arsenalUpTo(session.state.chapter, session.state.step, MISSIONS as never);
-    for (const w of a.weapons) if (!guns.includes(w.id)) guns.unshift(w.id);
+    // every gun there is, the ones you're carrying first
+    const all = Object.entries(weaponsData as Record<string, { melee?: boolean }>).filter(([id, w]) => !w.melee && !/enemy/i.test(id)).map(([id]) => id);
+    const guns = [...a.weapons.map((w) => w.id), ...all.filter((id) => !a.weapons.some((w) => w.id === id))];
     const current = a.holstered || !a.weapons.length ? null : a.weapons[a.weaponIndex].id;
     await this.openOverlay('Arsenal', {
       guns, current,
@@ -1836,6 +1848,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const near = (x: number, y: number, r = 40): boolean => Phaser.Math.Distance.Between(fx, fy, x, y) < r;
     const door = this.city?.doorPrompt(fx, fy);
     if (door) out.push({ ...door, hold: 0 });
+    const pick = this.city?.pickPrompt(fx, fy);
+    if (pick) out.push({ ...pick, hold: 0.7 });
     for (const n of this.npcs) {
       if (!n.dialogueId || (n.talkOnce && n.talked) || !near(n.x, n.y + 10, 52)) continue;
       const name = n.kind === 'MO' ? 'Mo' : n.kind === 'CLERK' ? 'the clerk' : n.kind === 'GUARD' ? 'Hollis' : n.kind;
@@ -2250,6 +2264,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         cones.push({ x: e.x + Math.cos(e.aim) * 6, y: e.y + 8, angle: e.aim, len: VISION.range });
       }
     }
+    if (this.city) cones.push(...this.city.headlights());
     const v = this.cameras.main.worldView;
     const near = (l: Light): boolean => l.x + l.r > v.x && l.x - l.r < v.right && l.y + l.r > v.y && l.y - l.r < v.bottom;
     this.lighting.draw(this.cameras.main, lights.filter(near), cones.filter((c) => near({ x: c.x, y: c.y, r: c.len })));
@@ -2315,7 +2330,7 @@ function cityMission(nextId: string, driveTitle?: string): MissionData {
     snow: next.snow,
     map: city.map,
     party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1] }],
-    objectives: [{ text: driveTitle ? `${driveTitle}: drive to the star` : `Head for the star: ${next.title}`, until: '__CITY_NEVER' }],
+    objectives: [{ text: driveTitle ? `${driveTitle}: drive to the star` : session.state.chapter === '5' ? `Stay out of sight of the cops. Get to: ${next.title}` : `Head for the star: ${next.title}`, until: '__CITY_NEVER' }],
     medkits: 2,
     // inside the buildings: the furniture, whoever runs the place, and a word with them
     props: city.rooms.flatMap((r) => r.props),

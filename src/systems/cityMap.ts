@@ -1,3 +1,4 @@
+import { MISSIONS } from '../data/index';
 /**
  * Port Ashby as an open map for free roam between missions: a grid of city blocks cut by two-lane
  * roads, sidewalks with street lamps, plazas, alleys and parking lots, and the harbor along the
@@ -238,6 +239,9 @@ export function markerFor(id: string, title: string, minDist = 12, maxDist = 40)
     const [x, y] = markerTile(id);
     return { kind: 'street', at: [x, y], to: [x, y] };
   }
+  // a place the story keeps coming back to is always the same building
+  const known = landmarks().get(placeOf(title));
+  if (known) return { kind: 'door', at: [known.x + known.door, known.y + known.h], to: [known.x + known.door, known.y + known.h - 1] };
   // a building: its front door, a block or more away
   const fronts = buildings.filter((b) => {
     const d = Math.hypot(b.x + b.door - spawn[0], b.y + b.h - spawn[1]);
@@ -245,6 +249,37 @@ export function markerFor(id: string, title: string, minDist = 12, maxDist = 40)
   });
   const b = (fronts.length ? fronts : buildings)[h % (fronts.length || buildings.length)];
   return { kind: 'door', at: [b.x + b.door, b.y + b.h], to: [b.x + b.door, b.y + b.h - 1] };
+}
+
+/** The place in a mission title: "Rossi Hand Laundry - the morning after" is the Rossi Hand Laundry. */
+export function placeOf(title: string): string {
+  return title.split(/,| - | – | — |: /)[0].trim();
+}
+
+const STREET_JOB = /pier|boardwalk|harbor|waterfront|alley|park|yard|dragnet|goodbyes|evening|street|\bday\b/i;
+let placeMap: Map<string, Building> | null = null;
+/**
+ * Every named place in the story gets its own building, the same one every time you go there and in
+ * every session: places are handed out in alphabetical order, each to the first free building its name
+ * hashes to.
+ */
+export function landmarks(): Map<string, Building> {
+  if (placeMap) return placeMap;
+  const { buildings } = cityMap();
+  const places = [...new Set(Object.values(MISSIONS as Record<string, { title?: string }>)
+    .map((m) => m.title ?? '').filter((t) => t && !STREET_JOB.test(t)).map(placeOf))].sort();
+  placeMap = new Map();
+  const used = new Set<number>();
+  for (const p of places) {
+    let h = 2166136261;
+    for (const ch of p) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    let i = h % buildings.length;
+    for (let n = 0; n < buildings.length && used.has(i); n++) i = (i + 1) % buildings.length;
+    if (used.has(i)) break;
+    used.add(i);
+    placeMap.set(p, buildings[i]);
+  }
+  return placeMap;
 }
 
 /** Where the marker for a mission sits: a sidewalk tile picked from the mission id, away from the spawn. */

@@ -5,7 +5,7 @@ import { DARK_DEPTH } from './Lighting';
 import { SPRITES } from './spriteData';
 import { makeVehicle } from './textures';
 import { drawCityBuildings, drawRoadMarkings } from './cityArt';
-import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, ROAD, STREET_ROWS, markerFor, type Building, type Destination, type Lane, type Room } from './cityMap';
+import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, ROAD, STREET_ROWS, markerFor, landmarks, type Building, type Destination, type Lane, type Room } from './cityMap';
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
 import { session } from './session';
@@ -19,7 +19,7 @@ import type { MissionScene } from '../scenes/MissionScene';
  * and a marker that starts the next job.
  */
 
-interface Ped { a: Actor; tx: number; ty: number; waitUntil: number; fleeUntil: number; fx: number; fy: number; speed: number }
+interface Ped { a: Actor; tx: number; ty: number; waitUntil: number; fleeUntil: number; fx: number; fy: number; speed: number; picked?: boolean }
 /** A beat cop: strolls like anyone else, but notices bodies, blood and gunfire. */
 interface Patrol extends Ped { mode: 'beat' | 'body' | 'stop'; askedAt: number }
 interface Body { x: number; y: number; found: boolean; a: Actor }
@@ -72,6 +72,10 @@ export class CityLife {
   private hudG: Phaser.GameObjects.Graphics;
   private hint: Txt;
   private arriving = false;
+  private cash!: Txt;
+  /** The manhunt in chapter 5: twice the beat cops, and any of them knows Dez on sight. */
+  hunted = false;
+  private get patrolTarget(): number { return this.hunted ? PATROL_COUNT * 2 + 2 : PATROL_COUNT; }
   private scareAt = 0;
   /** Where the job (or the drive) ends, and how you arrive there. */
   dest: Destination;
@@ -99,6 +103,14 @@ export class CityLife {
 
     // the buildings themselves: rooftops and street fronts over the plain wall tiles; lit windows glow
     s.lamps.push(...drawCityBuildings(s, city.buildings, s.m.district));
+    // the places from the story have their names up over the door
+    for (const [place, b] of landmarks()) {
+      const label = place.toUpperCase().replace(/^THE /, '').slice(0, 22);
+      const x = (b.x + b.door) * TILE + TILE / 2;
+      const y = (b.y + b.h) * TILE - 40;
+      const t = txt(s, x, y, label, 0xf0d890).setOrigin(0.5).setDepth(-88);
+      s.add.rectangle(x, y, t.width + 8, t.height + 5, 0x1a1214, 0.92).setStrokeStyle(1, 0x8a6a3a).setDepth(-89);
+    }
     // the ground under a building is never seen: stop drawing it (it still blocks)
     for (const b of city.buildings) {
       for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) {
@@ -111,7 +123,14 @@ export class CityLife {
 
     // pedestrians
     for (let i = 0; i < PED_COUNT; i++) this.spawnPed(true);
-    for (let i = 0; i < PATROL_COUNT; i++) this.spawnPatrol(true);
+    // Chapter 5: Dez's face is in every paper, and the whole force is out looking for him
+    this.hunted = session.state.chapter === '5' && !drive;
+    if (this.hunted) {
+      this.wantedPosters(city.buildings);
+      s.time.delayedCall(1200, () => s.hud?.bark('RADIO', 'All units: Desmond Carter, wanted for the payroll job. Approach with caution.'));
+      s.time.delayedCall(5200, () => s.hud?.bark('DEZ', 'Every cop in town has my face. Keep off the main drag.'));
+    }
+    for (let i = 0; i < this.patrolTarget; i++) this.spawnPatrol(true);
     // traffic: one car per lane, a second on every other lane
     city.lanes.forEach((lane, i) => {
       this.addTraffic(lane, Math.random());
@@ -149,6 +168,7 @@ export class CityLife {
 
     // screen overlay: wanted stars, the arrow to the marker, controls
     this.hudG = s.add.graphics().setScrollFactor(0).setDepth(DARK_DEPTH + 20);
+    this.cash = txt(s, WIDTH - 60, 58, '', 0x9fc27a).setScrollFactor(0).setDepth(DARK_DEPTH + 21);
     this.hint = txt(s, 0, HEIGHT - 12, '', 0xa89c84).setScrollFactor(0).setDepth(DARK_DEPTH + 20);
     this.ui.push(this.hudG, this.hint);
     this.eKey = s.input.keyboard!.addKey('E');
@@ -191,6 +211,53 @@ export class CityLife {
       }
     }
     return null;
+  }
+
+  /** Headlights: a beam ahead of every car that's moving (and the one you're driving). */
+  headlights(): { x: number; y: number; angle: number; len: number }[] {
+    const out: { x: number; y: number; angle: number; len: number }[] = [];
+    const cars = [...this.cars, ...this.chasers.map((c) => ({ img: c.img, heading: c.heading, speed: c.speed, lane: null }))];
+    for (const c of cars) {
+      if (Math.abs(c.speed) < 5 && c !== this.driving) continue;
+      const h = c.heading;
+      out.push({ x: c.img.x + Math.cos(h) * (CAR_H / 2 - 4), y: c.img.y + Math.sin(h) * (CAR_H / 2 - 4), angle: h, len: c === this.driving ? 170 : 120 });
+    }
+    return out;
+  }
+
+  /** Close behind someone on the street (and not in a car): lift their wallet. */
+  pickPrompt(fx: number, fy: number): { key: object; label: string; x: number; y: number; run: () => void } | null {
+    if (this.driving || this.inside || this.wanted) return null;
+    const now = this.s.time.now;
+    for (const p of this.peds) {
+      if (!p.a.alive || p.picked || p.fleeUntil > now) continue;
+      if (Phaser.Math.Distance.Between(fx, fy, p.a.x, p.a.y + 10) > 26) continue;
+      return { key: p, label: 'Pick their pocket', x: p.a.x, y: p.a.y - 4, run: () => this.pickpocket(p) };
+    }
+    return null;
+  }
+
+  private pickpocket(p: Ped): void {
+    const me = this.s.active;
+    const a = p.a;
+    p.picked = true;
+    // from behind it's easy; if they're looking at you, it isn't
+    const toMe = Phaser.Math.Angle.Between(a.x, a.y, me.x, me.y);
+    const facing = Math.abs(Phaser.Math.Angle.Wrap(toMe - a.aim)) < 1.1;
+    const odds = (facing ? 0.4 : 0.85) - me.blood * 0.08;
+    if (Math.random() < odds) {
+      const take = Phaser.Math.Between(2, 14) + (Math.random() < 0.1 ? 20 : 0);
+      session.state.money += take;
+      audio.pickup();
+      this.s.hud?.toast(`Lifted a wallet: +$${take}`);
+      return;
+    }
+    // caught
+    audio.punch();
+    a.setIcon('!', 0xd8343a);
+    this.s.hud?.bark('BYSTANDER', Phaser.Utils.Array.GetRandom(['Hey! Thief! THIEF!', 'My wallet! Stop him!', 'Get your hand outta my coat!']));
+    this.panic(a.x, a.y, 160);
+    if (this.copSees(me.x, me.y + 8, COP_SIGHT + 60)) this.crime(1);
   }
 
   private moveTo(x: number, y: number, then: () => void): void {
@@ -366,6 +433,22 @@ export class CityLife {
     while (this.peds.length < PED_COUNT) this.spawnPed(false);
   }
 
+  /** WANTED bills pasted up along the street fronts. */
+  private wantedPosters(buildings: Building[]): void {
+    let k = 0;
+    for (const b of buildings) {
+      if ((b.x * 7 + b.y * 3) % 3 !== 0) continue;
+      const x = (b.x + (b.door > b.w / 2 ? 1 : b.w - 2)) * TILE + 6 + (k % 2) * 10;
+      const y = (b.y + b.h) * TILE - 22;
+      const g = this.s.add.graphics().setDepth(-88);
+      g.fillStyle(0xe8dcb8, 1).fillRect(x, y, 12, 15);
+      g.fillStyle(0x2a2018, 1).fillRect(x + 1, y + 1, 10, 2); // WANTED
+      g.fillStyle(0x6a5a48, 1).fillRect(x + 3, y + 4, 6, 7); // the mugshot
+      g.fillStyle(0x2a2018, 1).fillRect(x + 4, y + 5, 4, 3).fillRect(x + 2, y + 12, 8, 1);
+      k++;
+    }
+  }
+
   // ================= the beat cops =================
   private spawnPatrol(anywhere: boolean): void {
     const city = cityMap();
@@ -387,9 +470,9 @@ export class CityLife {
     const me = this.s.active;
     const look = time > this.lookAt;
     if (look) this.lookAt = time + 250;
-    for (const p of this.patrol) {
+    for (const p of [...this.patrol]) {
       const a = p.a;
-      if (!a.alive) continue;
+      if (!a.alive || !a.active) continue;
       const body = a.body as Phaser.Physics.Arcade.Body;
       if (look && p.mode === 'beat') {
         // a body in plain sight
@@ -405,6 +488,13 @@ export class CityLife {
           if ((me.blood > 0 || me.armed) && !this.driving && Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < COP_SIGHT && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) this.crime(1);
           break;
         }
+        // during the manhunt, any cop who gets a good look at him knows him
+        if (this.hunted && !this.wanted && !this.inside && Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < (this.driving ? 110 : COP_SIGHT) &&
+            this.s.los(a.x, a.y + 8, me.x, me.y + 8)) {
+          a.setIcon('!', 0xd8343a);
+          this.s.hud?.bark('COP', Phaser.Utils.Array.GetRandom(["That's Carter! The one from the papers!", 'Hey! HEY! That\'s him!', 'Carter! Hands where I can see \'em!']));
+          this.crime(2);
+        }
         // a gun out on the street, in plain view: that's a fight
         if (!this.wanted && !this.driving && !this.inside && me.armed && Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) < COP_SIGHT && this.s.los(a.x, a.y + 8, me.x, me.y + 8)) {
           a.setIcon('!', 0xd8343a);
@@ -419,6 +509,8 @@ export class CityLife {
           this.s.hud?.bark('COP', 'Hey! You there. Hold it.');
         }
       }
+      // joined the chase (and became a real cop) just now
+      if (!a.active) continue;
       let moving = false;
       if (p.mode === 'stop') {
         if (this.driving || this.wanted || me.blood === 0) { p.mode = 'beat'; a.setIcon(null); }
@@ -450,7 +542,7 @@ export class CityLife {
       const a = this.patrol[i].a;
       if (Phaser.Math.Distance.Between(a.x, a.y, me.x, me.y) > 1100) { a.destroy(); this.patrol.splice(i, 1); }
     }
-    while (this.patrol.length < PATROL_COUNT) this.spawnPatrol(false);
+    while (this.patrol.length < this.patrolTarget) this.spawnPatrol(false);
   }
 
   /** "That blood on your coat yours?" Lie, pay, or run. A bad answer and he calls it in. */
@@ -937,6 +1029,7 @@ export class CityLife {
       g.fillStyle(0x000000, 0.6).fillRect(WIDTH / 2 - 52, 30, 104, 6);
       g.fillStyle(0xd8343a, 1).fillRect(WIDTH / 2 - 50, 32, 100 * f, 2);
     }
+    this.cash.setText(`$${session.state.money}`);
     // wanted stars, top right
     for (let i = 0; i < 3; i++) {
       const lit = i < this.wanted;
