@@ -76,6 +76,9 @@ export class CityLife {
   /** Street-corner business near where you start: a hot-dog cart, a phone booth, a newsboy. */
   private corners: { kind: 'cart' | 'phone' | 'news'; x: number; y: number; a?: Actor }[] = [];
   private shoutAt = 0;
+  /** A side job from the newsboy: run an envelope to a door across town before the time's up. */
+  private job: { x: number; y: number; place: string; until: number; pay: number } | null = null;
+  private jobText!: Txt;
   private shoutIdx = 0;
   private cash!: Txt;
   /** The manhunt in chapter 5: twice the beat cops, and any of them knows Dez on sight. */
@@ -175,6 +178,7 @@ export class CityLife {
     // screen overlay: wanted stars, the arrow to the marker, controls
     this.hudG = s.add.graphics().setScrollFactor(0).setDepth(DARK_DEPTH + 20);
     this.cash = txt(s, WIDTH - 60, 58, '', 0x9fc27a).setScrollFactor(0).setDepth(DARK_DEPTH + 21);
+    this.jobText = txt(s, 8, 58, '', 0x8ac0f0).setScrollFactor(0).setDepth(DARK_DEPTH + 21);
     this.hint = txt(s, 0, HEIGHT - 12, '', 0xa89c84).setScrollFactor(0).setDepth(DARK_DEPTH + 20);
     this.ui.push(this.hudG, this.hint);
     this.eKey = s.input.keyboard!.addKey('E');
@@ -275,11 +279,64 @@ export class CityLife {
     this.s.hud?.bark('NEWSBOY', `Extra! Extra! ${text.length > 70 ? text.slice(0, 67).replace(/\s+\S*$/, '') + '...' : text}`);
   }
 
+  /** "Take this to the man at ___. Don't open it." */
+  private offerJob(): void {
+    const me = this.s.active;
+    const far = [...landmarks()].map(([place, b]) => ({ place, x: center(b.x + b.door), y: (b.y + b.h) * TILE + 6 }))
+      .filter((p) => { const d = Phaser.Math.Distance.Between(p.x, p.y, me.x, me.y); return d > 500 && d < 1800; });
+    if (!far.length) { this.s.hud?.bark('NEWSBOY', "Nothin' today, mister."); return; }
+    const t = far[Math.floor(Math.random() * far.length)];
+    const secs = Math.round(Phaser.Math.Distance.Between(t.x, t.y, me.x, me.y) / 38) + 25;
+    this.job = { ...t, until: this.s.time.now + secs * 1000, pay: 8 + Math.round(secs / 6) };
+    audio.click();
+    this.s.hud?.bark('NEWSBOY', `Numbers slips for the man at ${t.place}. ${secs} seconds, and don't open it.`);
+  }
+
+  private updateJob(time: number): void {
+    const j = this.job;
+    if (!j) { if (this.jobText.text) this.jobText.setText(''); return; }
+    const left = Math.ceil((j.until - time) / 1000);
+    this.jobText.setText(`ENVELOPE > ${j.place.toUpperCase()}  ${Math.max(0, left)}s`);
+    const me = this.s.active;
+    const px = this.driving ? this.driving.img.x : me.x;
+    const py = this.driving ? this.driving.img.y : me.y + 10;
+    if (Phaser.Math.Distance.Between(px, py, j.x, j.y) < 40) {
+      session.state.money += j.pay;
+      audio.pickup();
+      this.s.hud?.toast(`Delivered. +$${j.pay}`);
+      this.job = null;
+    } else if (left <= 0) {
+      this.s.hud?.bark('DEZ', "Too slow. Somebody else'll run it next time.");
+      this.job = null;
+    }
+  }
+
   /** The cart and the booth: a hot dog for a dollar, a favour on the phone for fifteen. */
   cornerPrompt(fx: number, fy: number): { key: object; label: string; x: number; y: number; run: () => void } | null {
     if (this.driving || this.inside) return null;
     const st = session.state;
+    // Ma's laundry gets blood out of anything, and doesn't ask
+    const laundry = landmarks().get('Rossi Hand Laundry');
+    const me0 = this.s.active;
+    if (laundry && (me0.blood > 0 || me0.mud > 0)) {
+      const lx = center(laundry.x + laundry.door);
+      const ly = (laundry.y + laundry.h) * TILE;
+      if (Math.abs(fx - lx) < 40 && Math.abs(fy - ly) < 30) {
+        return { key: laundry, label: st.money >= 3 ? 'Get your clothes cleaned ($3)' : "Clothes cleaned, $3 (you're short)", x: lx, y: ly - 24, run: () => {
+          if (st.money < 3) { this.s.hud?.toast('Not enough for the laundry.'); return; }
+          st.money -= 3;
+          me0.setBlood(0);
+          me0.setMud(0);
+          audio.pickup();
+          this.s.hud?.bark('MRS. ROSSI', Phaser.Utils.Array.GetRandom(["Give it here. I don't want to know.", "Wine. It's wine. Say it's wine.", "Sit. Five minutes. Don't drip on my floor."]));
+        } };
+      }
+    }
     for (const c of this.corners) {
+      if (c.kind === 'news' && Phaser.Math.Distance.Between(fx, fy, c.x, c.y + 8) < 34) {
+        if (this.job) return null;
+        return { key: c, label: 'Ask the newsboy for work', x: c.x, y: c.y - 24, run: () => this.offerJob() };
+      }
       if (Phaser.Math.Distance.Between(fx, fy, c.x, c.y + 8) > 30) continue;
       if (c.kind === 'cart') {
         return { key: c, label: st.money >= 1 ? 'Buy a hot dog ($1)' : 'Hot dogs, $1 (you\'re broke)', x: c.x, y: c.y - 12, run: () => {
@@ -978,6 +1035,7 @@ export class CityLife {
     this.updatePeds(time);
     this.updatePatrol(time);
     this.updateNewsboy(time);
+    this.updateJob(time);
     this.updateTraffic(dt);
     this.drawLights(time);
     // blood on your clothes dries and fades, a level a minute
@@ -1130,6 +1188,21 @@ export class CityLife {
         ex + Math.cos(ang + 2.5) * 7, ey + Math.sin(ang + 2.5) * 7,
         ex + Math.cos(ang - 2.5) * 7, ey + Math.sin(ang - 2.5) * 7,
       );
+    }
+    // the envelope's door: a blue diamond there, and an arrow at the edge when it's off screen
+    if (this.job) {
+      const jx = this.job.x - cam.scrollX;
+      const jy = this.job.y - cam.scrollY;
+      const pulse = 0.5 + 0.5 * Math.sin(time / 200);
+      if (jx < 0 || jy < 0 || jx > WIDTH || jy > HEIGHT) {
+        const ang = Math.atan2(jy - HEIGHT / 2, jx - WIDTH / 2);
+        const ex = Phaser.Math.Clamp(WIDTH / 2 + Math.cos(ang) * 1000, 16, WIDTH - 16);
+        const ey = Phaser.Math.Clamp(HEIGHT / 2 + Math.sin(ang) * 1000, 24, HEIGHT - 24);
+        g.fillStyle(0x8ac0f0, 0.9).fillTriangle(ex + Math.cos(ang) * 8, ey + Math.sin(ang) * 8, ex + Math.cos(ang + 2.5) * 7, ey + Math.sin(ang + 2.5) * 7, ex + Math.cos(ang - 2.5) * 7, ey + Math.sin(ang - 2.5) * 7);
+      } else {
+        const sz = 6 + pulse * 2;
+        g.fillStyle(0x8ac0f0, 0.85).fillTriangle(jx, jy - 18 - sz, jx + sz, jy - 18, jx - sz, jy - 18).fillTriangle(jx, jy - 18 + sz, jx + sz, jy - 18, jx - sz, jy - 18);
+      }
     }
     const msg = this.driving ? 'W/S gas and brake - A/D steer - E get out' : 'Free roam: explore, or head for the star to start the job';
     if (this.hint.text !== msg) { this.hint.setText(msg); this.hint.setX(WIDTH / 2 - this.hint.width / 2); }
