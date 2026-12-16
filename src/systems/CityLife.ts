@@ -12,6 +12,7 @@ import { settings } from './settings';
 import { session } from './session';
 import { RADIO } from '../data/index';
 import { runDialogue } from '../scenes/DialogueScene';
+import { CityExtras } from './CityExtras';
 import type { Dialogue, DialogueChoice } from '../core/dialogueRunner';
 import type { MissionScene } from '../scenes/MissionScene';
 
@@ -90,6 +91,8 @@ export class CityLife {
   private arriving = false;
   private cuffing = 0;
   /** Street-corner business near where you start: a hot-dog cart, a phone booth, a newsboy. */
+  /** Safehouses, rackets, the clock, taxis and posters (not on story drives). */
+  extras: CityExtras | null = null;
   private corners: { kind: 'cart' | 'phone' | 'news'; x: number; y: number; a?: Actor }[] = [];
   private shoutAt = 0;
   /** A bank job: 'held' once you've stuck up the counter, 'cleaned' once the vault's empty. */
@@ -229,6 +232,7 @@ export class CityLife {
     this.hint = txt(s, 0, HEIGHT - 12, '', 0xa89c84).setScrollFactor(0).setDepth(DARK_DEPTH + 20);
     this.ui.push(this.hudG, this.hint);
     this.eKey = s.input.keyboard!.addKey(settings.keys.use);
+    if (!drive) this.extras = new CityExtras(s, this);
     this.quietSince = s.time.now;
     this.streetBounds();
     for (const c of s.crew()) c.holstered = true;
@@ -258,6 +262,8 @@ export class CityLife {
       const y = r.exit[1] * TILE;
       return Math.hypot(fx - x, fy - y) < 30 ? { key: r, label: `Leave ${r.name}`, x, y: y - 8, run: () => this.leave() } : null;
     }
+    const extra = this.extras?.doorPrompt(fx, fy);
+    if (extra) return extra;
     const city = cityMap();
     for (const b of city.buildings) {
       const x = center(b.x + b.door);
@@ -382,6 +388,8 @@ export class CityLife {
 
   /** The cart and the booth: a hot dog for a dollar, a favour on the phone for fifteen. */
   cornerPrompt(fx: number, fy: number): { key: object; label: string; x: number; y: number; hold?: number; run: () => void } | null {
+    const cab = this.extras?.cornerPrompt(fx, fy);
+    if (cab) return cab;
     if (this.driving) return null;
     const st = session.state;
     // the bank: stick up the counter, then crack the vault
@@ -1073,7 +1081,7 @@ export class CityLife {
     });
     if (!this.thugAt) this.thugAt = time + Phaser.Math.Between(25000, 45000);
     if (time > this.thugAt && canControl && !this.inside && !this.driving && !this.wanted && !this.thugs.length && me.alive) {
-      this.thugAt = time + Phaser.Math.Between(45000, 90000);
+      this.thugAt = time + Phaser.Math.Between(45000, 90000) * (this.extras?.isNight ? 0.5 : 1);
       this.spawnThugs();
     }
     // the body over your shoulder (in the trunk while you drive)
@@ -1184,9 +1192,16 @@ export class CityLife {
   }
 
   // ================= the police =================
-  private crime(stars: number): void {
+  /** For the extras: would a cop see something happen here? */
+  copWatching(x: number, y: number): boolean { return this.copSees(x, y + 8, COP_SIGHT + 60); }
+
+  /** Where the next job's star is. */
+  jobMarker(): { x: number; y: number } { return { x: this.marker.x, y: this.marker.y }; }
+
+  crime(stars: number): void {
     // a story drive has its own chase; the beat cops' wanted level stays out of it
     if (this.driveDef) return;
+    this.extras?.notoriety(stars);
     const before = this.wanted;
     this.wanted = Math.min(3, this.wanted + stars);
     this.quietSince = this.s.time.now;
@@ -1360,6 +1375,7 @@ export class CityLife {
     this.updatePatrol(time);
     this.updateNewsboy(time);
     this.updateThugs(time, canControl);
+    this.extras?.update(time);
     // only draw the traffic that's near the screen; the rest still drives, unseen
     const v = this.s.cameras.main.worldView;
     for (const c of this.cars) {
@@ -1713,6 +1729,21 @@ export class CityLife {
         ex + Math.cos(ang + 2.5) * 7, ey + Math.sin(ang + 2.5) * 7,
         ex + Math.cos(ang - 2.5) * 7, ey + Math.sin(ang - 2.5) * 7,
       );
+    }
+    const hit = this.extras?.attackTarget();
+    if (hit) {
+      const hx = hit.x - cam.scrollX;
+      const hy = hit.y - cam.scrollY;
+      if (hx < 0 || hy < 0 || hx > WIDTH || hy > HEIGHT) {
+        const ang = Math.atan2(hy - HEIGHT / 2, hx - WIDTH / 2);
+        const ex = Phaser.Math.Clamp(WIDTH / 2 + Math.cos(ang) * 1000, 16, WIDTH - 16);
+        const ey = Phaser.Math.Clamp(HEIGHT / 2 + Math.sin(ang) * 1000, 24, HEIGHT - 24);
+        g.fillStyle(0xd8343a, 0.95).fillTriangle(
+          ex + Math.cos(ang) * 8, ey + Math.sin(ang) * 8,
+          ex + Math.cos(ang + 2.5) * 7, ey + Math.sin(ang + 2.5) * 7,
+          ex + Math.cos(ang - 2.5) * 7, ey + Math.sin(ang - 2.5) * 7,
+        );
+      }
     }
     // the envelope's door: a blue diamond there, and an arrow at the edge when it's off screen
     if (this.job) {

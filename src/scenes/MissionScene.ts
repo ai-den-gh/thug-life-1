@@ -1073,6 +1073,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
 
   arrestOnSight(): boolean { return !!this.city; }
 
+  setAmbient(v: number): void { this.lighting?.setAmbient(v); }
+
   wantedLevel(): number { return this.city?.wanted ?? 0; }
 
   /** Story drives: the others in the car climb out beside you (and fight with you). */
@@ -2506,6 +2508,7 @@ function cityMission(nextId: string, driveTitle?: string, speakers: string[] = [
     ambient: 0.3,
     rain: next.rain,
     snow: next.snow,
+    fog: next.fog || next.district === 'The Docks',
     map: city.map,
     // in town everybody carries something, even in chapters where the job itself is unarmed (it starts put away)
     party: [{ ...lead, joinFlag: undefined, x: city.spawn[0], y: city.spawn[1], weapons: (lead.weapons ?? PLAYABLE[lead.id].weapons).length ? lead.weapons ?? PLAYABLE[lead.id].weapons : [PLAYABLE[lead.id].arsenal[0]] },

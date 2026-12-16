@@ -56,6 +56,12 @@ export class Lighting {
     for (const img of [shadow, longShadow, post, glass, halo, glow, pool]) this.lampImages.push({ img, x: l.x, y: l.y, r: Math.max(l.r, 48) });
   }
 
+  /** How dark it is (0 = broad daylight): the city's clock moves this. */
+  setAmbient(v: number): void {
+    this.ambient = v;
+    this.rt.setVisible(v > 0);
+  }
+
   draw(cam: Phaser.Cameras.Scene2D.Camera, lights: Light[], cones: Cone[]): void {
     const v = cam.worldView;
     for (const l of this.lampImages) l.img.setVisible(l.x + l.r > v.x && l.x - l.r < v.right && l.y + l.r > v.y && l.y - l.r < v.bottom);
