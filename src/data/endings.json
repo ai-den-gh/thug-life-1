@@ -3,44 +3,239 @@
     "title": "BROTHERS",
     "theme": "brothers",
     "panels": [
-      { "art": "train", "lines": ["7:00 PM. The Great Lakes Limited pulls out of Union Station.", "Mo hangs out the window until he can't see them anymore."] },
-      { "art": "casino_fbi", "lines": ["Dez and Julian walk through the front door of the Lakeshore Casino. Agent Haines and twelve G-men walk in behind them.", "Gus Morrow and Sal Ferro leave in the same paddy wagon."] },
-      { "art": "roof", "year": "1946", "lines": ["Marco Rossi came home from Europe with a Purple Heart and married Lena Kowalski at St. Stanislaus.", "CARTER & PRICE MOTORS opened on Brick Row. Lucy keeps the books. Julian taught her.", "Some nights the three of them sit on the garage roof and watch the sun go down over the lake.", "Lucy calls him Dad now."] }
+      {
+        "art": "station_hall",
+        "lines": [
+          "December 7, 1941. 6:40 PM. Union Station. The news from Hawaii broke this afternoon.",
+          "NEWSBOY: Extra! Japan bombs Hawaii! Extra!",
+          "Mo has a ticket in one hand. The other is inside his coat, on Morrow's pistol. He's going to the casino.",
+          "MO: Dez. I was just coming.",
+          "DEZ: No. You're not.",
+          "MO: You can't go in there with just Julian.",
+          "DEZ: Haines has twenty men outside that casino. You know who doesn't? Your mother. Lena.",
+          "MO: ...",
+          "DEZ: Your father would've wanted one of us to get out clean. Let it be you.",
+          "Mo nods."
+        ]
+      },
+      {
+        "art": "platform",
+        "lines": [
+          "6:58 PM. Platform 3. Lena gets there first. Rosa has her rosary.",
+          "MO: Hold onto that for me.",
+          "DEZ: Get on the train, kid.",
+          "The Great Lakes Limited pulls out. Lena runs beside it until the platform ends.",
+          "The red tail lamp goes out into the snow."
+        ]
+      },
+      {
+        "art": "casino_after",
+        "lines": [
+          "9:30 PM. The Lakeshore Casino. The shooting has stopped.",
+          "HAINES: Federal agents! Nobody move!",
+          "Sal Ferro puts his hands up. Nicky fights them all the way into the roulette table.",
+          "RADIO: ...repeating, the President will address a joint session of Congress tomorrow at noon...",
+          "JULIAN: We're alive.",
+          "DEZ: Don't sound so surprised.",
+          "HAINES: You two are under arrest. Then you're going to tell a jury everything you know.",
+          "DEZ: Yeah. I know."
+        ]
+      },
+      {
+        "art": "olive_arrest",
+        "lines": [
+          "11:00 PM. The Olive Branch. Gus Morrow listens to the same bulletin. His cigar burns down untouched.",
+          "Footsteps.",
+          "MORROW: I suppose you'll want this.",
+          "HAINES: Already have a copy, Mr. Morrow.",
+          "MORROW: Dez sent you.",
+          "HAINES: Dez came with us.",
+          "Morrow puts out the cigar and stands for the handcuffs."
+        ]
+      },
+      {
+        "art": "b_convicted",
+        "year": "1942",
+        "lines": [
+          "Julian Price testified for three days."
+        ]
+      },
+      {
+        "art": "b_nicky",
+        "year": "1942",
+        "lines": [
+          "Sgt. Walsh was in the courtroom every day. He closed his eyes for the verdict."
+        ]
+      },
+      {
+        "art": "b_letters",
+        "year": "1942",
+        "lines": [
+          "Dez went back to Ashby State. This time he opened Lucy's letters. All of them."
+        ]
+      },
+      {
+        "art": "b_gate",
+        "year": "1943",
+        "lines": [
+          "Eighteen months later the gate opened for Dez again. This time somebody was waiting. Lucy hesitated. Then she walked to him."
+        ]
+      },
+      {
+        "art": "b_italy",
+        "year": "1944",
+        "lines": [
+          "Italy. A medic kneels over a wounded private from Port Ashby."
+        ]
+      },
+      {
+        "art": "b_heart",
+        "year": "1944",
+        "lines": [
+          "Marco Rossi. Purple Heart."
+        ]
+      },
+      {
+        "art": "b_garage",
+        "year": "1945",
+        "lines": [
+          "CARTER & PRICE MOTORS. Julian checked the sign with a level."
+        ]
+      },
+      {
+        "art": "homecoming",
+        "year": "1946",
+        "lines": [
+          "Spring, 1946. Platform 3. A troop train.",
+          "Lena reaches him first. Then Rosa. Then the rest of them.",
+          "Dez still has the matchstick. Four and a half years.",
+          "MO: Told you I'd want that back."
+        ]
+      },
+      {
+        "art": "roof_below",
+        "lines": [
+          "LUCY: Dad! Tell her the carburetor's flooded!",
+          "Dez can't speak for a second.",
+          "DEZ: It's flooded!"
+        ]
+      },
+      {
+        "art": "roof",
+        "year": "1946",
+        "lines": [
+          "Marco Rossi married Lena Kowalski at St. Stanislaus.",
+          "Lucy keeps the books at Carter & Price. Julian taught her.",
+          "Some nights the three of them sit on the garage roof and watch the sun go down over the lake."
+        ]
+      }
     ]
   },
   "PRICE_OF_SILENCE": {
     "title": "THE PRICE OF SILENCE",
     "theme": "piano",
     "panels": [
-      { "art": "stairwell", "lines": ["Mo held the casino stairwell alone so Julian could get out.", "He didn't come down."] },
-      { "art": "freighter", "lines": ["Julian Price left Port Ashby on a grain freighter before dawn. Nobody saw him go.", "Dez walked home to Brick Row. He didn't say a word for a month."] },
-      { "art": "letter", "year": "1946", "lines": ["A letter, no return address. Inside, a photograph: Mo, laughing, on Pier 9, 1939.", "On the back, in a bookkeeper's tidy hand: \"I'm sorry. I am.\""] }
+      {
+        "art": "stairwell",
+        "lines": [
+          "Mo held the casino stairwell alone so Julian could get out.",
+          "He didn't come down."
+        ]
+      },
+      {
+        "art": "freighter",
+        "lines": [
+          "Julian Price left Port Ashby on a grain freighter before dawn. Nobody saw him go.",
+          "Dez walked home to Brick Row. He didn't say a word for a month."
+        ]
+      },
+      {
+        "art": "letter",
+        "year": "1946",
+        "lines": [
+          "A letter, no return address. Inside, a photograph: Mo, laughing, on Pier 9, 1939.",
+          "On the back, in a bookkeeper's tidy hand: \"I'm sorry. I am.\""
+        ]
+      }
     ]
   },
   "KINGPIN": {
     "title": "KINGPIN",
     "theme": "blues",
     "panels": [
-      { "art": "nicky", "lines": ["Nicky Ferro shot Mo Rossi in the back in the Lakeshore Casino.", "On Monday, Desmond Carter shot Gus Morrow at his own table."] },
-      { "art": "table_full", "lines": ["By spring, Port Ashby belonged to Dez Carter: the docks, the Flats, the Lakeshore.", "Ada packed two suitcases. Lucy didn't look back from the bus."] },
-      { "art": "table", "year": "1946", "lines": ["Every Sunday he has dinner at the Olive Branch, at the head of a long table.", "Nobody else sits there."] }
+      {
+        "art": "nicky",
+        "lines": [
+          "Nicky Ferro shot Mo Rossi in the back in the Lakeshore Casino.",
+          "On Monday, Desmond Carter shot Gus Morrow at his own table."
+        ]
+      },
+      {
+        "art": "table_full",
+        "lines": [
+          "By spring, Port Ashby belonged to Dez Carter: the docks, the Flats, the Lakeshore.",
+          "Ada packed two suitcases. Lucy didn't look back from the bus."
+        ]
+      },
+      {
+        "art": "table",
+        "year": "1946",
+        "lines": [
+          "Every Sunday he has dinner at the Olive Branch, at the head of a long table.",
+          "Nobody else sits there."
+        ]
+      }
     ]
   },
   "RAT": {
     "title": "THE RAT",
     "theme": "piano",
     "panels": [
-      { "art": "raid", "lines": ["The FBI, the Ferros and the crew, all in one room. Nobody knew who was shooting at whom.", "Mo was the first to fall."] },
-      { "art": "courtroom", "lines": ["Julian Price testified for three days. Gus Morrow got thirty years.", "Desmond Carter got life."] },
-      { "art": "arizona", "year": "1946", "lines": ["A man named John Fairbanks keeps the books for a cattle outfit outside Tucson.", "The hands play poker every Friday. They always ask him. He never sits down."] }
+      {
+        "art": "raid",
+        "lines": [
+          "The FBI, the Ferros and the crew, all in one room. Nobody knew who was shooting at whom.",
+          "Mo was the first to fall."
+        ]
+      },
+      {
+        "art": "courtroom",
+        "lines": [
+          "Julian Price testified for three days. Gus Morrow got thirty years.",
+          "Desmond Carter got life."
+        ]
+      },
+      {
+        "art": "arizona",
+        "year": "1946",
+        "lines": [
+          "A man named John Fairbanks keeps the books for a cattle outfit outside Tucson.",
+          "The hands play poker every Friday. They always ask him. He never sits down."
+        ]
+      }
     ]
   },
   "LAST_SUMMER": {
     "title": "THE LAST SUMMER",
     "theme": "piano",
     "panels": [
-      { "art": "shotgun", "lines": ["The shotgun was meant for Dez. Mo stepped into it.", "Over the bar radio: \"...the Japanese have attacked Pearl Harbor...\"", "\"Hey Dez,\" Mo said. \"You think... they'd have taken me? The army?\"", "\"They'd have been lucky to have you, kid.\""] },
-      { "art": "beach", "year": "1946", "lines": ["The summer after the war, Dez took Lucy to the beach at Lakeshore. She beat him at chess on a towel.", "A postcard came from Sergeant Julian Price, somewhere in France: \"Still can't count past Mo. Look after each other.\""] }
+      {
+        "art": "shotgun",
+        "lines": [
+          "The shotgun was meant for Dez. Mo stepped into it.",
+          "Over the bar radio: \"...the Japanese have attacked Pearl Harbor...\"",
+          "\"Hey Dez,\" Mo said. \"You think... they'd have taken me? The army?\"",
+          "\"They'd have been lucky to have you, kid.\""
+        ]
+      },
+      {
+        "art": "beach",
+        "year": "1946",
+        "lines": [
+          "The summer after the war, Dez took Lucy to the beach at Lakeshore. She beat him at chess on a towel.",
+          "A postcard came from Sergeant Julian Price, somewhere in France: \"Still can't count past Mo. Look after each other.\""
+        ]
+      }
     ]
   },
   "NOBODY": {

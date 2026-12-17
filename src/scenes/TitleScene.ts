@@ -42,7 +42,7 @@ export class TitleScene extends Phaser.Scene {
       { label: 'Continue (autosave)', action: () => this.loadSlot('auto'), disabled: !saves.peek('auto') },
       { label: 'Load Game', action: () => this.loadMenu(), disabled: !MANUAL_SLOTS.some((s) => saves.peek(s)) },
       { label: 'Chapter Select', action: () => this.chapterMenu(), disabled: !session.completedGame },
-      { label: `Achievements (${unlocked().size}/${ACHIEVEMENTS.length})`, action: () => this.achievementsMenu() },
+      { label: 'Extras', action: () => this.extrasMenu() },
       { label: 'Controls', action: () => { this.scene.launch('Controls', { from: this.scene.key }); this.scene.pause(); } },
       { label: 'Settings', action: () => { this.scene.launch('Settings', { from: this.scene.key }); this.scene.pause(); } },
     ];
@@ -91,6 +91,15 @@ export class TitleScene extends Phaser.Scene {
   }
 
   /** Every achievement; the hidden one stays a question mark until it's earned. */
+  private extrasMenu(): void {
+    this.clearSub();
+    this.menu = new Menu(this, 52, 130, [
+      { label: 'Opening Film', action: () => session.goto(this, 'Opening', {}) },
+      { label: `Achievements (${unlocked().size}/${ACHIEVEMENTS.length})`, action: () => this.achievementsMenu() },
+      { label: 'Back', action: () => this.back() },
+    ]);
+  }
+
   private achievementsMenu(): void {
     this.clearSub();
     this.sub.push(txt(this, 52, 116, 'ACHIEVEMENTS', 0x8a8070));

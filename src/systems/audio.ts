@@ -28,6 +28,10 @@ const THEMES: Record<string, Theme> = {
     { wave: 'square', vol: 0.022, cutoff: 1800, len: 0.7, notes: ['E4', null, 'G4', 'A4', null, 'C5', 'A4', null, 'B4', null, 'G4', 'D4', 'E4', null, 'C4', null] },
     { wave: 'triangle', vol: 0.04, cutoff: 2400, len: 1.4, notes: ['C4', 'G4', 'E5', 'G4', 'F4', 'A4', 'C5', 'A4', 'G4', 'B4', 'D5', 'B4', 'C4', 'G4', 'C5', 'G4'] },
   ] },
+  // The opening: a lone upright bass walking under everything.
+  bass: { bpm: 92, swing: 0.62, voices: [
+    { wave: 'triangle', vol: 0.09, cutoff: 420, len: 0.7, notes: ['D2', 'F2', 'A2', 'C3', 'A#1', 'D2', 'F2', 'A2', 'G1', 'A#1', 'D2', 'E2', 'A1', 'C#2', 'E2', 'G2'] },
+  ] },
   title: { bpm: 56, swing: 0.5, voices: [
     { wave: 'sawtooth', vol: 0.03, cutoff: 380, len: 3.8, notes: ['D2', null, null, null, 'A#1', null, null, null, 'G1', null, null, null, 'A1', null, null, null] },
     { wave: 'triangle', vol: 0.035, cutoff: 2000, len: 1.2, notes: [null, 'F4', null, 'A4', null, 'D4', null, null, null, 'G4', null, 'A#4', null, 'A4', 'C#4', null] },
@@ -182,6 +186,30 @@ class Audio {
       this.tone(1000, 0.4, 'sawtooth', 0.04, i * 0.9 + 0.45, 1800, undefined, 700);
     }
   }
+  // ---- the opening film ----
+  /** A cell door slamming: a heavy iron hit with a long ringing tail. */
+  clang(): void {
+    this.noise(0.25, 0.5, 1400);
+    this.tone(110, 2.6, 'square', 0.08, 0, 700);
+    this.tone(233, 2.2, 'triangle', 0.06, 0, 1600);
+    this.tone(347, 1.8, 'sine', 0.04, 0, 2400);
+  }
+  footstep(): void { this.noise(0.06, 0.18, 380); this.tone(70, 0.06, 'sine', 0.1, 0, 300); }
+  chains(): void { for (let i = 0; i < 4; i++) this.tone(2600 + Math.random() * 900, 0.04, 'triangle', 0.015, i * 0.05, 7000); }
+  /** A freighter's horn across the water. */
+  horn(): void { this.tone(98, 2.4, 'sawtooth', 0.06, 0, 420); this.tone(147, 2.4, 'sawtooth', 0.04, 0, 500); }
+  gull(): void { this.tone(1500, 0.22, 'triangle', 0.025, 0, 4000, undefined, 900); this.tone(1400, 0.18, 'triangle', 0.02, 0.26, 4000, undefined, 950); }
+  buzzer(): void { this.tone(120, 1.1, 'square', 0.05, 0, 900); }
+  /** An engine that coughs twice and catches. */
+  engine(): void {
+    this.noise(0.12, 0.3, 300); this.noise(0.12, 0.3, 300, 0.35);
+    for (let i = 0; i < 10; i++) this.tone(48 + i * 2, 0.14, 'sawtooth', 0.06, 0.8 + i * 0.12, 260);
+  }
+  carHorn(): void { this.tone(330, 0.35, 'square', 0.05, 0, 1400); this.tone(415, 0.35, 'square', 0.04, 0, 1400); }
+  skid(): void { this.noise(0.7, 0.2, 2600, 0, 'bandpass'); this.tone(900, 0.6, 'sawtooth', 0.015, 0, 3000, undefined, 600); }
+  ding(): void { this.tone(1568, 0.6, 'triangle', 0.05, 0, 6000); this.tone(1568, 0.6, 'triangle', 0.04, 0.22, 6000); }
+  /** The logo stamping down. */
+  stamp(): void { this.noise(0.18, 0.5, 700); this.tone(55, 0.5, 'sine', 0.3, 0, 300, undefined, 35); }
   alarm(): void { for (let i = 0; i < 6; i++) this.tone(880, 0.12, 'square', 0.05, i * 0.25, 2500); }
 
   rain(on: boolean): void {
