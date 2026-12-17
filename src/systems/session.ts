@@ -14,8 +14,9 @@ function roamsBefore(id: string): boolean {
   return !!m && id !== 'prologue_prison' && !m.flashback;
 }
 
-const OVERLAYS = ['Hud', 'Cinema', 'Dialogue', 'Pause', 'Minigame', 'Shop', 'Arsenal'];
+const OVERLAYS = ['Hud', 'Cinema', 'Dialogue', 'Pause', 'Minigame', 'Shop', 'Arsenal', 'Map', 'Touch'];
 const COMPLETED_KEY = 'thuglife1.completedGame';
+const NG_KEY = 'brickrow.newGamePlus';
 const CHAPTER_KEY = 'brickrow.chapterStart.';
 const STEP_SCENES: Record<StepType, string> = { mission: 'Mission', drive: 'Drive', corkboard: 'Corkboard', minigame: 'Minigame', ending: 'Ending' };
 export const TOP_SCENES = Object.values(STEP_SCENES);
@@ -67,11 +68,34 @@ class Session {
   }
 
   damageTakenMul(): number {
-    return { story: 0.35, standard: 0.65, noir: 999 }[this.state.difficulty];
+    // New Game+: every round after the first, they hit a quarter harder
+    return { story: 0.35, standard: 0.65, noir: 999 }[this.state.difficulty] * (1 + 0.25 * (this.state.ngPlus ?? 0));
   }
 
   damageDealtMul(): number {
-    return this.state.difficulty === 'noir' ? 999 : 1;
+    // ...and take a little more killing
+    return this.state.difficulty === 'noir' ? 999 : 1 / (1 + 0.3 * (this.state.ngPlus ?? 0));
+  }
+
+  /** New Game+ is open once you've seen an ending: what you carried out of the last run. */
+  get ngPlusBase(): { money: number; items: Record<string, number>; ngPlus: number } | null {
+    try { const raw = localStorage.getItem(NG_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  }
+
+  /**
+   * Start over with the money (stash included) and the guns and gear from the last run; the city's
+   * places, rackets and side stories start fresh. The enemies are tougher each round.
+   */
+  newGamePlus(scene: Phaser.Scene, difficulty: Difficulty): void {
+    const base = this.ngPlusBase;
+    this.newGame(difficulty);
+    if (base) {
+      const keep = Object.entries(base.items).filter(([k]) => !/^(safe_|racket|side_|rel_|wear_|stash$|notoriety$|bounties$)/.test(k));
+      this.state.items = Object.fromEntries(keep);
+      this.state.money = base.money + (base.items.stash ?? 0);
+      this.state.ngPlus = base.ngPlus + 1;
+    }
+    this.startChapter(scene, 'P');
   }
 
   label(): string {
@@ -112,6 +136,8 @@ class Session {
 
   markGameComplete(): void {
     try { localStorage.setItem(COMPLETED_KEY, '1'); } catch { /* ignore */ }
+    // what this run carries into New Game+
+    try { localStorage.setItem(NG_KEY, JSON.stringify({ money: this.state.money, items: this.state.items, ngPlus: this.state.ngPlus ?? 0 })); } catch { /* ignore */ }
   }
 
   /** Begin a chapter: autosave, then the newspaper/calendar card. */

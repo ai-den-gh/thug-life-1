@@ -92,6 +92,20 @@ export class SideStories {
     return null;
   }
 
+  /** Side stories with something waiting, for the map. */
+  mapMarks(): { x: number; y: number; color: number; label: string }[] {
+    const t = (v: number): number => Math.floor(v / TILE);
+    const out: { x: number; y: number; color: number; label: string }[] = [];
+    const add = (d: Door | null, when: boolean): void => { if (d && when) out.push({ x: t(d.x), y: t(d.y), color: 0xe8a0c0, label: 'Somebody needs you' }); };
+    const ch = this.chapter;
+    add(this.ada, ch >= 2 && ([0, 2].includes(this.stage('ada')) || (ch >= 5 && this.stage('ada') === DONE && this.stage('lucy') !== DONE)));
+    add(this.wexler, this.stage('ada') === 1);
+    add(this.rosa, ch >= 2 && this.stage('rosa') === 0);
+    add(this.church, this.stage('rosa') === 1);
+    add(this.grocery, ch >= 3 && this.stage('lena') !== DONE);
+    return out;
+  }
+
   // ================= Ada =================
   private async adaStory(): Promise<void> {
     const st = session.state;

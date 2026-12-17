@@ -11,6 +11,8 @@ export interface Choices {
 
 export interface GameState {
   version: number;
+  /** New Game+ round (0 or absent: the first time through). */
+  ngPlus?: number;
   chapter: string;
   step: number;
   difficulty: Difficulty;

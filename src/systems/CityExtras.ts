@@ -405,6 +405,18 @@ export class CityExtras {
     });
   }
 
+  /** For the map (M): your places, the rackets, the cab stands, the side stories, in tiles. */
+  mapMarks(): { x: number; y: number; color: number; label?: string; shape?: 'dot' | 'star' | 'square' }[] {
+    const t = (v: number): number => Math.floor(v / TILE);
+    const items = session.state.items;
+    return [
+      ...this.safes.map((sf) => items[`safe_${sf.i}`] ? { x: t(sf.x), y: t(sf.y), color: 0x9fc27a, label: 'Your place', shape: 'square' as const } : { x: t(sf.x), y: t(sf.y), color: 0x6a7a5a, label: 'Rooms to let', shape: 'square' as const }),
+      ...this.rackets.map((r) => ({ x: t(r.x), y: t(r.y), color: r.underAttack ? 0xd8343a : items[`racket_${r.i}`] ? 0xffb347 : 0x8a7050, label: items[`racket_${r.i}`] ? 'Your racket' : 'Storefront' })),
+      ...this.taxis.map((c) => ({ x: t(c.x), y: t(c.y), color: 0xf0c020, label: 'Taxi' })),
+      ...this.side.mapMarks(),
+    ];
+  }
+
   // ================= a little menu =================
   private async ask(speaker: string, text: string, options: string[]): Promise<string | null> {
     const flags = session.state.flags;

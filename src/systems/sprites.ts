@@ -713,6 +713,7 @@ export function vehicleSpriteFor(hint: string): string {
     [/police|cop|cruiser|chaser_ford/, 'veh_police'], [/taxi|cab/, 'veh_taxi'], [/fbi|fed/, 'veh_fbi'],
     [/limo|morrow|cadillac/, 'veh_limo'], [/armor|payroll/, 'veh_armored'], [/army|military/, 'veh_army'],
     [/pickup|ferro|chaser_truck/, 'veh_pickup'], [/truck|bus|delivery|van/, 'veh_delivery'],
+    [/roadster cream|sports cream/, 'veh_roadster2'], [/roadster|sports/, 'veh_roadster'],
     [/packard/, 'veh_packard'], [/ford|coupe/, 'veh_ford'],
   ];
   for (const [re, name] of rules) if (re.test(h)) return name;
@@ -941,18 +942,19 @@ export function makeFilmRig(scene: Phaser.Scene, key: string, src: PixelSprite):
   tex.add(0, 0, 0, 0, FW, FH);
   tex.add(1, 0, FW, 0, FW, FH);
   tex.add(2, 0, 2 * FW, 0, FW, FH);
-  // the arm, at 2x like the body: an outlined sleeve and a fist
+  // the arm: a slim outlined sleeve and a small fist, drawn finer than the body so the hand stays
+  // in proportion to the chibi head (at the body's 2x pixels it came out the size of a face)
   const col = armColors(s);
   const len = 7;
   const a = document.createElement('canvas');
-  a.width = (len + 3) * 2;
-  a.height = 4 * 2;
+  a.width = len * 2 + 4;
+  a.height = 4;
   const actx = a.getContext('2d')!;
-  const px = (x: number, y: number, w: number, h: number, cc: string): void => { actx.fillStyle = cc; actx.fillRect(x * 2, y * 2, w * 2, h * 2); };
-  px(0, 1, len, 3, col.outline);
-  px(0, 2, len, 1, col.coat);
-  px(len - 1, 0, 4, 4, col.outline);
-  px(len, 1, 2, 2, col.skin);
+  const px = (x: number, y: number, w: number, h: number, cc: string): void => { actx.fillStyle = cc; actx.fillRect(x, y, w, h); };
+  px(0, 0, len * 2, 4, col.outline);
+  px(0, 1, len * 2, 2, col.coat);
+  px(len * 2 - 1, 0, 5, 4, col.outline);
+  px(len * 2, 1, 3, 2, col.skin);
   const arm = key + '_arm';
   scene.textures.addCanvas(arm, a);
   RIGS[key] = { body, arm, shoulder, armLen: len * 2 };

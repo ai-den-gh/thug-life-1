@@ -2,6 +2,8 @@ import { ACHIEVEMENTS, unlocked } from '../systems/achievements';
 import Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../config';
 import { Menu, txt, type MenuItem } from '../systems/ui';
+import { collectibleTotal, foundSet } from '../systems/collectibles';
+import { medalTally } from '../systems/report';
 import { session } from '../systems/session';
 import { cloud } from '../systems/cloud';
 import { audio } from '../systems/audio';
@@ -39,6 +41,7 @@ export class TitleScene extends Phaser.Scene {
     const saves = session.saves;
     const items: MenuItem[] = [
       { label: 'New Game', action: () => this.difficultyMenu() },
+      ...(session.ngPlusBase ? [{ label: `New Game+ (round ${session.ngPlusBase.ngPlus + 2}, $${session.ngPlusBase.money + (session.ngPlusBase.items.stash ?? 0)} carried)`, action: () => this.difficultyMenu(true) }] : []),
       { label: 'Continue (autosave)', action: () => this.loadSlot('auto'), disabled: !saves.peek('auto') },
       { label: 'Load Game', action: () => this.loadMenu(), disabled: !MANUAL_SLOTS.some((s) => saves.peek(s)) },
       { label: 'Chapter Select', action: () => this.chapterMenu(), disabled: !session.completedGame },
@@ -78,10 +81,14 @@ export class TitleScene extends Phaser.Scene {
     this.scene.restart();
   }
 
-  private difficultyMenu(): void {
+  private difficultyMenu(plus = false): void {
     this.clearSub();
     this.sub.push(txt(this, 52, 116, 'DIFFICULTY', 0x8a8070));
-    const pick = (d: Difficulty) => () => { audio.unlock(); session.newGame(d); session.startChapter(this, 'P'); };
+    const pick = (d: Difficulty) => () => {
+      audio.unlock();
+      if (plus) { session.newGamePlus(this, d); return; }
+      session.newGame(d); session.startChapter(this, 'P');
+    };
     this.menu = new Menu(this, 52, 130, [
       { label: 'Story    - half damage taken', action: pick('story') },
       { label: 'Standard - lethal both ways', action: pick('standard') },
@@ -96,6 +103,7 @@ export class TitleScene extends Phaser.Scene {
     this.menu = new Menu(this, 52, 130, [
       { label: 'Opening Film', action: () => session.goto(this, 'Opening', {}) },
       { label: 'Flashbacks', action: () => this.flashbackMenu() },
+      { label: `Collectibles (${foundSet().size}/${collectibleTotal()})   Gold medals: ${medalTally().gold}`, action: () => undefined },
       { label: `Achievements (${unlocked().size}/${ACHIEVEMENTS.length})`, action: () => this.achievementsMenu() },
       { label: 'Back', action: () => this.back() },
     ]);

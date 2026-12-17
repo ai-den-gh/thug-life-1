@@ -39,6 +39,7 @@ for (const [cid, i, , id] of plan) {
       window.__bot.mg = 0;
       if (g.scene.isActive('Shop')) return 'SHOP';
       const m = g.scene.getScene('Mission');
+      if (m?.completing && g.scene.isActive('Mission')) return 'TALK'; // the report card: any key
       if (!g.scene.isActive('Mission') || !m.active) return 'WAIT';
       for (const c of m.crew()) c.hp = c.maxHp ?? 100;
       for (const e of m.enemies) if (e.alive && e.hostile) m.killEnemy(e, false);

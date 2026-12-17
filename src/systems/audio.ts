@@ -28,6 +28,27 @@ const THEMES: Record<string, Theme> = {
     { wave: 'square', vol: 0.022, cutoff: 1800, len: 0.7, notes: ['E4', null, 'G4', 'A4', null, 'C5', 'A4', null, 'B4', null, 'G4', 'D4', 'E4', null, 'C4', null] },
     { wave: 'triangle', vol: 0.04, cutoff: 2400, len: 1.4, notes: ['C4', 'G4', 'E5', 'G4', 'F4', 'A4', 'C5', 'A4', 'G4', 'B4', 'D5', 'B4', 'C4', 'G4', 'C5', 'G4'] },
   ] },
+  // ---- free roam, one per district ----
+  // The Docks: a slow foghorn bass and a harmonica-ish square lead, in a minor key.
+  docks: { bpm: 70, swing: 0.6, voices: [
+    { wave: 'sawtooth', vol: 0.045, cutoff: 380, len: 1.6, notes: ['A1', null, 'E2', null, 'F1', null, 'C2', null, 'D2', null, 'A1', null, 'E1', null, 'G#1', null] },
+    { wave: 'square', vol: 0.018, cutoff: 1200, len: 0.9, notes: [null, 'E4', null, 'C4', 'D4', null, null, 'A3', null, 'F4', 'E4', null, 'D4', null, 'B3', null] },
+  ] },
+  // Little Calabria: a mandolin tremolo over an oom-pah waltz feel.
+  calabria: { bpm: 132, swing: 0.5, voices: [
+    { wave: 'triangle', vol: 0.05, cutoff: 900, len: 0.5, notes: ['D2', null, 'A2', 'A2', 'G2', null, 'D3', 'D3', 'A1', null, 'E2', 'E2', 'D2', null, 'A2', 'A2'] },
+    { wave: 'square', vol: 0.014, cutoff: 3200, len: 0.18, notes: ['F#4', 'F#4', 'A4', 'A4', 'G4', 'G4', 'B4', 'B4', 'E4', 'E4', 'G4', 'G4', 'F#4', 'F#4', 'D4', 'D4'] },
+  ] },
+  // The Flats: factory time, a low clanking ostinato.
+  flats: { bpm: 100, swing: 0.5, voices: [
+    { wave: 'sawtooth', vol: 0.05, cutoff: 300, len: 0.35, notes: ['C2', 'C2', null, 'C2', 'D#2', null, 'C2', null, 'C2', 'C2', null, 'G1', 'A#1', null, 'C2', null] },
+    { wave: 'triangle', vol: 0.03, cutoff: 1800, len: 1.2, notes: [null, null, null, 'G4', null, null, null, 'F4', null, null, null, 'D#4', null, null, 'D4', null] },
+  ] },
+  // Lakeshore: a ballroom fox-trot.
+  lakeshore: { bpm: 118, swing: 0.64, voices: [
+    { wave: 'triangle', vol: 0.055, cutoff: 800, len: 0.7, notes: ['F2', 'A2', 'C3', 'A2', 'D2', 'F2', 'A2', 'F2', 'G2', 'A#2', 'D3', 'A#2', 'C2', 'E2', 'G2', 'C3'] },
+    { wave: 'sine', vol: 0.04, cutoff: 3000, len: 0.9, notes: ['A4', null, 'C5', 'A4', 'F4', null, 'D5', null, 'D5', 'C5', 'A#4', null, 'G4', null, 'E4', null] },
+  ] },
   // The opening: a lone upright bass walking under everything.
   bass: { bpm: 92, swing: 0.62, voices: [
     { wave: 'triangle', vol: 0.09, cutoff: 420, len: 0.7, notes: ['D2', 'F2', 'A2', 'C3', 'A#1', 'D2', 'F2', 'A2', 'G1', 'A#1', 'D2', 'E2', 'A1', 'C#2', 'E2', 'G2'] },

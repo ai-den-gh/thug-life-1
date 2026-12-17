@@ -8,6 +8,7 @@ import { drawCityBuildings, drawRoadMarkings } from './cityArt';
 import { cityMap, BLOCK_H, BLOCK_W, BX, BY, CITY_COLS, CITY_ROWS, MAP_COLS, HWY_Y, PRISON, ROAD, STREET_ROWS, markerFor, landmarks, BANK_KIND, POLICE_KIND, CELL, type Building, type Destination, type Lane, type Room } from './cityMap';
 import { txt, type Txt } from './ui';
 import { audio } from './audio';
+import { touch, touchEnabled } from './touch';
 import { settings } from './settings';
 import { session } from './session';
 import { RADIO } from '../data/index';
@@ -32,6 +33,8 @@ interface Car {
   speed: number;
   cruise: number;
   heading: number;
+  /** A roadster: quicker off the line, a higher top end, lighter on its feet, and it can't take a beating. */
+  sport?: boolean;
 }
 
 const PED_COUNT = 28;
@@ -50,7 +53,11 @@ const PLAYER_CAR_HP = 240;
 const PATROL_COUNT = 4;
 /** How far a cop can see a crime, a body or a bloodstain. */
 const COP_SIGHT = 230;
-const CAR_TYPES = ['sedan ford', 'taxi', 'packard', 'delivery truck', 'pickup', 'sedan', 'limo', 'ford'];
+const CAR_TYPES = ['sedan ford', 'taxi', 'packard', 'roadster', 'delivery truck', 'pickup', 'sedan', 'limo', 'roadster cream', 'ford'];
+/** Top speed and acceleration of a roadster. */
+const SPORT_SPEED = 340;
+const SPORT_ACCEL = 270;
+const SPORT_HP = 150;
 const CAR_W = 36;
 const CAR_H = 70;
 /** Traffic light cycle per crossing (ms): east-west green, amber, north-south green, amber. */
@@ -828,7 +835,8 @@ export class CityLife {
     makeVehicle(this.s, key, CAR_W, CAR_H, '#555', CAR_TYPES[n]);
     const img = this.s.physics.add.image(x, y, key);
     this.carGroup.add(img);
-    const car: Car = { img, lane, speed: 0, cruise: 55 + Math.random() * 40, heading };
+    const sport = CAR_TYPES[n].startsWith('roadster');
+    const car: Car = { img, lane, speed: 0, cruise: sport ? 85 + Math.random() * 30 : 55 + Math.random() * 40, heading, sport };
     this.orient(car);
     this.cars.push(car);
     return car;
@@ -981,8 +989,9 @@ export class CityLife {
     this.s.physics.add.collider(car.img, this.s.layer, () => { car.speed *= -0.3; });
     this.s.physics.add.collider(car.img, this.carGroup, () => { car.speed *= -0.3; audio.punch(); });
     this.s.physics.add.collider(car.img, this.s.solidGroup, () => { car.speed *= -0.3; });
-    this.shootable(car.img, PLAYER_CAR_HP);
+    this.shootable(car.img, car.sport ? SPORT_HP : PLAYER_CAR_HP);
     this.s.ridersIn();
+    if (car.sport) this.s.hud?.toast('A roadster: fast, and it handles like a dream. Fragile, though.');
     this.s.physics.add.overlap(car.img, this.pedGroup, (_c, ped) => {
       const a = ped as unknown as Actor;
       if (this.driving === car && Math.abs(car.speed) > 70 && a.alive) { this.hitPed(a, 999, me); audio.punch(); }
@@ -1042,15 +1051,18 @@ export class CityLife {
     const car = this.driving!;
     const k = this.s.input.keyboard!;
     const down = (c: string): boolean => k.checkDown(k.addKey(c), 0);
-    const up = down('W') || down('UP');
-    const back = down('S') || down('DOWN');
-    const steer = (down('D') || down('RIGHT') ? 1 : 0) - (down('A') || down('LEFT') ? 1 : 0);
-    if (up) car.speed = Math.min(MAX_SPEED, car.speed + (car.speed < 0 ? 400 : 170) * dt);
+    // on a touch screen the left stick drives: push up for gas, down to brake, sideways to steer
+    const [tx, ty] = touchEnabled() ? touch.move : [0, 0];
+    const up = down('W') || down('UP') || ty < -0.35;
+    const back = down('S') || down('DOWN') || ty > 0.35;
+    const steer = Math.abs(tx) > 0.3 ? Math.sign(tx) : (down('D') || down('RIGHT') ? 1 : 0) - (down('A') || down('LEFT') ? 1 : 0);
+    const top = car.sport ? SPORT_SPEED : MAX_SPEED;
+    if (up) car.speed = Math.min(top, car.speed + (car.speed < 0 ? 400 : car.sport ? SPORT_ACCEL : 170) * dt);
     else if (back) car.speed = Math.max(-90, car.speed - (car.speed > 0 ? 380 : 120) * dt);
     else car.speed *= Math.pow(0.35, dt);
     if (Math.abs(car.speed) < 2 && !up && !back) car.speed = 0;
     const grip = Phaser.Math.Clamp(car.speed / 120, -1, 1);
-    car.heading += steer * 2.6 * grip * dt;
+    car.heading += steer * (car.sport ? 3.1 : 2.6) * grip * dt;
     (car.img.body as Phaser.Physics.Arcade.Body).setVelocity(Math.cos(car.heading) * car.speed, Math.sin(car.heading) * car.speed);
     (car.img.body as Phaser.Physics.Arcade.Body).setCollideWorldBounds(true);
     this.orient(car);

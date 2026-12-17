@@ -21,7 +21,11 @@ import type { Destination } from '../systems/cityMap';
 import { speakerInfo, type Txt } from '../systems/ui';
 import type { CinemaScene } from './CinemaScene';
 import { arsenalUpTo, getChapter } from '../core/flow';
-import { CITY_ROWS, cityMap } from '../systems/cityMap';
+import { CITY_ROWS, cityMap, placeOf } from '../systems/cityMap';
+import { showReport } from '../systems/report';
+import { Collectibles } from '../systems/collectibles';
+import type { MapMark } from './MapScene';
+import { touch, touchEnabled } from '../systems/touch';
 import type { HudScene } from './HudScene';
 
 // ---------- mission data types ----------
@@ -99,6 +103,11 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   revealUntil = 0;
   inCutscene = false;
   completing = false;
+  /** For the report card: when the job proper started, damage the crew took, and how often someone went down. */
+  private jobStart = 0;
+  private collect: Collectibles | null = null;
+  private hurt = 0;
+  private downs = 0;
   failed = false;
   holdProgress = 0;
   holdKey: object | null = null;
@@ -160,7 +169,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (!this.m) throw new Error(`Unknown mission ${data.id}`);
     Object.assign(this, {
       party: [], enemies: [], npcs: [], medkits: 1, enemyTime: 1, quickDrawUntil: 0, revealUntil: 0, inCutscene: false,
-      completing: false, failed: false, holdProgress: 0, holdKey: null, prompt: null, crates: [], doors: [], interacts: [],
+      completing: false, failed: false, jobStart: 0, hurt: 0, downs: 0, holdProgress: 0, holdKey: null, prompt: null, crates: [], doors: [], interacts: [],
       vehicles: [], radios: [], lamps: [], casings: [], flashes: [], spawnQueue: [], barkQueue: [], cutActors: {}, prevPad: [], mouseWasDown: false,
     });
     this.firedTriggers = new Set();
@@ -177,6 +186,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.buildProps();
     this.spawnParty();
     this.spawnNpcs();
+    this.collect = new Collectibles(this, data.id, this.m.map, this.m.party.map((p): [number, number] => [p.x, p.y]));
     this.spawnQueue = (this.m.enemies ?? []).map((def) => ({ def, at: 0, done: false }));
     this.barkQueue = (this.m.barks ?? []).map((def) => ({ def, at: 0, done: false }));
     // Rosa's first-aid tin (her side story) is one more on every job
@@ -222,6 +232,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     kb.on(`keydown-${K.molotov}`, () => this.throwMolotov());
     kb.on(`keydown-${K.cover}`, () => this.toggleCover());
     kb.on(`keydown-${K.takedown}`, () => this.takedown());
+    kb.on(`keydown-${K.map}`, () => void this.openMap());
     this.input.on('wheel', () => this.controllable() && this.active.cycleWeapon());
     this.input.setDefaultCursor('none');
     this.events.once('shutdown', () => { this.input.setDefaultCursor('default'); audio.rain(false); });
@@ -240,6 +251,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
         if (os?.cutscene) await this.runCutscene(os.cutscene);
         if (os?.dialogue) await runDialogue(this, getDialogue(os.dialogue));
         this.inCutscene = false;
+        this.jobStart = this.time.now;
       });
     }
     if (data.id === '__city') this.city = new CityLife(this, data.next!, MISSIONS[data.next!].title);
@@ -254,6 +266,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.hud = this.scene.get('Hud') as HudScene;
     this.scene.bringToTop('Hud');
     this.scene.bringToTop('Cinema');
+    // phones and tablets: sticks and buttons on screen
+    if (touchEnabled()) { this.scene.launch('Touch'); this.scene.bringToTop('Touch'); }
     this.scene.bringToTop('Debug');
   }
 
@@ -1396,6 +1410,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (t.crouched && !src?.weapon?.melee) amount *= covered ? 0.2 : 0.65;
     else if (covered) amount *= 0.5;
     t.hp -= amount;
+    if (t.faction === 'crew') this.hurt += Math.max(0, amount);
     t.hurtUntil = now + 70;
     t.hitAt = now;
     if (src) t.lastAttacker = src;
@@ -1473,6 +1488,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       return;
     }
     c.state = 'down';
+    this.downs++;
     c.downUntil = this.time.now + 30000;
     c.setRotation(Math.PI / 2);
     c.setIcon('HELP', 0xd8343a);
@@ -1557,6 +1573,22 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.damage(t, info.dmg, info.sx, info.sy, info.owner);
   }
 
+  /** M: the map of where you are, with what matters marked on it. */
+  private async openMap(): Promise<void> {
+    if (!this.controllable() || this.missionId === '__drive') return;
+    const t = (v: number): number => Math.floor(v / TILE);
+    const marks: MapMark[] = [];
+    if (this.city) {
+      const j = this.city.jobMarker();
+      marks.push({ x: t(j.x), y: t(j.y), color: 0xd8343a, label: 'Next job', shape: 'star' });
+      marks.push(...(this.city.extras?.mapMarks() ?? []));
+    } else {
+      for (const it of this.interacts) if (!it.used && !it.def.hidden && !it.def.pickup && checkCondition(session.state, it.def.if)) marks.push({ x: it.def.x, y: it.def.y, color: 0xffb347, label: 'Something to do', shape: 'star' });
+      for (const c of this.party) if (c.joined && c !== this.active) marks.push({ x: t(c.x), y: t(c.y), color: 0x9fc27a, label: 'Crew' });
+    }
+    await this.openOverlay('Map', { title: this.city ? `Port Ashby - ${this.m.district}` : this.m.title, rows: this.m.map, you: [t(this.active.x), t(this.active.y)], marks });
+  }
+
   // ================= player =================
   private controllable(): boolean {
     return !this.inCutscene && !this.completing && !this.failed && this.scene.isActive() && !this.scene.isActive('Dialogue');
@@ -1565,7 +1597,10 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   setActiveChar(c: Actor): void {
     this.active = c;
     this.cameras.main.startFollow(c, true, 0.12, 0.12);
-    const theme = this.m.music && this.party.filter((p) => p.joined).length > 1 ? PLAYABLE[c.charId!].theme : this.m.music;
+    // free roam plays the district's own tune; jobs play the character's theme
+    const DISTRICT_THEMES: Record<string, string> = { 'The Docks': 'docks', 'Little Calabria': 'calabria', 'The Flats': 'flats', Lakeshore: 'lakeshore', 'Brick Row': 'blues' };
+    const theme = this.missionId === '__city' ? DISTRICT_THEMES[this.m.district] ?? 'blues'
+      : this.m.music && this.party.filter((p) => p.joined).length > 1 ? PLAYABLE[c.charId!].theme : this.m.music;
     audio.playTheme(theme ?? PLAYABLE[c.charId!].theme);
     this.holdProgress = 0;
   }
@@ -1678,6 +1713,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     let mx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
     let my = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
     if (pad && Math.hypot(pad.leftStick.x, pad.leftStick.y) > 0.2) { mx = pad.leftStick.x; my = pad.leftStick.y; }
+    const onTouch = touchEnabled();
+    if (onTouch && Math.hypot(touch.move[0], touch.move[1]) > 0.15) { mx = touch.move[0]; my = touch.move[1]; }
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
     if (a.crouched && len > 0.2) { a.crouched = false; }
@@ -1694,6 +1731,11 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const cam = this.cameras.main;
     if (pad && Math.hypot(pad.rightStick.x, pad.rightStick.y) > 0.3) {
       a.aim = Math.atan2(pad.rightStick.y, pad.rightStick.x);
+      this.hud.padAim = true;
+    } else if (onTouch) {
+      // the right stick aims; with it let go, you face where you walk
+      if (touch.aim !== null) a.aim = touch.aim;
+      else if (len > 0.2) a.aim = Math.atan2(my, mx);
       this.hud.padAim = true;
     } else {
       const p = this.input.activePointer;
@@ -1724,8 +1766,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
 
     // fire
     const p = this.input.activePointer;
-    const fireDown = p.leftButtonDown() || (pad?.R2 ?? 0) > 0.3;
-    const meleeDown = p.rightButtonDown() || Phaser.Input.Keyboard.JustDown(k.melee) || this.padPressed(5);
+    const fireDown = (onTouch ? touch.firing : p.leftButtonDown()) || (pad?.R2 ?? 0) > 0.3;
+    const meleeDown = (!onTouch && p.rightButtonDown()) || Phaser.Input.Keyboard.JustDown(k.melee) || this.padPressed(5);
     const w = a.weapon;
     if (w && fireDown && time >= a.slideUntil) {
       const semi = !w.melee && !w.def.auto;
@@ -2162,6 +2204,18 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const dlg = pick(oc?.dialogues, oc?.dialogue);
     if (cut) await this.runCutscene(cut);
     if (dlg) await runDialogue(this, getDialogue(dlg));
+    if (!this.missionId.startsWith('__')) {
+      const crew = this.party.filter((c) => c.joined);
+      await showReport(this.cinema, {
+        id: this.missionId, title: this.m.title, place: placeOf(this.m.title),
+        ms: this.time.now - (this.jobStart || this.time.now),
+        kills: this.enemies.filter((e) => e.state === 'dead').length,
+        knockouts: this.enemies.filter((e) => e.state === 'down' || e.state === 'surrender').length,
+        hurt: this.hurt, maxHp: crew.reduce((n, c) => n + c.maxHp, 0) || 100, downs: this.downs,
+        quiet: this.m.stealth ? !session.flag(this.m.stealth.loudFlag) : undefined,
+        enemies: (this.m.enemies ?? []).length,
+      });
+    }
     this.cameras.main.fadeOut(700);
     this.cameras.main.once('camerafadeoutcomplete', () => session.completeStep(this));
   }
@@ -2339,6 +2393,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (this.quickDrawUntil && time > this.quickDrawUntil) { this.quickDrawUntil = 0; this.setEnemyTime(1); }
 
     if (this.controllable() && !this.city?.driving) {
+      this.collect?.update(this.active.x, this.active.y);
       this.handleInput(time, dt);
       this.updateInteraction(time, dt);
     } else {
