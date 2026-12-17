@@ -1,0 +1,118 @@
+{
+ "fb1_mo": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MO",
+    "text": "Dez! Where you been? The game's off. Couple of Flats kids came by.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "They got the new guy from the watch shop. The one with the glasses and the big words. Dragged him round the back.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "Three of them?",
+    "choices": [
+     {
+      "text": "Then it's two of us. Come on.",
+      "next": "go"
+     },
+     {
+      "text": "He's not from the Row. Not our business.",
+      "next": "no"
+     }
+    ]
+   },
+   "no": {
+    "speaker": "MO",
+    "text": "Since when do you care where a guy's from? Come on.",
+    "next": "go"
+   },
+   "go": {
+    "speaker": "MO",
+    "text": "Right behind you.",
+    "effects": {
+     "flags": {
+      "FB1_MO": true
+     }
+    }
+   }
+  }
+ },
+ "fb1_julian": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "JULIAN",
+    "text": "I had them. Statistically. Three on one is only a three-to-one disadvantage.",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "MO",
+    "text": "You had a bloody nose is what you had.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "DEZ",
+    "text": "What's your name?",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "JULIAN",
+    "text": "Julian. Julian Price. My father fixes watches on Fulton Street. I keep his books.",
+    "next": "n4"
+   },
+   "n4": {
+    "speaker": "DEZ",
+    "text": "Dez Carter. This is Mo. Nobody touches you on the Row again. Swear it, Mo.",
+    "next": "n5"
+   },
+   "n5": {
+    "speaker": "MO",
+    "text": "I swear it. Brothers. Spit on it.",
+    "next": "n6"
+   },
+   "n6": {
+    "speaker": "JULIAN",
+    "text": "That's unhygienic... Fine. Brothers.",
+    "next": "n7"
+   },
+   "n7": {
+    "speaker": "NARRATOR",
+    "text": "They spat, and shook, and that was that. Ten years later, nobody remembered the game. Everybody remembered the promise.",
+    "effects": {
+     "flags": {
+      "FB1_DONE": true
+     }
+    }
+   }
+  }
+ },
+ "fb2_end": {
+  "start": "n0",
+  "nodes": {
+   "n0": {
+    "speaker": "MO",
+    "text": "Twelve bottles! What's Mr. Morrow pay for twelve bottles, Dez?",
+    "next": "n1"
+   },
+   "n1": {
+    "speaker": "DEZ",
+    "text": "Enough for your ma's rent. And enough for him to know my name.",
+    "next": "n2"
+   },
+   "n2": {
+    "speaker": "MO",
+    "text": "That a good thing?",
+    "next": "n3"
+   },
+   "n3": {
+    "speaker": "NARRATOR",
+    "text": "Dez didn't answer. A year later he went to Ashby State for Gus Morrow, and never said a word about why."
+   }
+  }
+ }
+}

@@ -9,6 +9,7 @@ import { charKey } from '../systems/textures';
 import { moSurvives, resolveEnding, type EndingId } from '../core/endings';
 import endings from '../data/endings.json';
 import { unlock } from '../systems/achievements';
+import { SideStories } from '../systems/SideStories';
 import { ART_H, FilmScene, HANG, SPEAKERS, SUB_Y, TOP, type Cast } from './FilmScene';
 
 interface Panel { art: string; lines: string[]; year?: string }
@@ -124,12 +125,14 @@ export class EndingScene extends FilmScene {
   private async credits(id: EndingId): Promise<void> {
     this.clearPanel();
     this.cameras.main.fadeIn(800);
-    const lines = ['BRICK ROW', '', 'Port Ashby, 1939 - 1946', '', 'Desmond "Dez" Carter', 'Marco "Mo" Rossi', 'Julian Price', '', 'Deaths are permanent.', 'There are five other endings.', '', 'Thanks for playing.'];
+    const lines = ['BRICK ROW', '', 'Port Ashby, 1939 - 1946', '', 'Desmond "Dez" Carter', 'Marco "Mo" Rossi', 'Julian Price', '', ...SideStories.epilogue().flatMap((l) => [l, '']), 'Deaths are permanent.', 'There are five other endings.', '', 'Thanks for playing.'];
     const c = this.add.container(0, HEIGHT);
     this.layer.add(c);
     lines.forEach((l, i) => c.add(txt(this, WIDTH / 2, i * 18, l, i === 0 ? 0xe8dcc0 : 0xa89c84, i === 0 ? 3 : 1).setOrigin(0.5, 0)));
-    this.tweens.add({ targets: c, y: 40, duration: 9000 });
-    await this.wait(9500);
+    // longer credits (side stories remembered) scroll further, so the last line still lands on screen
+    const endY = Math.min(40, HEIGHT - 30 - lines.length * 18);
+    this.tweens.add({ targets: c, y: endY, duration: 9000 + (40 - endY) * 20 });
+    await this.wait(9500 + (40 - endY) * 20);
     await this.click();
     if (id === 'NOBODY') await this.ledger();
     await this.achievement(id);

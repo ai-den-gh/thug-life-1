@@ -1,0 +1,355 @@
+{
+ "fb_stickball": {
+  "title": "Brick Row, summer of 1929",
+  "district": "Brick Row",
+  "flashback": true,
+  "ambient": 0.0,
+  "music": "piano",
+  "map": [
+   "################################",
+   "#==============================#",
+   "#==============================#",
+   "#==============================#",
+   "#..............................#",
+   "#.....L.........L.........L....#",
+   "#______________________________#",
+   "#_####.####_###.####___________#",
+   "#_#:::::::#_#;;;;;;#___________#",
+   "#_#:::::::#_#;;;;;;#___c_______#",
+   "#_#:::::::#_#;;;;;;#___________#",
+   "#_#:::::::#_#;;;;;;#___________#",
+   "#_#:::::::#_########_______c___#",
+   "#_#:::::::#____________________#",
+   "#_#########_____________c______#",
+   "#______________________________#",
+   "#______________________________#",
+   "################################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 4,
+    "y": 5,
+    "weapons": [],
+    "melee": "fists"
+   },
+   {
+    "id": "mo",
+    "x": 9,
+    "y": 5,
+    "weapons": [],
+    "melee": "fists",
+    "joinFlag": "FB1_MO"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "mo_kid",
+    "speaker": "MO",
+    "x": 9,
+    "y": 5,
+    "character": "mo",
+    "dialogue": "fb1_mo",
+    "once": true,
+    "face": 180,
+    "if": {
+     "notFlag": "FB1_MO"
+    }
+   },
+   {
+    "id": "julian_kid",
+    "speaker": "JULIAN",
+    "x": 27,
+    "y": 15,
+    "character": "julian",
+    "dialogue": "fb1_julian",
+    "once": true,
+    "face": -90,
+    "if": {
+     "flag": "CLEARED_bullies"
+    }
+   }
+  ],
+  "props": [
+   {
+    "key": "barrel",
+    "x": 22,
+    "y": 8,
+    "solid": true
+   },
+   {
+    "key": "bench",
+    "x": 29,
+    "y": 10,
+    "solid": true
+   }
+  ],
+  "enemies": [
+   {
+    "type": "thug",
+    "x": 25,
+    "y": 13,
+    "group": "bullies",
+    "facing": 90,
+    "when": {
+     "flag": "FB1_MO"
+    },
+    "delay": 200
+   },
+   {
+    "type": "thug",
+    "x": 28,
+    "y": 13,
+    "group": "bullies",
+    "facing": 90,
+    "when": {
+     "flag": "FB1_MO"
+    },
+    "delay": 400
+   },
+   {
+    "type": "thug",
+    "x": 26,
+    "y": 11,
+    "group": "bullies",
+    "facing": 90,
+    "when": {
+     "flag": "FB1_MO"
+    },
+    "delay": 600
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "NARRATOR",
+    "text": "Brick Row, 1929. Before the crash. Before Ashby State.",
+    "delay": 400
+   },
+   {
+    "speaker": "DEZ",
+    "text": "The Rossi kid's on his stoop. He'll know where the stickball game went.",
+    "delay": 3200
+   },
+   {
+    "when": {
+     "flag": "FB1_MO"
+    },
+    "speaker": "MO",
+    "text": "Flats boys got the new guy cornered in the back lot. Come on, Dez!",
+    "delay": 300
+   },
+   {
+    "when": {
+     "flag": "CLEARED_bullies"
+    },
+    "speaker": "DEZ",
+    "text": "Hey. Four-eyes. You alright?",
+    "delay": 500
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Find Mo on his stoop",
+    "until": "FB1_MO"
+   },
+   {
+    "text": "Run the Flats kids out of the back lot",
+    "until": "CLEARED_bullies"
+   },
+   {
+    "text": "See to the new kid",
+    "until": "FB1_DONE"
+   }
+  ],
+  "completeOn": "FB1_DONE"
+ },
+ "fb_first_job": {
+  "title": "Pier 4, The Docks - October 1930",
+  "district": "The Docks",
+  "flashback": true,
+  "ambient": 0.55,
+  "fog": true,
+  "music": "piano",
+  "stealth": {
+   "loudFlag": "FB2_LOUD",
+   "alarmFlag": "FB2_SPOTTED"
+  },
+  "map": [
+   "##################################",
+   "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#",
+   "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#",
+   "#::::::::::::::::::::::::::::::::#",
+   "#::::::::::::::::::::::::::::::::#",
+   "#_______L___________L_________L__#",
+   "#________________c_______________#",
+   "#___############_________________#",
+   "#___#__________#__________c______#",
+   "#___#_cc_______#__======_________#",
+   "#___#__________#__======______c__#",
+   "#___#________c_#__======_________#",
+   "#___#__________#_________________#",
+   "#___#__________#____________c____#",
+   "#___#####__#####____c____________#",
+   "#________________________________#",
+   "#________________________________#",
+   "#................................#",
+   "#................................#",
+   "##################################"
+  ],
+  "party": [
+   {
+    "id": "dez",
+    "x": 3,
+    "y": 17,
+    "weapons": [],
+    "melee": "fists"
+   },
+   {
+    "id": "mo",
+    "x": 5,
+    "y": 17,
+    "weapons": [],
+    "melee": "fists"
+   }
+  ],
+  "interactables": [
+   {
+    "id": "crate",
+    "x": 21,
+    "y": 10,
+    "prop": "barrel",
+    "label": "Lift a crate of Canadian whiskey",
+    "hold": 2.0,
+    "if": {
+     "notFlag": "FB2_CRATE"
+    },
+    "effects": {
+     "flags": {
+      "FB2_CRATE": true
+     }
+    },
+    "bark": {
+     "speaker": "MO",
+     "text": "Heavy. That's the good stuff. Now walk, don't run."
+    }
+   }
+  ],
+  "enemies": [
+   {
+    "type": "ferro",
+    "x": 14,
+    "y": 5,
+    "patrol": [
+     [
+      3,
+      5
+     ],
+     [
+      30,
+      5
+     ]
+    ]
+   },
+   {
+    "type": "thug",
+    "x": 25,
+    "y": 11,
+    "patrol": [
+     [
+      25,
+      11
+     ],
+     [
+      25,
+      15
+     ],
+     [
+      30,
+      15
+     ],
+     [
+      30,
+      11
+     ]
+    ]
+   },
+   {
+    "type": "thugBlackjack",
+    "x": 10,
+    "y": 12,
+    "facing": -90
+   },
+   {
+    "type": "ferro",
+    "x": 31,
+    "y": 17,
+    "group": "chase",
+    "when": {
+     "flag": "FB2_SPOTTED"
+    },
+    "delay": 2500
+   },
+   {
+    "type": "thug",
+    "x": 1,
+    "y": 3,
+    "group": "chase",
+    "when": {
+     "flag": "FB2_SPOTTED"
+    },
+    "delay": 3500
+   }
+  ],
+  "triggers": [
+   {
+    "x": 1,
+    "y": 17,
+    "w": 3,
+    "h": 2,
+    "if": {
+     "flag": "FB2_CRATE"
+    },
+    "once": true,
+    "effects": {
+     "flags": {
+      "FB2_OUT": true
+     }
+    }
+   }
+  ],
+  "barks": [
+   {
+    "speaker": "NARRATOR",
+    "text": "October 1930. Prohibition had three more years to live, and the Ferros had a truck to unload.",
+    "delay": 400
+   },
+   {
+    "speaker": "DEZ",
+    "text": "One crate off the truck and back out to the street. Stay behind me, kid, and stay out of their sight.",
+    "delay": 4200
+   },
+   {
+    "when": {
+     "flag": "FB2_SPOTTED"
+    },
+    "speaker": "MO",
+    "text": "They made us! Run, Dez!",
+    "delay": 100
+   }
+  ],
+  "objectives": [
+   {
+    "text": "Lift a crate from the Ferro truck",
+    "until": "FB2_CRATE"
+   },
+   {
+    "text": "Get it back out to the street",
+    "until": "FB2_OUT"
+   }
+  ],
+  "completeOn": "FB2_OUT",
+  "onComplete": {
+   "dialogue": "fb2_end"
+  }
+ }
+}

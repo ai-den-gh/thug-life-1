@@ -8,6 +8,7 @@ import { session } from './session';
 import { runDialogue } from '../scenes/DialogueScene';
 import type { Dialogue, DialogueChoice } from '../core/dialogueRunner';
 import type { MissionScene } from '../scenes/MissionScene';
+import { SideStories } from './SideStories';
 
 const center = (t: number): number => t * TILE + TILE / 2;
 
@@ -48,6 +49,7 @@ export class CityExtras {
   private nextAttack: number;
   private attackMarker: Phaser.GameObjects.Graphics;
   private accrueAt = 0;
+  private side: SideStories;
 
   constructor(private s: MissionScene, private host: CityHost) {
     const city = cityMap();
@@ -80,6 +82,9 @@ export class CityExtras {
       this.rackets.push(r);
       this.refreshRacket(r);
     }
+    // side stories: Ada, Rosa, Lena and Lucy
+    const taken = new Set<number>([...this.safes.map((sf) => sf.i), ...this.rackets.map((r) => r.i)]);
+    this.side = new SideStories(s, plain, taken, (x, y, t, c) => this.sign(x, y - 0, t, c), (sp, t, o) => this.ask(sp, t, o));
     // taxi stands, by the curb, a few blocks apart
     const curbs = city.sidewalks.filter(([sx, sy]) => sy < CITY_ROWS && (sx * 13 + sy * 7) % 157 === 0);
     for (const [tx, ty] of curbs) {
@@ -192,6 +197,8 @@ export class CityExtras {
   /** A door the extras care about (a safehouse, a racket) takes over the plain "go inside". */
   doorPrompt(fx: number, fy: number): { key: object; label: string; x: number; y: number; run: () => void } | null {
     if (this.host.driving || this.host.inside) return null;
+    const side = this.side.doorPrompt(fx, fy);
+    if (side) return side;
     const st = session.state;
     for (const sf of this.safes) {
       if (Math.abs(fx - sf.x) > 18 || fy < sf.y - 6 || fy > sf.y + 26) continue;
@@ -416,6 +423,7 @@ export class CityExtras {
     this.accrue(time);
     if (time > this.nextAttack) { this.nextAttack = time + Phaser.Math.Between(100000, 160000); this.startAttack(time); }
     this.updateAttacks(time);
+    this.side.update();
   }
 
   destroy(): void {

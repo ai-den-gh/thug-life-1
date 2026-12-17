@@ -345,6 +345,7 @@ export function landmarks(): Map<string, Building> {
   if (placeMap) return placeMap;
   const { buildings } = cityMap();
   const places = [...new Set(Object.values(MISSIONS as Record<string, { title?: string }>)
+    .filter((m) => !(m as { flashback?: boolean }).flashback) // the past isn't on today's map
     .map((m) => m.title ?? '').filter((t) => t && !STREET_JOB.test(t)).map(placeOf))].sort();
   placeMap = new Map();
   const used = new Set<number>();

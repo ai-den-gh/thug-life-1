@@ -28,6 +28,7 @@ for (const [id, st] of Object.entries(ENDINGS)) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('brickrow.openingSeen', '1'));
   await page.goto(URL);
   await page.waitForFunction(() => window.tl && window.tl.game.scene.isActive('Title'), null, { timeout: 60000 });
   await page.evaluate((st) => {

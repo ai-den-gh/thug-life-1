@@ -95,8 +95,28 @@ export class TitleScene extends Phaser.Scene {
     this.clearSub();
     this.menu = new Menu(this, 52, 130, [
       { label: 'Opening Film', action: () => session.goto(this, 'Opening', {}) },
+      { label: 'Flashbacks', action: () => this.flashbackMenu() },
       { label: `Achievements (${unlocked().size}/${ACHIEVEMENTS.length})`, action: () => this.achievementsMenu() },
       { label: 'Back', action: () => this.back() },
+    ]);
+  }
+
+  /** Playable memories from before Ashby State, opened as the story reaches them. */
+  private flashbackMenu(): void {
+    this.clearSub();
+    const done = session.completedGame;
+    const fb = (id: string, name: string, from: string): MenuItem => {
+      const open = done || !!session.chapterSnapshot(from);
+      let played = false;
+      try { played = !!localStorage.getItem('brickrow.played.' + id); } catch { /* ignore */ }
+      return open
+        ? { label: `${played ? '* ' : '  '}${name}`, action: () => session.playStandalone(this, id) }
+        : { label: `  ??? (reach Chapter ${from})`, action: () => undefined, disabled: true };
+    };
+    this.menu = new Menu(this, 52, 130, [
+      fb('fb_stickball', '1929 - Stickball on Brick Row', '2'),
+      fb('fb_first_job', '1930 - The First Job', '6'),
+      { label: 'Back', action: () => this.extrasMenu() },
     ]);
   }
 

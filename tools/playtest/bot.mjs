@@ -9,6 +9,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 5).map((l) => l.trim()).join(' < ')));
+await page.addInitScript(() => localStorage.setItem('brickrow.openingSeen', '1'));
 await page.goto('http://localhost:5173/');
 await page.waitForFunction(() => window.tl && window.tl.game.scene.isActive('Title'), null, { timeout: 30000 });
 const plan = await page.evaluate(async () => (await import('/src/data/chapters.json')).default.chapters

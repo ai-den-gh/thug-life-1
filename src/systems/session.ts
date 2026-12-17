@@ -45,10 +45,13 @@ class Session {
   game?: Phaser.Game;
   /** The step ("chapter:step") free roam last led into, so a retry doesn't send you back to the street. */
   private roamedAt = '';
+  /** A mission played on its own from the title screen (a flashback): finishing or quitting it goes back to the title. */
+  standalone: string | null = null;
 
   newGame(difficulty: Difficulty): void {
     this.state = createNewState(difficulty);
     this.checkpoint = cloneState(this.state);
+    this.standalone = null;
   }
 
   apply(fx: Effects | undefined): void {
@@ -81,6 +84,7 @@ class Session {
   }
 
   loadFrom(scene: Phaser.Scene, slot: SlotId): boolean {
+    this.standalone = null;
     const s = this.saves.load(slot);
     if (!s) return false;
     this.state = s;
@@ -157,12 +161,27 @@ class Session {
     this.goto(scene, 'Mission', { id, mode: 'step' });
   }
 
+  /** Play one mission on its own, outside the story (the flashbacks). */
+  playStandalone(scene: Phaser.Scene, id: string): void {
+    this.newGame('standard');
+    this.standalone = id;
+    this.checkpoint = cloneState(this.state);
+    this.goto(scene, 'Mission', { id, mode: 'step' });
+  }
+
   retryStep(scene: Phaser.Scene): void {
     this.state = cloneState(this.checkpoint);
+    if (this.standalone) { this.goto(scene, 'Mission', { id: this.standalone, mode: 'step' }); return; }
     this.runStep(scene);
   }
 
   completeStep(scene: Phaser.Scene, noRoam = false): void {
+    if (this.standalone) {
+      try { localStorage.setItem('brickrow.played.' + this.standalone, '1'); } catch { /* ignore */ }
+      this.standalone = null;
+      this.goto(scene, 'Title', {});
+      return;
+    }
     this.state.step++;
     // pulled up at the next job's door already: no walk around town first
     if (noRoam) this.roamedAt = `${this.state.chapter}:${this.state.step}`;

@@ -179,7 +179,8 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.spawnNpcs();
     this.spawnQueue = (this.m.enemies ?? []).map((def) => ({ def, at: 0, done: false }));
     this.barkQueue = (this.m.barks ?? []).map((def) => ({ def, at: 0, done: false }));
-    this.medkits = this.m.medkits ?? 1;
+    // Rosa's first-aid tin (her side story) is one more on every job
+    this.medkits = (this.m.medkits ?? 1) + (data.id === '__city' ? 0 : session.state.items.medkitBonus ?? 0);
     this.updateSpawns(this.time.now);
     this.setupColliders();
 
@@ -898,7 +899,9 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const cam = this.cameras.main;
     let ch: { id: string; title: string; date: string } | null = null;
     try { ch = getChapter(session.state.chapter); } catch { ch = null; }
-    const label = !ch ? '' : ch.id === 'P' ? 'PROLOGUE' : ch.id === 'E' ? 'EPILOGUE' : `CHAPTER ${ch.id}`;
+    // a flashback stands outside the story: no chapter, and the year is in its title
+    if (this.m.flashback) ch = null;
+    const label = this.m.flashback ? 'FLASHBACK' : !ch ? '' : ch.id === 'P' ? 'PROLOGUE' : ch.id === 'E' ? 'EPILOGUE' : `CHAPTER ${ch.id}`;
     this.hudVisible(false);
     const cin = this.cinema;
     const place = `${this.m.district}${ch ? ' - ' + ch.date : ''}`;
