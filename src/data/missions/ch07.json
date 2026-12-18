@@ -136,7 +136,7 @@
   "radioDate": "1940-05-10",
   "ambient": 0.55,
   "music": "swing",
-  "medkits": 2,
+  "medkits": 3,
   "map": [
    "########################################",
    "#______________________________#########",
@@ -277,7 +277,7 @@
     "type": "ferro",
     "x": 9,
     "y": 5,
-    "group": "yard",
+    "group": "yard_front",
     "patrol": [
      [
       9,
@@ -293,51 +293,70 @@
     "type": "thug",
     "x": 12,
     "y": 14,
-    "group": "yard"
+    "group": "yard_front"
    },
    {
     "type": "ferro",
     "x": 17,
     "y": 5,
-    "group": "yard",
-    "role": "flanker"
+    "group": "yard_front"
    },
    {
     "type": "thugBlackjack",
     "x": 19,
     "y": 12,
-    "group": "yard"
-   },
-   {
-    "type": "ferro",
-    "x": 22,
-    "y": 11,
-    "group": "yard"
+    "group": "yard_front"
    },
    {
     "type": "ferroTommy",
     "x": 26,
     "y": 13,
-    "group": "yard"
+    "group": "yard",
+    "when": {
+     "flag": "CLEARED_yard_front"
+    },
+    "delay": 1200
    },
    {
     "type": "ferro",
     "x": 27,
     "y": 10,
     "group": "yard",
+    "when": {
+     "flag": "CLEARED_yard_front"
+    },
+    "delay": 1800,
     "role": "flanker"
    },
    {
     "type": "ferro",
     "x": 34,
     "y": 9,
-    "group": "yard"
+    "group": "yard",
+    "when": {
+     "flag": "CLEARED_yard_front"
+    },
+    "delay": 2400
    },
    {
-    "type": "ferroTommy",
+    "type": "ferro",
+    "x": 30,
+    "y": 12,
+    "group": "yard",
+    "when": {
+     "flag": "CLEARED_yard_front"
+    },
+    "delay": 4200
+   },
+   {
+    "type": "ferro",
     "x": 33,
     "y": 15,
-    "group": "yard"
+    "group": "yard",
+    "when": {
+     "flag": "CLEARED_yard_front"
+    },
+    "delay": 3000
    },
    {
     "type": "ferro",
@@ -382,6 +401,14 @@
     "speaker": "DEZ",
     "text": "Warehouse is the middle building. Crates are your friends. Kerosene inside if you want to be poetic.",
     "delay": 700
+   },
+   {
+    "when": {
+     "flag": "CLEARED_yard_front"
+    },
+    "speaker": "MO",
+    "text": "More of them coming out of the sheds! Reload while you can!",
+    "delay": 400
    },
    {
     "when": {

@@ -1188,10 +1188,14 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     this.scripted = false;
   }
 
+  /** Why the scene failed, for the playtest bots. */
+  failMsg = '';
+
   /** The chase caught you. */
   failDrive(msg: string): void {
     if (this.failed) return;
     this.failed = true;
+    this.failMsg = msg;
     this.physics.pause();
     this.hud.showFail(msg);
   }
@@ -1521,6 +1525,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (this.city) { this.city.wasted(msg); return; }
     if (this.failed) return;
     this.failed = true;
+    this.failMsg = msg;
     this.physics.pause();
     this.enemyTime = 1;
     this.hud.showFail(msg);

@@ -75,7 +75,10 @@ for (const id of MISSIONS) {
             if (len > 1) a.body.reset(a.x + (v.x / len) * 16, a.y + (v.y / len) * 16);
             return { state: 'move' };
           }
-          return { state: 'fight', melee: !!a.weapon?.melee, hp: a.hp, target: toPage(t.x, t.y + 8), me, dist: dist(t) };
+          // what a player does in a firefight: patch up when it's going badly, use the move when it's crowded
+          const heal = a.hp < a.maxHp * 0.4 && m.medkits > 0;
+          const ability = seen.length >= 2 && m.time.now >= a.abilityReadyAt;
+          return { state: 'fight', melee: !!a.weapon?.melee, hp: a.hp, heal, ability, target: toPage(t.x, t.y + 8), me, dist: dist(t) };
         }
         // a brother is down and nobody's in our sights: go and get him up
         const hurt = m.party.filter((c) => c !== a && c.joined && c.alive && c.state === 'down').sort((p, q) => dist(p) - dist(q))[0];
@@ -123,7 +126,7 @@ for (const id of MISSIONS) {
         if (s.state === 'failed') outcome += await page.evaluate((t) => {
           const m = window.tl.game.scene.getScene('Mission');
           const left = m.enemies.filter((e) => e.alive && e.hostile && !['down', 'dead', 'surrender', 'fled'].includes(e.state));
-          return `[${Math.round(t / 1000)}s, ${m.enemies.filter((e) => !e.alive || e.state === 'dead').length} killed, ${left.length} left: ${[...new Set(left.map((e) => e.kind))].join('/')}]`;
+          return `[${m.failMsg}, ${Math.round(t / 1000)}s, ${m.enemies.filter((e) => !e.alive || e.state === 'dead').length} killed, ${left.length} left: ${[...new Set(left.map((e) => e.kind))].join('/')}]`;
         }, Date.now() - t0);
         break;
       }
@@ -132,6 +135,9 @@ for (const id of MISSIONS) {
       if (s.state === 'shop') { await page.keyboard.press('Escape'); continue; }
       if (s.state !== 'fight') { await page.waitForTimeout(s.state === 'act' ? 350 : s.state === 'move' ? 120 : 250); continue; }
       quietSince = Date.now();
+      if (s.heal) await page.keyboard.press('KeyH');
+      // aim the move at the target before using it (the rush goes where you aim)
+      if (s.ability) { await page.mouse.move(s.target[0], s.target[1]); await page.keyboard.press('KeyQ'); }
       // aim error: about a body width at mid range
       const err = 14;
       await page.mouse.move(s.target[0] + (Math.random() - 0.5) * err * 2, s.target[1] + (Math.random() - 0.5) * err * 2);

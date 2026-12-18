@@ -158,10 +158,13 @@ export function updateEnemy(w: AIWorld, e: Actor, time: number, dt: number): boo
     const r = weapon.tryFire(time);
     if (r === 'empty') { weapon.startReload(time); e.nextShotAt = time + (weapon.def.reload ?? 1500) / ts; }
     else if (r === 'ok') {
-      w.fire(e, weapon, e.aim, e.state === 'retreat' ? 0.18 : 0.09);
+      // a burst climbs: the second and third rounds go wider than the first
+      const climb = weapon.def.auto ? e.sidestep * 0.05 : 0;
+      w.fire(e, weapon, e.aim, (e.state === 'retreat' ? 0.18 : 0.09) + climb);
       if (weapon.def.auto) {
-        e.sidestep = (e.sidestep + 1) % 4;
-        e.nextShotAt = time + (e.sidestep === 0 ? 1300 : weapon.def.fireRate) / ts;
+        // three-round bursts with a breath between them, a window to shoot back
+        e.sidestep = (e.sidestep + 1) % 3;
+        e.nextShotAt = time + (e.sidestep === 0 ? 1500 : weapon.def.fireRate) / ts;
       } else {
         e.nextShotAt = time + (weapon.def.fireRate * Phaser.Math.FloatBetween(2.0, 3.2)) / ts;
       }
