@@ -105,6 +105,10 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
   completing = false;
   /** For the report card: when the job proper started, damage the crew took, and how often someone went down. */
   private jobStart = 0;
+  /** Brothers' combos: crew shots hit twice as hard until this time; the crew takes much less until this one; the rush knocks people out. */
+  private comboDmgUntil = 0;
+  private comboGuardUntil = 0;
+  private comboKO = false;
   private collect: Collectibles | null = null;
   private hurt = 0;
   private downs = 0;
@@ -169,7 +173,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (!this.m) throw new Error(`Unknown mission ${data.id}`);
     Object.assign(this, {
       party: [], enemies: [], npcs: [], medkits: 1, enemyTime: 1, quickDrawUntil: 0, revealUntil: 0, inCutscene: false,
-      completing: false, failed: false, jobStart: 0, hurt: 0, downs: 0, holdProgress: 0, holdKey: null, prompt: null, crates: [], doors: [], interacts: [],
+      completing: false, failed: false, comboDmgUntil: 0, comboGuardUntil: 0, comboKO: false, jobStart: 0, hurt: 0, downs: 0, holdProgress: 0, holdKey: null, prompt: null, crates: [], doors: [], interacts: [],
       vehicles: [], radios: [], lamps: [], casings: [], flashes: [], spawnQueue: [], barkQueue: [], cutActors: {}, prevPad: [], mouseWasDown: false,
     });
     this.firedTriggers = new Set();
@@ -1121,7 +1125,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (this.city?.inside) return true;
     if (this.city?.driving) return false;
     const a = this.active;
-    if (!a || !this.layer) return false;
+    if (!a || !this.layer?.layer) return false; // the map is gone once the mission has shut down
     const k = this.layer.getTileAtWorldXY(a.x, a.y + 14)?.index;
     return k === 4 || k === 6 || k === 7;
   }
@@ -1395,11 +1399,13 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     if (t.faction === 'crew') {
       if (this.inCutscene || this.completing) return;
       amount *= session.damageTakenMul();
+      if (now < this.comboGuardUntil) amount *= 0.35;
       if (now < t.slideUntil) amount *= 0.5;
       if (t !== this.active) amount *= 0.4; // AI-controlled companions are a little sturdier
     } else {
       if (t.state === 'surrender' && src?.faction === 'crew') { this.killEnemy(t, true); return; }
       amount *= session.damageDealtMul();
+      if (src?.faction === 'crew' && now < this.comboDmgUntil) amount *= 2;
     }
     // a human shield in the way takes it instead
     if (t.shield?.alive && src && src !== t.shield && Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(t.x, t.y, fx, fy) - t.aim)) < 1.1) {
@@ -1650,7 +1656,46 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
     const ab = PLAYABLE[a.charId!].ability;
     if (now < a.abilityReadyAt) { audio.empty(); return; }
     a.abilityReadyAt = now + ab.cooldown * 1000;
-    this.hud.flashAbility(ab.name);
+    // a brother close by with his own move ready joins in: a combo, and both go on cooldown
+    const partner = this.party.find((c) => c !== a && c.joined && c.alive && c.state !== 'down' && now >= c.abilityReadyAt
+      && Phaser.Math.Distance.Between(a.x, a.y, c.x, c.y) < 180);
+    this.comboKO = false;
+    if (partner) {
+      partner.abilityReadyAt = now + PLAYABLE[partner.charId!].ability.cooldown * 1000;
+      const pair = [a.charId, partner.charId].sort().join('+');
+      const COMBOS: Record<string, [string, string, string]> = {
+        'dez+mo': ['WRECKING CREW', "MO: I got your back, big man!", "DEZ: Keep 'em busy, kid!"],
+        'julian+mo': ['CALLED SHOTS', 'JULIAN: Left, third table. Now.', "MO: Already on it, professor."],
+        'dez+julian': ['READ AND RUSH', 'JULIAN: Two behind the bar, one at the door.', 'DEZ: Then stay behind me.'],
+      };
+      const [name, l1, l2] = COMBOS[pair] ?? ['TEAMWORK', '', ''];
+      const line = a.charId === pair.split('+')[0] ? l2 : l1;
+      this.hud.flashAbility(`COMBO: ${name}`);
+      if (line) { const [sp, ...t] = line.split(': '); this.hud.bark(sp, t.join(': ')); }
+      this.cameras.main.flash(120, 255, 230, 160);
+      if (pair === 'dez+mo') {
+        // the charge goes in under bullet time, and whoever it hits stays down
+        this.comboKO = true;
+        this.setEnemyTime(0.3);
+        this.quickDrawUntil = now + 2500;
+        audio.slowmo();
+        // Mo started it: Dez wades in front of him and soaks it up while Mo shoots
+        if (ab.id !== 'bullRush') this.comboGuardUntil = now + 3000;
+      } else if (pair === 'julian+mo') {
+        // he calls the targets, Mo puts them down: long bullet time, double damage
+        this.revealUntil = now + 8000;
+        this.setEnemyTime(0.25);
+        this.quickDrawUntil = now + 4500;
+        this.comboDmgUntil = now + 6000;
+        audio.slowmo();
+        return;
+      } else if (pair === 'dez+julian') {
+        // Julian reads the room, Dez stands in front of it
+        this.revealUntil = now + 8000;
+        this.comboGuardUntil = now + 6000;
+        audio.ability();
+      }
+    } else this.hud.flashAbility(ab.name);
     if (ab.id === 'bullRush') {
       a.rushUntil = now + 450;
       this.rushHit.clear();
@@ -1826,6 +1871,7 @@ export class MissionScene extends Phaser.Scene implements AIWorld {
       if (!e.alive || this.rushHit.has(e) || ['down', 'dead', 'fled'].includes(e.state)) continue;
       if (Phaser.Math.Distance.Between(a.x, a.y, e.x, e.y) < 30) {
         this.rushHit.add(e);
+        if (this.comboKO && e.alive && e.state !== 'held') { this.knockOut(e, a); audio.punch(); continue; }
         this.damage(e, 30, a.x, a.y, a);
         if (e.alive && e.body) {
           const ang = Phaser.Math.Angle.Between(a.x, a.y, e.x, e.y);
